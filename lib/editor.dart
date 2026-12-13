@@ -1,3 +1,4 @@
+import 'art.dart';
 import 'package:flutter/material.dart';
 import 'book.dart';
 import 'library.dart';
@@ -50,7 +51,7 @@ class _EditorState extends State<Editor> {
     if (!save && dirty) {
       final ok = await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => LunaDialog(
           title: const Text('Залишити чернетку?'),
           content: const Text(
             'Текст залишиться на пристрої до наступного відкриття.',
@@ -119,9 +120,17 @@ class _EditorState extends State<Editor> {
     },
     child: Scaffold(
       appBar: AppBar(
-        title: const Text('Редактор'),
+        title: const Text(
+          'Редактор',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(44, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+            ),
             onPressed: () => leave(true),
             child: const Text('Зберегти'),
           ),
@@ -154,7 +163,7 @@ class _EditorState extends State<Editor> {
                 const SizedBox(height: 20),
                 TextFormField(
                   controller: body,
-                  minLines: 10,
+                  minLines: MediaQuery.sizeOf(context).height < 700 ? 5 : 9,
                   maxLines: null,
                   validator: (s) {
                     if (s!.replaceAll(token, '').contains(RegExp(r'[\[\]]')))

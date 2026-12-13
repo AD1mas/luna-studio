@@ -52,28 +52,35 @@ class Space extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Image.asset("assets/orbit.png", width: 38, height: 38),
+                    const OrbitMark(size: 38),
                     SizedBox(width: 10),
-                    Text(
-                      'Luna',
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.bold,
+                    Expanded(
+                      child: Text(
+                        'Luna',
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
-                    Spacer(),
+                    const SizedBox(width: 8),
                     if (kIsWeb)
                       TextButton.icon(
-                        icon: const Icon(Icons.install_mobile_outlined),
+                        icon: Icon(
+                          w < 650
+                              ? Icons.install_mobile_outlined
+                              : Icons.install_desktop_outlined,
+                        ),
                         label: const Text('Встановити'),
                         onPressed: () {
                           if (installLuna()) return;
                           showDialog<void>(
                             context: context,
-                            builder: (ctx) => AlertDialog(
+                            builder: (ctx) => LunaDialog(
                               title: const Text('Luna на пристрої'),
                               content: const Text(
-                                'Браузер зараз не пропонує встановлення. Відкрий Luna у звичайній вкладці Chrome та перевір меню ⋮ → «Встановити застосунок» або «Додати на головний екран». Якщо є лише ярлик, користуйся вебверсією. Офлайн-бібліотека працює й у браузері.',
+                                'Браузер зараз не пропонує встановлення. Перевір меню браузера або значок встановлення в адресному рядку. На телефоні пошукай «Додати на головний екран». Збережені пісні доступні й у браузері.',
                               ),
                               actions: [
                                 TextButton(
@@ -309,7 +316,7 @@ class _NotebookState extends State<Notebook> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, update) => PopScope(
           canPop: !saving,
-          child: AlertDialog(
+          child: LunaDialog(
             title: Text(i < 0 ? 'Новий запис' : 'Редагувати запис'),
             content: SizedBox(
               width: 520,
