@@ -946,6 +946,7 @@ class _StudioState extends State<Studio> {
     );
     if (target != null) await moveToFolder(track, target);
   }
+
   Future<void> moveTrack(Track track, bool trash) async {
     if (busy || track.trash == trash || !lib.tracks.contains(track)) return;
     if (!trash &&
@@ -1353,7 +1354,9 @@ class _StudioState extends State<Studio> {
                 ),
               const Padding(
                 padding: EdgeInsets.fromLTRB(16, 14, 16, 4),
-                child: Text('Відкрий папку, щоб побачити її вміст. Перетягни пісню на папку або скористайся ручним переміщенням.'),
+                child: Text(
+                  'Відкрий папку, щоб побачити її вміст. Перетягни пісню на папку або скористайся ручним переміщенням.',
+                ),
               ),
             ],
           ),
