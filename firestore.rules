@@ -18,5 +18,23 @@ service cloud.firestore {
       allow create: if owner() && valid(request.resource.data) && request.resource.data.rev == 1;
       allow update: if owner() && valid(request.resource.data) && request.resource.data.rev == resource.data.rev + 1;
     }
+
+    match /users/{uid}/library/{libraryId} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function validStructure(d) {
+        return libraryId == 'structure'
+          && d.keys().hasOnly(['folders','assignments','rev','updatedAt'])
+          && d.folders is list && d.folders.size() <= 500
+          && d.assignments is map && d.assignments.size() <= 5000
+          && d.rev is int && d.updatedAt == request.time;
+      }
+      allow read: if owner() && libraryId == 'structure';
+      allow create: if owner() && validStructure(request.resource.data)
+        && request.resource.data.rev == 1;
+      allow update: if owner() && validStructure(request.resource.data)
+        && request.resource.data.rev == resource.data.rev + 1;
+    }
   }
 }
