@@ -17,6 +17,22 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
+  <meta name="theme-color" content="#121119">
+  <script>
+    let installEvent;
+    window.addEventListener('beforeinstallprompt',event=>{
+      event.preventDefault();
+      installEvent=event;
+    });
+    window.addEventListener('appinstalled',()=>{installEvent=null;});
+    window.lunaInstall=()=>{
+      if(!installEvent)return false;
+      const request=installEvent;
+      installEvent=null;
+      request.prompt().catch(()=>window.alert('Перевір пункт встановлення в меню браузера.'));
+      return true;
+    };
+  </script>
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Музична студія Luna">
 

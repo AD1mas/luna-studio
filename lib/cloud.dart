@@ -10,6 +10,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:http/http.dart' as http;
 import 'art.dart';
 import 'book.dart';
+import 'offline.dart';
 import 'editor.dart';
 
 const project = 'luna-studio-22a1d';
@@ -85,7 +86,7 @@ class _CloudState extends State<CloudPage> {
     appBar: AppBar(title: const Text('Моя хмара')),
     body: Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 640),
+        constraints: const BoxConstraints(maxWidth: 1140),
         child: FutureBuilder<void>(
           future: start,
           builder: (_, snap) {
@@ -116,7 +117,12 @@ class _CloudState extends State<CloudPage> {
                   return const CircularProgressIndicator();
                 final user = s.data;
                 return user == null
-                    ? const Login()
+                    ? Center(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: 480),
+                          child: Login(),
+                        ),
+                      )
                     : Shelf(user, widget.local, key: ValueKey(user.uid));
               },
             );
@@ -306,7 +312,74 @@ class _ShelfState extends State<Shelf> {
       .collection('songs');
   late final stream = collection
       .orderBy('updatedAt', descending: true)
-      .snapshots(includeMetadataChanges: true);
+      .snapshots(includeMetadataChanges: true)
+      .asyncMap((snapshot) async {
+        if (!snapshot.metadata.isFromCache &&
+            !snapshot.metadata.hasPendingWrites) {
+          latest = snapshot.docs;
+          await cache(snapshot.docs);
+        }
+        return snapshot;
+      });
+
+  bool cached = false;
+  String cacheError = '';
+  Future<void> cache(
+    List<QueryDocumentSnapshot<Data>> docs, {
+    bool enable = false,
+  }) async {
+    try {
+      final uid = widget.user.uid;
+      final stored = await OfflineBook.load();
+      if (!mounted || FirebaseAuth.instance.currentUser?.uid != uid) return;
+      if (!enable && stored?.uid != uid) {
+        if (cached) setState(() => cached = false);
+        return;
+      }
+      final book = OfflineBook(
+        uid,
+        docs.map((d) => readSong(d.data())).toList(),
+      );
+      if (stored?.encode() != book.encode()) await book.save();
+      if (mounted)
+        setState(() {
+          cached = true;
+          cacheError = '';
+        });
+    } catch (_) {
+      if (mounted)
+        setState(() {
+          cached = false;
+          cacheError = 'Кеш не оновлено. Перевір вільне місце.';
+        });
+    }
+  }
+
+  Future<void> enableCache(List<QueryDocumentSnapshot<Data>> docs) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Зберігати на цьому пристрої?'),
+        content: const Text(
+          'Пісні з нотатками залишаться доступними після виходу всім, хто відкриє цей браузер. Ця бібліотека замінить попередній офлайн-кеш. Оновлення з хмари відбувається, поки вона відкрита. Видалити кеш можна на головній.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Скасувати'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Зберігати'),
+          ),
+        ],
+      ),
+    );
+    if (mounted && ok == true) await cache(latest ?? docs, enable: true);
+  }
+
+  List<QueryDocumentSnapshot<Data>>? latest;
+
   bool busy = false;
   String status = '';
   Song? retry;
@@ -380,20 +453,21 @@ class _ShelfState extends State<Shelf> {
   @override
   Widget build(BuildContext context) {
     final locked = busy || retry != null;
-    return ListView(
-      padding: const EdgeInsets.all(18),
+    final wide = MediaQuery.sizeOf(context).width >= 850;
+    final account = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ListTile(
+          dense: true,
           contentPadding: EdgeInsets.zero,
           leading: const CircleAvatar(child: Icon(Icons.person_outline)),
           title: Text(
             widget.user.displayName ?? widget.user.email ?? 'Мій профіль',
+            maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          subtitle: widget.user.displayName == null
-              ? null
-              : Text(widget.user.email ?? ''),
-          trailing: TextButton(
+          trailing: IconButton(
+            tooltip: 'Вийти',
             onPressed: locked
                 ? null
                 : () async {
@@ -403,24 +477,32 @@ class _ShelfState extends State<Shelf> {
                       if (mounted) setState(() => status = problem(e));
                     }
                   },
-            child: const Text('Вийти'),
+            icon: const Icon(Icons.logout),
           ),
         ),
-        const SizedBox(height: 16),
         if (widget.local != null)
-          FilledButton.icon(
+          OutlinedButton.icon(
             onPressed: locked ? null : upload,
             icon: const Icon(Icons.cloud_upload_outlined),
             label: Text(
-              'Копіювати «${widget.local!.title}»',
+              'Додати «${widget.local!.title}»',
               overflow: TextOverflow.ellipsis,
             ),
           ),
-        OutlinedButton.icon(
+        FilledButton.icon(
           onPressed: locked ? null : () => edit(),
           icon: const Icon(Icons.add),
-          label: const Text('Нова пісня у хмарі'),
+          label: const Text('Нова пісня'),
         ),
+      ],
+    );
+    final library = ListView(
+      padding: EdgeInsets.symmetric(
+        horizontal: wide ? 28 : 14,
+        vertical: wide ? 24 : 6,
+      ),
+      children: [
+        if (!wide) account,
         if (busy) const LinearProgressIndicator(),
         if (status.isNotEmpty)
           Text(status, style: const TextStyle(color: mint)),
@@ -434,13 +516,10 @@ class _ShelfState extends State<Shelf> {
             child: const Text('Взяти чернетку на пристрій'),
           ),
         ],
-        const SizedBox(height: 24),
-        Text('Хмарні пісні', style: Theme.of(context).textTheme.titleLarge),
-        const Text(
-          'Назва відкриває хмарний редактор. Копії у студії зберігаються окремо разом із нотатками. Зміни не перезаписують старі версії.',
-          style: TextStyle(color: muted),
-        ),
-        const SizedBox(height: 16),
+        if (cacheError.isNotEmpty) Text(cacheError),
+        if (wide)
+          Text('Мої пісні', style: Theme.of(context).textTheme.headlineMedium),
+        const SizedBox(height: 12),
         TextField(
           onChanged: (value) => setState(() => query = value),
           decoration: const InputDecoration(
@@ -464,46 +543,48 @@ class _ShelfState extends State<Shelf> {
                 .toList();
             return Column(
               children: [
-                if (!data.metadata.isFromCache)
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.cloud_done_outlined,
-                        size: 18,
-                        color: mint,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        data.metadata.isFromCache
+                            ? 'Кеш · очікую мережу'
+                            : cached
+                            ? 'Доступно офлайн · ${data.docs.length}'
+                            : 'У хмарі · ${data.docs.length}',
+                        style: const TextStyle(color: mint),
                       ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          'Отримано з хмари · ${data.docs.length}',
-                          style: const TextStyle(color: mint),
+                    ),
+                    if (data.docs.isNotEmpty && !data.metadata.isFromCache) ...[
+                      if (!cached)
+                        TextButton(
+                          onPressed: locked
+                              ? null
+                              : () => enableCache(data.docs),
+                          child: const Text('Зберігати офлайн'),
                         ),
+                      PopupMenuButton<int>(
+                        enabled: !locked,
+                        tooltip: 'Дії з бібліотекою',
+                        onSelected: (i) => transfer(data.docs, file: i == 1),
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(
+                            value: 0,
+                            child: Text('Скопіювати все в студію'),
+                          ),
+                          PopupMenuItem(
+                            value: 1,
+                            child: Text('Завантажити JSON із нотатками'),
+                          ),
+                        ],
                       ),
                     ],
-                  ),
-                if (data.metadata.isFromCache)
-                  const Text('Дані з кешу. Для запису потрібна мережа.'),
+                  ],
+                ),
                 if (data.docs.isEmpty && !data.metadata.isFromCache)
                   const ListTile(title: Text('Тут поки немає пісень.')),
                 if (data.docs.isNotEmpty && visible.isEmpty)
-                  const ListTile(
-                    title: Text('Збігів немає. Спробуй іншу назву.'),
-                  ),
-                if (data.docs.isNotEmpty && !data.metadata.isFromCache) ...[
-                  const SizedBox(height: 12),
-                  FilledButton.tonalIcon(
-                    onPressed: locked ? null : () => transfer(data.docs),
-                    icon: const Icon(Icons.library_add_outlined),
-                    label: Text('Усе в студію (${data.docs.length})'),
-                  ),
-                  TextButton.icon(
-                    onPressed: locked
-                        ? null
-                        : () => transfer(data.docs, file: true),
-                    icon: const Icon(Icons.download_outlined),
-                    label: const Text('Скачати все з нотатками · JSON'),
-                  ),
-                ],
+                  const ListTile(title: Text('Збігів немає.')),
                 FutureBuilder<List<Song>>(
                   future: local,
                   builder: (_, device) {
@@ -533,53 +614,19 @@ class _ShelfState extends State<Shelf> {
                                   : titles!.contains(song.title)
                                   ? 'Інша версія на пристрої'
                                   : 'Немає на пристрої';
-                              return Card(
-                                child: Column(
-                                  children: [
-                                    ListTile(
-                                      title: Text(song.title),
-                                      subtitle: Text(
-                                        label,
-                                        style: TextStyle(
-                                          color: same ? mint : accent,
-                                        ),
+                              return LibraryRow(
+                                song: song,
+                                label: label,
+                                same: same,
+                                edit: locked ? null : () => edit(doc),
+                                open: locked ? null : () => transfer([doc]),
+                                export: locked
+                                    ? null
+                                    : () => transfer(
+                                        [doc],
+                                        file: true,
+                                        single: true,
                                       ),
-                                      trailing: const Icon(Icons.edit_outlined),
-                                      onTap: locked ? null : () => edit(doc),
-                                    ),
-                                    Wrap(
-                                      alignment: WrapAlignment.center,
-                                      children: [
-                                        TextButton.icon(
-                                          onPressed: locked
-                                              ? null
-                                              : () => transfer([doc]),
-                                          icon: const Icon(
-                                            Icons.library_music_outlined,
-                                          ),
-                                          label: Text(
-                                            same
-                                                ? 'Відкрити в студії'
-                                                : 'У студію',
-                                          ),
-                                        ),
-                                        TextButton.icon(
-                                          onPressed: locked
-                                              ? null
-                                              : () => transfer(
-                                                  [doc],
-                                                  file: true,
-                                                  single: true,
-                                                ),
-                                          icon: const Icon(
-                                            Icons.download_outlined,
-                                          ),
-                                          label: const Text('JSON без нотаток'),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
                               );
                             },
                           ),
@@ -592,6 +639,90 @@ class _ShelfState extends State<Shelf> {
           },
         ),
       ],
+    );
+
+    if (!wide) return library;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 264,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              account,
+              const SizedBox(height: 24),
+              const Text(
+                'Назва відкриває хмарний редактор. У студії ти працюєш з окремою локальною копією.',
+                style: TextStyle(color: muted),
+              ),
+            ],
+          ),
+        ),
+        const VerticalDivider(width: 1),
+        Expanded(child: library),
+      ],
+    );
+  }
+}
+
+class LibraryRow extends StatelessWidget {
+  final Song song;
+  final String label;
+  final bool same;
+  final VoidCallback? edit, open, export;
+  const LibraryRow({
+    super.key,
+    required this.song,
+    required this.label,
+    required this.same,
+    required this.edit,
+    required this.open,
+    required this.export,
+  });
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 850;
+    return Material(
+      color: panel,
+      borderRadius: BorderRadius.circular(12),
+      child: ListTile(
+        contentPadding: EdgeInsets.only(left: wide ? 16 : 12, right: 4),
+        leading: wide ? const Icon(Icons.music_note, color: accent) : null,
+        title: Text(song.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: Text(
+          label,
+          style: TextStyle(color: same ? mint : muted, fontSize: 12),
+        ),
+        onTap: edit,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (wide)
+              TextButton.icon(
+                onPressed: open,
+                icon: const Icon(Icons.library_music_outlined),
+                label: const Text('У студію'),
+              )
+            else
+              IconButton(
+                tooltip: 'Відкрити локальну копію у студії',
+                onPressed: open,
+                icon: const Icon(Icons.library_music_outlined),
+              ),
+            PopupMenuButton<int>(
+              enabled: edit != null,
+              tooltip: 'Дії з піснею',
+              onSelected: (i) => [edit, open, export][i]?.call(),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 0, child: Text('Редагувати у хмарі')),
+                PopupMenuItem(value: 1, child: Text('Локальна копія у студії')),
+                PopupMenuItem(value: 2, child: Text('JSON без нотаток')),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
