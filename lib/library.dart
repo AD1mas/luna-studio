@@ -109,6 +109,7 @@ class Library {
   String name = '';
   bool afterSave = false;
   bool muted = false;
+  bool migratedFolders = false;
   final removed = <String, int>{};
   final folders = <Folder>[];
 
@@ -202,6 +203,7 @@ class Library {
   Library.from(Json j) {
     removed.addAll(Map<String, int>.from(j['removed'] ?? {}));
     final rawFolders = List.from(j['folders'] ?? const []);
+    migratedFolders = rawFolders.any((raw) => raw is String);
     final legacyFolderIds = <String, String>{};
     for (final raw in rawFolders) {
       if (raw is String) {
@@ -220,7 +222,13 @@ class Library {
       track.folder = legacyFolderIds[track.folder] ?? track.folder;
       if (track.folder.isNotEmpty && folderById(track.folder) == null) {
         final legacy = folders.where((folder) => folder.name == track.folder);
-        track.folder = legacy.isEmpty ? '' : legacy.first.id;
+        if (legacy.isNotEmpty) {
+          track.folder = legacy.first.id;
+          migratedFolders = true;
+        } else {
+          track.folder = createFolder(track.folder).id;
+          migratedFolders = true;
+        }
       }
       tracks.add(track);
     }
@@ -313,6 +321,9 @@ Future<void> loadVault() async {
   _last = await readVault();
   if (_last.isNotEmpty) {
     vault = Vault.from(_last);
+    if (vault.accounts.values.any((account) => account.migratedFolders)) {
+      await commit();
+    }
     return;
   }
   final db = SharedPreferencesAsync();
