@@ -311,12 +311,12 @@ Future<void> syncFolderStructure(BuildContext context, String uid) async {
   final remoteDoc = await ref.get(const GetOptions(source: Source.server))
       .timeout(const Duration(seconds: 18));
   final localSnapshot = lib.folderSnapshot();
-  final localJson = jsonEncode(localSnapshot);
+  final localJson = folderSnapshotSignature(localSnapshot);
 
   Future<void> acceptRemote(Map<String, dynamic> snapshot, int revision) async {
     lib.applyFolderSnapshot(snapshot);
     lib.folderRev = revision;
-    lib.folderBase = jsonEncode(snapshot);
+    lib.folderBase = folderSnapshotSignature(snapshot);
   }
 
   Future<void> pushLocal(int expectedRevision) async {
@@ -353,7 +353,7 @@ Future<void> syncFolderStructure(BuildContext context, String uid) async {
     ),
     'assignments': Map<String, dynamic>.from(data['assignments'] ?? const {}),
   };
-  final remoteJson = jsonEncode(remoteSnapshot);
+  final remoteJson = folderSnapshotSignature(remoteSnapshot);
   final remoteRevision = data['rev'] as int;
   if (localJson == remoteJson) {
     lib.folderRev = remoteRevision;
