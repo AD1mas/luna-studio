@@ -71,6 +71,19 @@ void main() {
     expect(library.folderById(child.id)?.parentId, parent.id);
   });
 
+  test('folder moves reject duplicate sibling names', () {
+    final library = Library();
+    final destination = library.createFolder('Альбоми');
+    library.createFolder('2026', parentId: destination.id);
+    final source = library.createFolder('2026');
+
+    expect(library.canMoveFolder(source.id, destination.id), isFalse);
+    expect(
+      () => library.moveFolder(source.id, destination.id),
+      throwsStateError,
+    );
+  });
+
   test('guest folder hierarchy and song assignments survive login', () {
     final vault = Vault();
     final guest = vault.accounts.putIfAbsent('', Library.new);
