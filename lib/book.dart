@@ -52,3 +52,18 @@ List<Song> examples() => [
 /// A portable copy of just the selected score, without private notes.
 String shareScore(Song song) =>
     pack([Song(song.title, song.body, '', shift: song.shift, bpm: song.bpm)]);
+
+List<Song> deviceSongs(String? raw) {
+  if (raw == null) return [];
+  final demos = examples().map(jsonEncode).toSet();
+  return unpack(raw)..removeWhere((s) => demos.contains(jsonEncode(s)));
+}
+
+int addCopies(List<Song> local, List<Song> copies) {
+  final seen = local.map(jsonEncode).toSet();
+  final before = local.length;
+  for (final song in copies) {
+    if (seen.add(jsonEncode(song))) local.add(song);
+  }
+  return local.length - before;
+}

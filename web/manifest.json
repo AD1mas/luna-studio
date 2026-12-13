@@ -3,9 +3,9 @@
     "short_name": "Luna",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "Пісенник ADimas",
+    "background_color": "#121119",
+    "theme_color": "#121119",
+    "description": "Музична студія Luna",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

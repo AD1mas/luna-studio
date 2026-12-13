@@ -32,7 +32,7 @@ void main() => runApp(
     home: const Space(),
     routes: {
       '/music': (ctx) =>
-          Studio(copy: ModalRoute.of(ctx)?.settings.arguments as Song?),
+          Studio(copy: ModalRoute.of(ctx)?.settings.arguments as List<Song>?),
       for (final entry in sections.entries)
         '/${entry.key}': (_) => Notebook(entry.key),
     },
@@ -40,7 +40,7 @@ void main() => runApp(
 );
 
 class Studio extends StatefulWidget {
-  final Song? copy;
+  final List<Song>? copy;
   const Studio({this.copy, super.key});
   @override
   State<Studio> createState() => _StudioState();
@@ -73,9 +73,9 @@ class _StudioState extends State<Studio> {
   Future<void> load() async {
     try {
       final raw = await db.getString('luna1');
-      songs = raw == null ? examples() : unpack(raw);
+      songs = deviceSongs(raw);
     } catch (_) {
-      songs = examples();
+      songs = [];
       blocked = true;
     }
     if (!mounted) return;
@@ -208,26 +208,30 @@ class _StudioState extends State<Studio> {
   Future<void> cloud(bool drawer) async {
     if (drawer) Navigator.pop(context);
     if (playing) loop();
-    final copy = await Navigator.push<Song>(
+    final copy = await Navigator.push<List<Song>>(
       context,
-      MaterialPageRoute(builder: (_) => CloudPage(song)),
+      MaterialPageRoute(builder: (_) => CloudPage(songs.isEmpty ? null : song)),
     );
     if (!mounted || copy == null) return;
     await takeCopy(copy);
   }
 
-  Future<void> takeCopy(Song copy) async {
-    final match = songs.indexWhere((s) => jsonEncode(s) == jsonEncode(copy));
+  Future<void> takeCopy(List<Song> copies) async {
+    if (copies.isEmpty) return;
+    final added = addCopies(songs, copies);
     setState(() {
       reset();
-      if (match < 0) songs.add(copy);
-      current = match < 0 ? songs.length - 1 : match;
+      current = songs.indexWhere(
+        (s) => jsonEncode(s) == jsonEncode(copies.first),
+      );
     });
-    if (match < 0) await save();
+    if (added > 0) await save();
     info(
       blocked
-          ? 'Не вдалося записати на пристрій. Експортуй пісню перед виходом.'
-          : 'Відкрито локальну копію. Зміни залишаться на пристрої.',
+          ? 'Не вдалося записати на пристрій. Експортуй пісні перед виходом.'
+          : added == 0
+          ? 'Такі копії вже є на пристрої.'
+          : 'Додано на пристрій: $added. Локальні зміни збережуться окремо.',
     );
   }
 
@@ -652,6 +656,58 @@ class _StudioState extends State<Studio> {
     final w = MediaQuery.sizeOf(context).width,
         wide = w >= 900,
         split = w >= 1100;
+    if (songs.isEmpty)
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('Музична студія'),
+          leading: IconButton(
+            icon: const Icon(Icons.grid_view),
+            onPressed: () => Navigator.popUntil(context, (r) => r.isFirst),
+          ),
+        ),
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.library_music_outlined,
+                  color: accent,
+                  size: 52,
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  blocked
+                      ? 'Не вдалося прочитати бібліотеку'
+                      : 'На пристрої ще немає пісень',
+                  style: Theme.of(context).textTheme.titleLarge,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 20),
+                if (!blocked) ...[
+                  if (kIsWeb)
+                    FilledButton.icon(
+                      onPressed: () => cloud(false),
+                      icon: const Icon(Icons.cloud_download_outlined),
+                      label: const Text('Відкрити мою хмару'),
+                    ),
+                  OutlinedButton.icon(
+                    onPressed: () => edit(true),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Нова пісня'),
+                  ),
+                  TextButton(
+                    onPressed: () => backup(false),
+                    child: const Text('Імпортувати JSON'),
+                  ),
+                ] else
+                  const Text('Дані збережено без змін. Перезавантаж сторінку.'),
+              ],
+            ),
+          ),
+        ),
+      );
     final list = song.chords;
     final tools = list.isEmpty ? const SizedBox() : lab(list[pos]);
     final header = ClipRRect(
