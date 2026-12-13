@@ -176,6 +176,19 @@ class Library {
     folder.order = childrenOf(parentId).length - 1;
   }
 
+  void reorderFolders(String? parentId, int oldIndex, int newIndex) {
+    final siblings = childrenOf(parentId);
+    if (oldIndex < 0 || oldIndex >= siblings.length) return;
+    if (newIndex < 0) newIndex = 0;
+    if (newIndex > siblings.length) newIndex = siblings.length;
+    final moved = siblings.removeAt(oldIndex);
+    if (oldIndex < newIndex) newIndex--;
+    siblings.insert(newIndex, moved);
+    for (var index = 0; index < siblings.length; index++) {
+      siblings[index].order = index;
+    }
+  }
+
   void removeFolderTree(String id) {
     final ids = {id, ...descendantsOf(id).map((folder) => folder.id)};
     folders.removeWhere((folder) => ids.contains(folder.id));
