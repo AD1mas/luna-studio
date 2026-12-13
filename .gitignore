@@ -54,3 +54,7 @@ google-services.json
 Luna*.json
 *.keystore
 *.pem
+
+.firebase/
+firebase-debug*.log
+gha-creds-*.json
