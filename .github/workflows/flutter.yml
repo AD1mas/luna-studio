@@ -22,6 +22,9 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - name: Format Dart sources for review
         run: dart format lib test
+      - name: Capture formatter patch
+        if: always()
+        run: git diff -- lib test > /tmp/dart-format.patch
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -31,6 +34,7 @@ jobs:
             lib/library.dart
             lib/main.dart
             test/library_test.dart
+            /tmp/dart-format.patch
           retention-days: 1
       - run: git diff --exit-code -- lib test
       - run: dart analyze lib test
