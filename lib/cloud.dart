@@ -10,11 +10,16 @@ import 'book.dart';
 import 'editor.dart';
 
 const project = 'luna-studio-22a1d';
-FirebaseOptions optionsFor(Map<String, dynamic> m) {
-  final id = m['appId'] ?? const String.fromEnvironment('LUNA_WEB_APP_ID');
+FirebaseOptions optionsFor(
+  Map<String, dynamic> m, {
+  String fallback = const String.fromEnvironment('LUNA_WEB_APP_ID'),
+}) {
+  final id = m['appId'] == null || m['appId'] == '' ? fallback : m['appId'];
   if (m['projectId'] != project ||
       id is! String ||
-      !id.startsWith('1:132608602194:web:') ||
+      !RegExp(r'^1:132608602194:web:[a-fA-F0-9]+$').hasMatch(id) ||
+      m['apiKey'] is! String ||
+      (m['apiKey'] as String).isEmpty ||
       m['messagingSenderId'].toString() != '132608602194' ||
       m['authDomain'] != '$project.firebaseapp.com')
     throw const FormatException();

@@ -5,7 +5,7 @@ import 'package:luna_studio/book.dart';
 void main() {
   const cfg = {
     'projectId': project,
-    'appId': '1:132608602194:web:demo',
+    'appId': '1:132608602194:web:abcd1234',
     'messagingSenderId': '132608602194',
     'authDomain': 'luna-studio-22a1d.firebaseapp.com',
     'apiKey': 'example',
@@ -18,6 +18,16 @@ void main() {
     for (final k in ['projectId', 'appId', 'authDomain', 'messagingSenderId']) {
       expect(() => optionsFor({...cfg, k: 'other'}), throwsFormatException);
     }
+  });
+  test('missing Hosting ID requires a matching web app', () {
+    final config = {...cfg}..remove('appId');
+    expect(() => optionsFor(config, fallback: ''), throwsFormatException);
+    expect(optionsFor(config, fallback: cfg['appId']!).appId, cfg['appId']);
+    expect(
+      () => optionsFor(config, fallback: '1:42:web:abc'),
+      throwsFormatException,
+    );
+    expect(() => optionsFor({...cfg, 'apiKey': ''}), throwsFormatException);
   });
   test('song round trip without internal metadata', () {
     final demo = examples().first;
