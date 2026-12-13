@@ -105,6 +105,20 @@ class Track {
         ..history = [for (final item in j['history']) decodeSong(item)];
 }
 
+String folderSnapshotSignature(Json snapshot) {
+  final folders = [
+    for (final raw in (snapshot['folders'] as List? ?? const []))
+      Map<String, dynamic>.from(raw as Map),
+  ]..sort((a, b) => (a['id'] as String).compareTo(b['id'] as String));
+  final assignments = Map<String, dynamic>.from(
+    snapshot['assignments'] ?? const {},
+  );
+  final sortedAssignments = <String, dynamic>{
+    for (final key in (assignments.keys.toList()..sort())) key: assignments[key],
+  };
+  return jsonEncode({'folders': folders, 'assignments': sortedAssignments});
+}
+
 class Library {
   String name = '';
   bool afterSave = false;
