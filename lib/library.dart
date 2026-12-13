@@ -204,11 +204,7 @@ class Library {
       0,
       (next, folder) => folder.order >= next ? folder.order + 1 : next,
     );
-    final folder = Folder(
-      name: name,
-      parentId: parentId,
-      order: nextOrder,
-    );
+    final folder = Folder(name: name, parentId: parentId, order: nextOrder);
     folders.add(folder);
     return folder;
   }
