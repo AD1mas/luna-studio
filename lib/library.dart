@@ -20,6 +20,19 @@ Song decodeSong(Json data) => Song(
 Song cloneSong(Song song) => decodeSong(song.toJson());
 String signature(Song song) => jsonEncode(song);
 
+class Folder {
+  String id;
+  String name;
+  String? parentId;
+  int order;
+  Folder({String? id, required this.name, this.parentId, this.order = 0})
+    : id = id ?? newId();
+  Json toJson() => {'id': id, 'name': name, 'parentId': parentId, 'order': order};
+  factory Folder.from(Json data) => Folder(
+    id: data['id'], name: data['name'], parentId: data['parentId'],
+    order: data['order'] ?? 0,
+  );
+}
 class Track {
   String id;
   Song song;
@@ -97,7 +110,59 @@ class Library {
   bool afterSave = false;
   bool muted = false;
   final removed = <String, int>{};
-  final folders = <String>[];
+  final folders = <Folder>[];
+
+  Folder? folderById(String? id) {
+    if (id == null) return null;
+    for (final folder in folders) { if (folder.id == id) return folder; }
+    return null;
+  }
+
+  List<Folder> childrenOf(String? parentId) => folders
+      .where((folder) => folder.parentId == parentId).toList()
+    ..sort((a, b) => a.order != b.order ? a.order.compareTo(b.order) : a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+
+  List<Folder> descendantsOf(String id) {
+    final result = <Folder>[];
+    void visit(String parent) { for (final child in childrenOf(parent)) { result.add(child); visit(child.id); } }
+    visit(id);
+    return result;
+  }
+
+  bool canMoveFolder(String id, String? parentId) {
+    if (id == parentId) return false;
+    if (parentId == null) return true;
+    if (folderById(parentId) == null) return false;
+    return !descendantsOf(id).any((folder) => folder.id == parentId);
+  }
+
+  Folder createFolder(String name, {String? parentId}) {
+    if (parentId != null && folderById(parentId) == null) throw ArgumentError.value(parentId, 'parentId');
+    if (childrenOf(parentId).any((folder) => folder.name.toLowerCase() == name.toLowerCase())) throw StateError('duplicate-folder');
+    final folder = Folder(name: name, parentId: parentId, order: childrenOf(parentId).length);
+    folders.add(folder);
+    return folder;
+  }
+
+  void renameFolder(String id, String name) {
+    final folder = folderById(id);
+    if (folder == null) throw ArgumentError.value(id, 'id');
+    if (childrenOf(folder.parentId).any((other) => other.id != id && other.name.toLowerCase() == name.toLowerCase())) throw StateError('duplicate-folder');
+    folder.name = name;
+  }
+
+  void moveFolder(String id, String? parentId) {
+    if (!canMoveFolder(id, parentId)) throw StateError('folder-cycle');
+    final folder = folderById(id)!;
+    folder.parentId = parentId;
+    folder.order = childrenOf(parentId).length - 1;
+  }
+
+  void removeFolderTree(String id) {
+    final ids = {id, ...descendantsOf(id).map((folder) => folder.id)};
+    folders.removeWhere((folder) => ids.contains(folder.id));
+    for (final track in tracks) { if (ids.contains(track.folder)) track.folder = ''; }
+  }
   void purge(Track t) {
     if (!t.trash || !tracks.remove(t)) return;
     removed[t.id] = t.rev;
@@ -136,11 +201,29 @@ class Library {
   Library();
   Library.from(Json j) {
     removed.addAll(Map<String, int>.from(j['removed'] ?? {}));
-    folders.addAll(List<String>.from(j['folders'] ?? const []));
+    final rawFolders = List.from(j['folders'] ?? const []);
+    final legacyFolderIds = <String, String>{};
+    for (final raw in rawFolders) {
+      if (raw is String) {
+        final folder = Folder(name: raw, order: folders.length);
+        folders.add(folder);
+        legacyFolderIds[raw] = folder.id;
+      } else if (raw is Map) {
+        folders.add(Folder.from(Map<String, dynamic>.from(raw)));
+      }
+    }
     muted = j['muted'] ?? false;
     name = j['name'];
     afterSave = j['afterSave'];
-    for (final t in j['tracks']) tracks.add(Track.from(t));
+    for (final raw in j['tracks']) {
+      final track = Track.from(raw);
+      track.folder = legacyFolderIds[track.folder] ?? track.folder;
+      if (track.folder.isNotEmpty && folderById(track.folder) == null) {
+        final legacy = folders.where((folder) => folder.name == track.folder);
+        track.folder = legacy.isEmpty ? '' : legacy.first.id;
+      }
+      tracks.add(track);
+    }
     (j['drafts'] as Json).forEach((k, v) => drafts[k] = decodeSong(v));
     (j['notes'] as Json).forEach((k, v) => notes[k] = List<String>.from(v));
   }
