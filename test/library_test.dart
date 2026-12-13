@@ -53,7 +53,7 @@ void main() {
   test('older track records without a folder remain in the root library', () {
     final legacy =
         jsonDecode(jsonEncode(Track(Song('Стара пісня', '', '')).toJson()))
-            as Map<String, dynamic>
+              as Map<String, dynamic>
           ..remove('folder');
 
     final restored = Track.from(legacy);
