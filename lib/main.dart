@@ -276,44 +276,110 @@ class _StudioState extends State<Studio> {
     info(syncMessage);
   }
 
+  Widget binButton() {
+    final count = lib.tracks.where((t) => t.trash).length;
+    return IconButton(
+      tooltip: 'Кошик ($count)',
+      onPressed: bin,
+      icon: Badge.count(
+        count: count,
+        isLabelVisible: count > 0,
+        child: const Icon(Icons.delete_outline),
+      ),
+    );
+  }
+
   Future<void> bin() async {
+    final items = lib.tracks.where((t) => t.trash).toList();
     final restore = await showDialog<Track>(
       context: context,
-      builder: (ctx) => SimpleDialog(
-        title: const Text('Кошик цього пристрою'),
-        children: [
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Text(
-              'Торкнись назви для відновлення. Хмарні версії залишаються.',
+      builder: (ctx) => LunaDialog(
+        title: Text('Кошик · ${items.length}'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (items.isEmpty) const Icon(Icons.delete_outline, size: 44),
+            Text(
+              items.isEmpty
+                  ? 'Кошик порожній. Тут з’являться пісні, видалені на цьому пристрої.'
+                  : 'Пісні з цього пристрою. Хмарні копії залишаються без змін.',
             ),
-          ),
-          for (final t in lib.tracks.where((t) => t.trash))
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(ctx, t),
-              child: Text(t.song.title),
-            ),
-          SimpleDialogOption(
+            for (final t in items) ...[
+              const Divider(height: 24),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.music_note_outlined, color: ctx.violet),
+                title: Text(t.song.title),
+                subtitle: Text(
+                  t.song.body,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onTap: () => Navigator.pop(ctx, t),
+              ),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.restore),
+                label: const Text('Відновити'),
+                onPressed: () => Navigator.pop(ctx, t),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Закрити'),
           ),
         ],
       ),
     );
-    if (restore == null || !mounted) return;
+    if (restore != null && mounted) await moveTrack(restore, false);
+  }
+
+  Future<void> moveTrack(Track track, bool trash) async {
+    if (busy || track.trash == trash) return;
+    final previous = current;
+    reset();
     setState(() {
-      reset();
-      restore.trash = false;
-      current = tracks.indexOf(restore);
+      busy = true;
+      track.trash = trash;
+      current = trash
+          ? (tracks.isEmpty ? 0 : current.clamp(0, tracks.length - 1))
+          : tracks.indexOf(track);
     });
-    await save();
+    final ok = await save();
+    if (!ok) track.trash = !trash;
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      if (!ok) current = previous;
+      if (ok && !trash) filter.clear();
+    });
+    if (!ok) {
+      info('Не вдалося записати зміни. Дію скасовано.');
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearSnackBars();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(trash ? 'Пісню переміщено в кошик' : 'Пісню відновлено'),
+        action: trash
+            ? SnackBarAction(
+                label: 'Повернути',
+                onPressed: () {
+                  if (mounted &&
+                      lib == libraryData &&
+                      lib.tracks.contains(track))
+                    moveTrack(track, false);
+                },
+              )
+            : null,
+      ),
+    );
   }
 
   Future<void> action(int value) async {
-    if (value == 3) {
-      await bin();
-      return;
-    }
     if (value == 4) {
       await recover();
       return;
@@ -346,10 +412,35 @@ class _StudioState extends State<Studio> {
       t.song = cloneSong(old);
     }
     if (value == 2) {
-      reset();
-      t.trash = true;
-      current = 0;
-      info('Переміщено в кошик пристрою. Хмарна версія не змінена.');
+      final yes = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => LunaDialog(
+          title: const Text('Перемістити в кошик?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.delete_outline, size: 40, color: ctx.colors.error),
+              const SizedBox(height: 12),
+              Text(
+                '«${t.song.title}» зникне з бібліотеки цього пристрою. Відновити пісню можна в кошику. Хмарна копія залишиться без змін.',
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Скасувати'),
+            ),
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(ctx, true),
+              icon: const Icon(Icons.delete_outline),
+              label: const Text('У кошик'),
+            ),
+          ],
+        ),
+      );
+      if (yes == true && mounted) await moveTrack(t, true);
+      return;
     }
     setState(() {});
     await save();
@@ -439,6 +530,17 @@ class _StudioState extends State<Studio> {
                     label: const Text('Нова пісня'),
                   ),
                 ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.delete_outline),
+                title: const Text('Кошик'),
+                trailing: Text(
+                  lib.tracks.where((t) => t.trash).length.toString(),
+                ),
+                onTap: () {
+                  if (drawer) Navigator.pop(context);
+                  bin();
+                },
               ),
               if (kIsWeb)
                 ListTile(
@@ -895,7 +997,7 @@ class _StudioState extends State<Studio> {
       return Scaffold(
         appBar: AppBar(
           title: const Text('Музична студія'),
-          actions: const [ThemeButton()],
+          actions: [binButton(), const ThemeButton()],
           leading: IconButton(
             tooltip: 'Творчий простір',
             icon: const OrbitMark(size: 32),
@@ -906,6 +1008,7 @@ class _StudioState extends State<Studio> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: Column(
+              spacing: 8,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
@@ -930,11 +1033,16 @@ class _StudioState extends State<Studio> {
                       label: const Text('Синхронізувати все'),
                     ),
                   if (lib.tracks.any((t) => t.trash))
-                    TextButton(onPressed: bin, child: const Text('Кошик')),
+                    OutlinedButton.icon(
+                      onPressed: bin,
+                      icon: const Icon(Icons.restore_from_trash_outlined),
+                      label: const Text('Кошик'),
+                    ),
                   if (lib.drafts.isNotEmpty)
-                    TextButton(
+                    TextButton.icon(
                       onPressed: recover,
-                      child: const Text('Чернетки'),
+                      icon: const Icon(Icons.edit_note),
+                      label: const Text('Чернетки'),
                     ),
                   if (kIsWeb)
                     FilledButton.icon(
@@ -947,9 +1055,10 @@ class _StudioState extends State<Studio> {
                     icon: const Icon(Icons.add),
                     label: const Text('Нова пісня'),
                   ),
-                  TextButton(
+                  TextButton.icon(
                     onPressed: () => backup(false),
-                    child: const Text('Імпортувати JSON'),
+                    icon: const Icon(Icons.file_upload_outlined),
+                    label: const Text('Імпортувати JSON'),
                   ),
                 ] else
                   const Text('Дані збережено без змін. Перезавантаж сторінку.'),
@@ -972,7 +1081,6 @@ class _StudioState extends State<Studio> {
         (id: 1, icon: Icons.history, label: 'Попередні версії'),
       if (lib.drafts.isNotEmpty)
         (id: 4, icon: Icons.edit_note, label: 'Чернетки'),
-      (id: 3, icon: Icons.restore_from_trash_outlined, label: 'Кошик'),
       (id: 2, icon: Icons.delete_outline, label: 'У кошик цього пристрою'),
     ], action);
     final status = <Widget>[
@@ -1104,7 +1212,11 @@ class _StudioState extends State<Studio> {
                           label: const Text('Редагувати'),
                           onPressed: () => edit(false),
                         ),
-                      if (wide) ...[const SizedBox(width: 10), menu],
+                      if (wide) ...[
+                        const SizedBox(width: 10),
+                        binButton(),
+                        menu,
+                      ],
                       if (!wide) ...[
                         const SizedBox(width: 6),
                         IconButton.filledTonal(
@@ -1116,7 +1228,7 @@ class _StudioState extends State<Studio> {
                     ],
                   ),
                   if (!wide) const SizedBox(height: 8),
-                  if (!wide) Row(children: [...status, menu]),
+                  if (!wide) Row(children: [...status, binButton(), menu]),
                   if (blocked)
                     Text(
                       'Локальне сховище недоступне. Збережи копію перед виходом.',

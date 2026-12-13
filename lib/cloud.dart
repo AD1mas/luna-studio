@@ -609,7 +609,7 @@ class _CloudState extends State<CloudPage> {
                 Padding(
                   padding: EdgeInsets.all(12),
                   child: Text(
-                    'Luna Studio · 0.3.2 · ${String.fromEnvironment("LUNA_BUILD", defaultValue: "dev")}',
+                    'Luna Studio · 0.3.3 · ${const String.fromEnvironment("LUNA_BUILD", defaultValue: "dev")}',
                     style: TextStyle(color: context.soft),
                   ),
                 ),
