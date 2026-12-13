@@ -435,7 +435,7 @@ Future<bool> syncLibrary(BuildContext context, {Track? only}) async {
       only: only,
     );
     libraryData.restoreFolderAssignmentsForNewTracks(knownTrackIds);
-    await syncFolderStructure(context, uid);
+    if (only == null) await syncFolderStructure(context, uid);
     syncMessage = result.message;
     syncFailed = result.skipped > 0;
   } catch (e) {
