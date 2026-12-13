@@ -1,0 +1,14 @@
+{
+  "hosting": {
+    "site": "luna-studio-22a1d",
+    "public": "build/web",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "**/*.map"],
+    "headers": [
+      {
+        "source": "**/*.@(js|html|json)",
+        "headers": [{"key": "Cache-Control", "value": "no-cache"}]
+      }
+    ],
+    "rewrites": [{"source": "**", "destination": "/index.html"}]
+  }
+}

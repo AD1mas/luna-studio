@@ -49,3 +49,21 @@ SharedPreferencesAsync, ключ luna1. Пісні зберігаються пі
 - test/music_test.dart — перевірки тонів акордів та імпорту.
 
 Наступний крок для синхронізації — додати стабільні ID і дати змін, міграцію JSON v1 та окремий репозиторій для локальної черги й Firebase. Перед завантаженням приватних текстів налаштувати авторизацію, приватні правила доступу та обробку конфліктів. Для творчого архіву можна розширити нотатку пісні історією версій.
+
+## Firebase Hosting
+
+Сайт https://luna-studio-22a1d.web.app обслуговує лише build/web. До першої публікації сторінка може показувати Site not found. Реєстрація Firebase Web App для статичного сайту не потрібна. Доступ до Firestore, авторизація користувачів і синхронізація не налаштовані. Локальні дані на іншому домені не переносяться автоматично.
+
+### Публікація з ПК без Flutter
+
+Завантаж Luna-Hosting з успішного запуску Actions → Luna для потрібного перевіреного коміту. Розпакуй ZIP у чисту папку. У Firebase CLI перейди до папки з firebase.json та build/web. Після входу через firebase login командою нижче опублікуй сайт для всіх.
+
+    firebase deploy --only hosting --project luna-studio-22a1d
+
+Для власної збірки замість ZIP виконай flutter pub get і flutter build web --release --no-web-resources-cdn у корені репозиторію. Перевір головну і /#/music. Щоб відкотити версію, вибери попередній реліз у Firebase Hosting.
+
+### Автоматична публікація за бажанням
+
+За замовчуванням вимкнена. Налаштуй Google Cloud Workload Identity Federation з GitHub OIDC для окремого сервісного акаунта з правами Firebase Hosting Admin у цьому проєкті. Обмеж довіру провайдера ID репозиторію 1494529058, подією push і refs/heads/main. Надай відповідному principal право roles/iam.workloadIdentityUser на цей акаунт. Інструкція https://github.com/google-github-actions/auth#workload-identity-federation-through-a-service-account
+
+У Settings → Secrets and variables → Actions → Variables задай LUNA_WIF_PROVIDER (повний шлях провайдера) і LUNA_HOSTING_ACCOUNT (email сервісного акаунта). Тільки після перевірки прав задай LUNA_DEPLOY=true. Наступний push у main після тестів запустить deploy. Видали LUNA_DEPLOY, щоб припинити наступні публікації. Не завантажуй ключі у Git.
