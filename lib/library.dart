@@ -123,6 +123,7 @@ class Library {
   String name = '';
   bool afterSave = false;
   bool muted = false;
+  bool flatView = false;
   bool migratedFolders = false;
   int folderRev = 0;
   String folderBase = '';
@@ -252,6 +253,7 @@ class Library {
     'folderRev': folderRev,
     'folderBase': folderBase,
     'muted': muted,
+    'flatView': flatView,
     'tracks': tracks,
     'name': name,
     'afterSave': afterSave,
@@ -276,6 +278,7 @@ class Library {
       }
     }
     muted = j['muted'] ?? false;
+    flatView = j['flatView'] ?? false;
     name = j['name'];
     afterSave = j['afterSave'];
     for (final raw in j['tracks']) {
