@@ -77,6 +77,8 @@ class _StudioState extends State<Studio> {
   final filter = TextEditingController();
   int current = 0, pos = 0;
   bool playing = false, all = false, ready = false, blocked = false;
+  String activeFolder = '*';
+  String sortMode = 'manual';
   Timer? timer;
   Song get song => songs[current];
   void info(String s) {
@@ -316,7 +318,9 @@ class _StudioState extends State<Studio> {
     setState(() {
       reset();
       if (fresh) {
-        lib.tracks.add(Track(result));
+        lib.tracks.add(
+          Track(result, folder: activeFolder == '*' ? '' : activeFolder),
+        );
         current = tracks.length - 1;
         filter.clear();
       } else {
@@ -504,7 +508,9 @@ class _StudioState extends State<Studio> {
       return;
     }
     final before = current;
-    final added = add.map((s) => Track(s)).toList();
+    final added = add
+        .map((s) => Track(s, folder: activeFolder == '*' ? '' : activeFolder))
+        .toList();
     setState(() {
       busy = true;
       reset();
@@ -583,6 +589,168 @@ class _StudioState extends State<Studio> {
     if (!mounted) return;
     if (restore is List<Track>) await purge(restore);
     if (restore is Track) await moveTrack(restore, false);
+  }
+
+  List<Track> get visibleTracks {
+    final rows = tracks
+        .where(
+          (t) =>
+              (activeFolder == '*' || t.folder == activeFolder) &&
+              matchesTitle(t.song.title, filter.text),
+        )
+        .toList();
+    switch (sortMode) {
+      case 'title':
+        rows.sort(
+          (a, b) =>
+              a.song.title.toLowerCase().compareTo(b.song.title.toLowerCase()),
+        );
+        break;
+      case 'title_desc':
+        rows.sort(
+          (a, b) =>
+              b.song.title.toLowerCase().compareTo(a.song.title.toLowerCase()),
+        );
+        break;
+      case 'recent':
+        rows.sort((a, b) => b.checked.compareTo(a.checked));
+        break;
+    }
+    return rows;
+  }
+
+  Future<void> createFolder() async {
+    final name = TextEditingController();
+    final value = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Нова папка'),
+        content: TextField(
+          controller: name,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Назва папки'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Скасувати'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, name.text.trim()),
+            child: const Text('Створити'),
+          ),
+        ],
+      ),
+    );
+    name.dispose();
+    if (!mounted || value == null || value.isEmpty) return;
+    if (lib.folders.any((f) => f.toLowerCase() == value.toLowerCase())) {
+      info('Папка з такою назвою вже існує.');
+      return;
+    }
+    lib.folders.add(value);
+    if (!await save()) {
+      lib.folders.remove(value);
+      info('Не вдалося зберегти папку.');
+      return;
+    }
+    setState(() => activeFolder = value);
+  }
+
+  Future<void> manageFolder(String folder) async {
+    final name = TextEditingController(text: folder);
+    final action = await showDialog<Object>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Папка · $folder'),
+        content: TextField(
+          controller: name,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Назва'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Видалити папку'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Скасувати'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, name.text.trim()),
+            child: const Text('Зберегти'),
+          ),
+        ],
+      ),
+    );
+    final renamed = name.text.trim();
+    name.dispose();
+    if (!mounted || action == null) return;
+    final previousFolder = activeFolder;
+    final oldFolders = [...lib.folders];
+    final oldAssignments = {for (final t in lib.tracks) t: t.folder};
+    if (action == true) {
+      lib.folders.remove(folder);
+      for (final t in lib.tracks) {
+        if (t.folder == folder) t.folder = '';
+      }
+      if (activeFolder == folder) activeFolder = '';
+    } else {
+      if (renamed.isEmpty ||
+          (renamed != folder &&
+              lib.folders.any(
+                (f) => f.toLowerCase() == renamed.toLowerCase(),
+              ))) {
+        info('Назва порожня або така папка вже існує.');
+        return;
+      }
+      final index = lib.folders.indexOf(folder);
+      if (index < 0) return;
+      lib.folders[index] = renamed;
+      for (final t in lib.tracks) {
+        if (t.folder == folder) t.folder = renamed;
+      }
+      if (activeFolder == folder) activeFolder = renamed;
+    }
+    if (!await save()) {
+      lib.folders
+        ..clear()
+        ..addAll(oldFolders);
+      for (final e in oldAssignments.entries) {
+        e.key.folder = e.value;
+      }
+      activeFolder = previousFolder;
+      setState(() {});
+      info('Не вдалося зберегти зміни папки.');
+      return;
+    }
+    setState(() {});
+    info(
+      action == true
+          ? 'Папку видалено. Пісні залишилися в бібліотеці.'
+          : 'Папку перейменовано.',
+    );
+  }
+
+  Future<void> moveToFolder(Track track, String folder) async {
+    if (track.folder == folder || busy) return;
+    final old = track.folder;
+    setState(() {
+      track.folder = folder;
+    });
+    if (!await save()) {
+      track.folder = old;
+      setState(() {});
+      info('Переміщення не збережено.');
+      return;
+    }
+    setState(() {});
+    info(
+      folder.isEmpty
+          ? 'Пісню переміщено до кореня бібліотеки.'
+          : 'Пісню переміщено до «$folder».',
+    );
   }
 
   Future<void> moveTrack(Track track, bool trash) async {
@@ -759,7 +927,7 @@ class _StudioState extends State<Studio> {
   }
 
   Widget library(bool drawer) {
-    final rows = tracks;
+    final rows = visibleTracks;
     return SafeArea(
       child: CustomScrollView(
         slivers: [
@@ -793,6 +961,11 @@ class _StudioState extends State<Studio> {
                 ),
               ),
               ListTile(
+                leading: const Icon(Icons.create_new_folder_outlined),
+                title: const Text('Нова папка'),
+                onTap: createFolder,
+              ),
+              ListTile(
                 leading: const Icon(Icons.delete_outline),
                 title: const Text('Кошик'),
                 trailing: Text(
@@ -824,61 +997,172 @@ class _StudioState extends State<Studio> {
                   },
                 ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
                 child: TextField(
                   controller: filter,
                   onChanged: (_) => setState(() {}),
                   decoration: const InputDecoration(
                     isDense: true,
                     prefixIcon: Icon(Icons.search),
-                    hintText: 'Пошук',
+                    hintText: 'Пошук пісень',
                   ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: DropdownButtonFormField<String>(
+                  value: sortMode,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    labelText: 'Сортування',
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'manual',
+                      child: Text('Початковий порядок'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'title',
+                      child: Text('Назва · А—Я'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'title_desc',
+                      child: Text('Назва · Я—А'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'recent',
+                      child: Text('Нещодавно звірені'),
+                    ),
+                  ],
+                  onChanged: (v) => setState(() => sortMode = v ?? 'manual'),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    ChoiceChip(
+                      label: Text('Усі · ${tracks.length}'),
+                      selected: activeFolder == '*',
+                      onSelected: (_) => setState(() => activeFolder = '*'),
+                    ),
+                    ChoiceChip(
+                      label: Text(
+                        'Без папки · ${tracks.where((t) => t.folder.isEmpty).length}',
+                      ),
+                      selected: activeFolder == '',
+                      onSelected: (_) => setState(() => activeFolder = ''),
+                    ),
+                    for (final folder in lib.folders)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ChoiceChip(
+                            label: Text(
+                              '$folder · ${tracks.where((t) => t.folder == folder).length}',
+                            ),
+                            selected: activeFolder == folder,
+                            onSelected: (_) =>
+                                setState(() => activeFolder = folder),
+                          ),
+                          PopupMenuButton<String>(
+                            tooltip: 'Керувати папкою',
+                            icon: const Icon(Icons.more_horiz, size: 18),
+                            onSelected: (_) => manageFolder(folder),
+                            itemBuilder: (_) => const [
+                              PopupMenuItem(
+                                value: 'manage',
+                                child: Text('Перейменувати або видалити'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 14, 16, 4),
+                child: Text(
+                  'Затисни папку або натисни ⋯, щоб перейменувати чи видалити її.',
                 ),
               ),
             ],
           ),
           SliverList.builder(
             itemCount: rows.length,
-            itemBuilder: (_, i) =>
-                !matchesTitle(rows[i].song.title, filter.text)
-                ? const SizedBox.shrink()
-                : Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 2,
-                    ),
-                    child: ListTile(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      selected: current == i,
-                      selectedTileColor: context.colors.primaryContainer,
-                      leading: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: CustomPaint(
-                          size: const Size.square(42),
-                          painter: Dusk(i),
-                        ),
-                      ),
-                      title: Text(
-                        rows[i].song.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      subtitle: Text(
-                        stateOf(rows[i]),
-                        style: TextStyle(color: context.soft, fontSize: 12),
-                      ),
-                      onTap: () {
-                        setState(() {
-                          reset();
-                          current = i;
-                        });
-                        if (drawer) Navigator.pop(context);
-                      },
+            itemBuilder: (_, i) {
+              final track = rows[i];
+              final originalIndex = tracks.indexOf(track);
+              return Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 2,
+                ),
+                child: ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  selected: identical(selected, track),
+                  selectedTileColor: context.colors.primaryContainer,
+                  leading: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: CustomPaint(
+                      size: const Size.square(42),
+                      painter: Dusk(i),
                     ),
                   ),
+                  title: Text(
+                    track.song.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(
+                    [
+                      if (track.folder.isNotEmpty) track.folder,
+                      stateOf(track),
+                    ].join(' · '),
+                    style: TextStyle(color: context.soft, fontSize: 12),
+                  ),
+                  trailing: PopupMenuButton<String>(
+                    tooltip: 'Перемістити до папки',
+                    icon: const Icon(Icons.drive_file_move_outline),
+                    onSelected: (folder) =>
+                        moveToFolder(track, folder == '__root__' ? '' : folder),
+                    itemBuilder: (_) => [
+                      const PopupMenuItem(
+                        value: '__root__',
+                        child: Text('Без папки'),
+                      ),
+                      for (final folder in lib.folders)
+                        PopupMenuItem(value: folder, child: Text(folder)),
+                    ],
+                  ),
+                  onTap: () {
+                    setState(() {
+                      reset();
+                      current = originalIndex;
+                    });
+                    if (drawer) Navigator.pop(context);
+                  },
+                ),
+              );
+            },
           ),
+          if (rows.isEmpty)
+            const SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text('У цій папці поки немає пісень.'),
+                ),
+              ),
+            ),
           SliverFillRemaining(
             hasScrollBody: false,
             child: Column(

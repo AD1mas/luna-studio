@@ -26,6 +26,7 @@ class Track {
   Song? base;
   int rev, checked;
   bool trash, private, legacy;
+  String folder;
   String issue = '';
   List<Song> history = [];
   final fingers = <String, List<int>>{};
@@ -37,6 +38,7 @@ class Track {
     this.trash = false,
     this.private = false,
     this.legacy = false,
+    this.folder = '',
   }) : id = id ?? newId();
   bool get dirty => base == null || signature(song) != signature(base!);
   bool get pending => !trash && !private && dirty;
@@ -66,6 +68,7 @@ class Track {
     'trash': trash,
     'private': private,
     'legacy': legacy,
+    'folder': folder,
     'history': history,
     'fingers': fingers,
   };
@@ -78,6 +81,7 @@ class Track {
           trash: j['trash'],
           private: j['private'],
           legacy: j['legacy'],
+          folder: j['folder'] ?? '',
         )
         ..fingers.addAll({
           for (final e in ((j['fingers'] ?? {}) as Map).entries)
@@ -93,6 +97,7 @@ class Library {
   bool afterSave = false;
   bool muted = false;
   final removed = <String, int>{};
+  final folders = <String>[];
   void purge(Track t) {
     if (!t.trash || !tracks.remove(t)) return;
     removed[t.id] = t.rev;
@@ -120,6 +125,7 @@ class Library {
 
   Json toJson() => {
     'removed': removed,
+    'folders': folders,
     'muted': muted,
     'tracks': tracks,
     'name': name,
@@ -130,6 +136,7 @@ class Library {
   Library();
   Library.from(Json j) {
     removed.addAll(Map<String, int>.from(j['removed'] ?? {}));
+    folders.addAll(List<String>.from(j['folders'] ?? const []));
     muted = j['muted'] ?? false;
     name = j['name'];
     afterSave = j['afterSave'];
@@ -157,14 +164,31 @@ class Vault {
     final dest = current;
     dest.name = label;
     if (guest != null) {
+      final folderNames = <String, String>{};
+      for (final folder in guest.folders) {
+        final existing = dest.folders.where(
+          (name) => name.toLowerCase() == folder.toLowerCase(),
+        );
+        final canonical = existing.isEmpty ? folder : existing.first;
+        if (existing.isEmpty) dest.folders.add(canonical);
+        folderNames[folder] = canonical;
+      }
       for (final track in guest.tracks) {
+        if (track.folder.isNotEmpty) {
+          track.folder = folderNames[track.folder] ?? track.folder;
+          if (!dest.folders.contains(track.folder))
+            dest.folders.add(track.folder);
+        }
         final same = dest.match(track.song);
         if (same == null ||
             track.history.isNotEmpty ||
             track.fingers.isNotEmpty ||
             track.private != same.private ||
-            track.trash != same.trash)
+            track.trash != same.trash) {
           dest.tracks.add(track);
+        } else if (same.folder.isEmpty && track.folder.isNotEmpty) {
+          same.folder = track.folder;
+        }
       }
       dest.drafts.addAll(guest.drafts);
       guest.notes.forEach(
