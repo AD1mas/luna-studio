@@ -427,13 +427,13 @@ Future<bool> syncLibrary(BuildContext context, {Track? only}) async {
     await commit();
     final user = await authUser();
     if (user?.uid != uid) throw StateError('account');
-    await syncFolderStructure(context, uid);
     final result = await reconcile(
       libraryData,
       FireTransport(uid),
       (a, b) => compareVersions(context, a, b),
       only: only,
     );
+    await syncFolderStructure(context, uid);
     syncMessage = result.message;
     syncFailed = result.skipped > 0;
   } catch (e) {
