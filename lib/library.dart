@@ -240,10 +240,14 @@ class Library {
       snapshot['assignments'] ?? const {},
     );
     for (final track in tracks) {
-      final folderId = assignments[track.id] as String?;
-      track.folder = folderId != null && folderById(folderId) != null
-          ? folderId
-          : '';
+      if (assignments.containsKey(track.id)) {
+        final folderId = assignments[track.id] as String?;
+        track.folder = folderId != null && folderById(folderId) != null
+            ? folderId
+            : '';
+      } else if (track.folder.isNotEmpty && folderById(track.folder) == null) {
+        track.folder = '';
+      }
     }
   }
 
