@@ -79,7 +79,9 @@ class _StudioState extends State<Studio> {
   bool playing = false, all = false, ready = false, blocked = false;
   String activeFolder = '*';
   String sortMode = 'manual';
-  Timer? timer;
+  Timer? timer, scrollTimer;
+  double textScale = 1.0, scrollSpeed = 28;
+  bool autoScroll = false;
   Song get song => songs[current];
   void info(String s) {
     if (mounted)
@@ -168,6 +170,7 @@ class _StudioState extends State<Studio> {
   @override
   void dispose() {
     timer?.cancel();
+    scrollTimer?.cancel();
     filter.dispose();
     player.dispose();
     page.dispose();
@@ -177,6 +180,8 @@ class _StudioState extends State<Studio> {
 
   void reset() {
     timer?.cancel();
+    scrollTimer?.cancel();
+    autoScroll = false;
     playing = false;
     pos = 0;
     if (page.hasClients) page.jumpTo(0);
@@ -273,6 +278,25 @@ class _StudioState extends State<Studio> {
           (f.where((v) => v >= 0).reduce((a, b) => a < b ? a : b) - 1) * 49.0;
       neck.jumpTo(offset.clamp(0.0, neck.position.maxScrollExtent));
     }
+  }
+
+  void toggleAutoScroll() {
+    if (autoScroll) {
+      scrollTimer?.cancel();
+      setState(() => autoScroll = false);
+      return;
+    }
+    setState(() => autoScroll = true);
+    scrollTimer = Timer.periodic(const Duration(milliseconds: 80), (_) {
+      if (!mounted || !autoScroll || !page.hasClients) return;
+      final next = page.offset + scrollSpeed * .08;
+      if (next >= page.position.maxScrollExtent) {
+        scrollTimer?.cancel();
+        setState(() => autoScroll = false);
+      } else {
+        page.jumpTo(next);
+      }
+    });
   }
 
   void loop() {
@@ -1277,7 +1301,7 @@ class _StudioState extends State<Studio> {
                 if (parts[k].isNotEmpty || k < parts.length - 1)
                   Text(
                     parts[k] + (k < parts.length - 1 ? ' ' : ''),
-                    style: const TextStyle(fontSize: 18, height: 1.6),
+                    style: TextStyle(fontSize: 18 * textScale, height: 1.6),
                   ),
               ],
             ),
@@ -1304,7 +1328,7 @@ class _StudioState extends State<Studio> {
             ),
             child: Text(
               song.memo,
-              style: TextStyle(color: context.soft, height: 1.5),
+              style: TextStyle(color: context.soft, height: 1.5, fontSize: 14 * textScale),
             ),
           ),
       ],
@@ -1850,7 +1874,52 @@ class _StudioState extends State<Studio> {
                         }),
                       ],
                     ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      IconButton(
+                        tooltip: 'Зменшити текст',
+                        onPressed: textScale <= .75
+                            ? null
+                            : () => setState(() => textScale = (textScale - .1).clamp(.75, 1.8)),
+                        icon: const Icon(Icons.text_decrease),
+                      ),
+                      Text('${(textScale * 100).round()}%'),
+                      IconButton(
+                        tooltip: 'Збільшити текст',
+                        onPressed: textScale >= 1.8
+                            ? null
+                            : () => setState(() => textScale = (textScale + .1).clamp(.75, 1.8)),
+                        icon: const Icon(Icons.text_increase),
+                      ),
+                      const SizedBox(width: 8),
+                      FilterChip(
+                        selected: autoScroll,
+                        avatar: const Icon(Icons.vertical_align_bottom),
+                        label: Text(autoScroll ? 'Автопрокручування · увімкнено' : 'Автопрокручування'),
+                        onSelected: (_) => toggleAutoScroll(),
+                      ),
+                    ],
+                  ),
+                  if (autoScroll)
+                    Row(
+                      children: [
+                        const Text('Швидкість'),
+                        Expanded(
+                          child: Slider(
+                            min: 8,
+                            max: 80,
+                            divisions: 18,
+                            value: scrollSpeed,
+                            onChanged: (value) => setState(() => scrollSpeed = value),
+                          ),
+                        ),
+                      ],
+                    ),
+                  const SizedBox(height: 10),
                   if (split)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
