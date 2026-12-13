@@ -179,10 +179,18 @@ class Library {
   }
 
   bool canMoveFolder(String id, String? parentId) {
-    if (id == parentId) return false;
-    if (parentId == null) return true;
-    if (folderById(parentId) == null) return false;
-    return !descendantsOf(id).any((folder) => folder.id == parentId);
+    final moving = folderById(id);
+    if (moving == null || id == parentId) return false;
+    if (parentId != null && folderById(parentId) == null) return false;
+    if (parentId != null &&
+        descendantsOf(id).any((folder) => folder.id == parentId)) {
+      return false;
+    }
+    return !childrenOf(parentId).any(
+      (other) =>
+          other.id != id &&
+          other.name.toLowerCase() == moving.name.toLowerCase(),
+    );
   }
 
   Folder createFolder(String name, {String? parentId}) {
@@ -192,10 +200,14 @@ class Library {
       parentId,
     ).any((folder) => folder.name.toLowerCase() == name.toLowerCase()))
       throw StateError('duplicate-folder');
+    final nextOrder = childrenOf(parentId).fold<int>(
+      0,
+      (next, folder) => folder.order >= next ? folder.order + 1 : next,
+    );
     final folder = Folder(
       name: name,
       parentId: parentId,
-      order: childrenOf(parentId).length,
+      order: nextOrder,
     );
     folders.add(folder);
     return folder;
@@ -216,7 +228,12 @@ class Library {
     if (!canMoveFolder(id, parentId)) throw StateError('folder-cycle');
     final folder = folderById(id)!;
     folder.parentId = parentId;
-    folder.order = childrenOf(parentId).length - 1;
+    folder.order = childrenOf(parentId)
+        .where((other) => other.id != id)
+        .fold<int>(
+          0,
+          (next, other) => other.order >= next ? other.order + 1 : next,
+        );
   }
 
   void reorderFolders(String? parentId, int oldIndex, int newIndex) {
