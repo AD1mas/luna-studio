@@ -27,10 +27,16 @@ void main() {
   });
 
   test('legacy folder names migrate to stable folder IDs', () {
-    final legacyTrack = Track(
-      Song('Стара пісня', '', ''),
-      folder: 'Репертуар',
-    ).toJson();
+    final legacyTrack =
+        jsonDecode(
+              jsonEncode(
+                Track(
+                  Song('Стара пісня', '', ''),
+                  folder: 'Репертуар',
+                ).toJson(),
+              ),
+            )
+            as Map<String, dynamic>;
     final restored = Library.from({
       'folders': ['Репертуар'],
       'tracks': [legacyTrack],
@@ -45,8 +51,10 @@ void main() {
   });
 
   test('older track records without a folder remain in the root library', () {
-    final legacy = Track(Song('Стара пісня', '', '')).toJson()
-      ..remove('folder');
+    final legacy =
+        jsonDecode(jsonEncode(Track(Song('Стара пісня', '', '')).toJson()))
+            as Map<String, dynamic>
+          ..remove('folder');
 
     final restored = Track.from(legacy);
 
