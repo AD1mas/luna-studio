@@ -232,6 +232,8 @@ class Library {
   Library();
   Library.from(Json j) {
     removed.addAll(Map<String, int>.from(j['removed'] ?? {}));
+    folderRev = j['folderRev'] ?? 0;
+    folderBase = j['folderBase'] ?? '';
     final rawFolders = List.from(j['folders'] ?? const []);
     migratedFolders = rawFolders.any((raw) => raw is String);
     final legacyFolderIds = <String, String>{};
