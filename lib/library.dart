@@ -27,9 +27,16 @@ class Folder {
   int order;
   Folder({String? id, required this.name, this.parentId, this.order = 0})
     : id = id ?? newId();
-  Json toJson() => {'id': id, 'name': name, 'parentId': parentId, 'order': order};
+  Json toJson() => {
+    'id': id,
+    'name': name,
+    'parentId': parentId,
+    'order': order,
+  };
   factory Folder.from(Json data) => Folder(
-    id: data['id'], name: data['name'], parentId: data['parentId'],
+    id: data['id'],
+    name: data['name'],
+    parentId: data['parentId'],
     order: data['order'] ?? 0,
   );
 }
@@ -114,7 +121,8 @@ String folderSnapshotSignature(Json snapshot) {
     snapshot['assignments'] ?? const {},
   );
   final sortedAssignments = <String, dynamic>{
-    for (final key in (assignments.keys.toList()..sort())) key: assignments[key],
+    for (final key in (assignments.keys.toList()..sort()))
+      key: assignments[key],
   };
   return jsonEncode({'folders': folders, 'assignments': sortedAssignments});
 }
@@ -132,17 +140,27 @@ class Library {
 
   Folder? folderById(String? id) {
     if (id == null) return null;
-    for (final folder in folders) { if (folder.id == id) return folder; }
+    for (final folder in folders) {
+      if (folder.id == id) return folder;
+    }
     return null;
   }
 
-  List<Folder> childrenOf(String? parentId) => folders
-      .where((folder) => folder.parentId == parentId).toList()
-    ..sort((a, b) => a.order != b.order ? a.order.compareTo(b.order) : a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  List<Folder> childrenOf(String? parentId) =>
+      folders.where((folder) => folder.parentId == parentId).toList()..sort(
+        (a, b) => a.order != b.order
+            ? a.order.compareTo(b.order)
+            : a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+      );
 
   List<Folder> descendantsOf(String id) {
     final result = <Folder>[];
-    void visit(String parent) { for (final child in childrenOf(parent)) { result.add(child); visit(child.id); } }
+    void visit(String parent) {
+      for (final child in childrenOf(parent)) {
+        result.add(child);
+        visit(child.id);
+      }
+    }
     visit(id);
     return result;
   }
@@ -155,9 +173,17 @@ class Library {
   }
 
   Folder createFolder(String name, {String? parentId}) {
-    if (parentId != null && folderById(parentId) == null) throw ArgumentError.value(parentId, 'parentId');
-    if (childrenOf(parentId).any((folder) => folder.name.toLowerCase() == name.toLowerCase())) throw StateError('duplicate-folder');
-    final folder = Folder(name: name, parentId: parentId, order: childrenOf(parentId).length);
+    if (parentId != null && folderById(parentId) == null)
+      throw ArgumentError.value(parentId, 'parentId');
+    if (childrenOf(
+      parentId,
+    ).any((folder) => folder.name.toLowerCase() == name.toLowerCase()))
+      throw StateError('duplicate-folder');
+    final folder = Folder(
+      name: name,
+      parentId: parentId,
+      order: childrenOf(parentId).length,
+    );
     folders.add(folder);
     return folder;
   }
@@ -165,7 +191,11 @@ class Library {
   void renameFolder(String id, String name) {
     final folder = folderById(id);
     if (folder == null) throw ArgumentError.value(id, 'id');
-    if (childrenOf(folder.parentId).any((other) => other.id != id && other.name.toLowerCase() == name.toLowerCase())) throw StateError('duplicate-folder');
+    if (childrenOf(folder.parentId).any(
+      (other) =>
+          other.id != id && other.name.toLowerCase() == name.toLowerCase(),
+    ))
+      throw StateError('duplicate-folder');
     folder.name = name;
   }
 
@@ -192,7 +222,9 @@ class Library {
   void removeFolderTree(String id) {
     final ids = {id, ...descendantsOf(id).map((folder) => folder.id)};
     folders.removeWhere((folder) => ids.contains(folder.id));
-    for (final track in tracks) { if (ids.contains(track.folder)) track.folder = ''; }
+    for (final track in tracks) {
+      if (ids.contains(track.folder)) track.folder = '';
+    }
   }
   void purge(Track t) {
     if (!t.trash || !tracks.remove(t)) return;
@@ -339,15 +371,24 @@ class Vault {
       final folderIds = <String, String>{};
       final pendingFolders = [...guest.folders];
       while (pendingFolders.isNotEmpty) {
-        final ready = pendingFolders.where((folder) =>
-          folder.parentId == null || folderIds.containsKey(folder.parentId),
-        ).toList();
+        final ready = pendingFolders
+            .where(
+              (folder) =>
+                  folder.parentId == null ||
+                  folderIds.containsKey(folder.parentId),
+            )
+            .toList();
         if (ready.isEmpty) break;
         for (final folder in ready) {
-          final parent = folder.parentId == null ? null : folderIds[folder.parentId];
-          final existing = dest.childrenOf(parent).where((candidate) =>
-            candidate.name.toLowerCase() == folder.name.toLowerCase(),
-          );
+          final parent = folder.parentId == null
+              ? null
+              : folderIds[folder.parentId];
+          final existing = dest
+              .childrenOf(parent)
+              .where(
+                (candidate) =>
+                    candidate.name.toLowerCase() == folder.name.toLowerCase(),
+              );
           final target = existing.isEmpty
               ? dest.createFolder(folder.name, parentId: parent)
               : existing.first;
@@ -356,7 +397,8 @@ class Vault {
         }
       }
       for (final track in guest.tracks) {
-        if (track.folder.isNotEmpty) track.folder = folderIds[track.folder] ?? '';
+        if (track.folder.isNotEmpty)
+          track.folder = folderIds[track.folder] ?? '';
         final same = dest.match(track.song);
         if (same == null ||
             track.history.isNotEmpty ||
