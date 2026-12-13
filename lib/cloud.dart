@@ -301,6 +301,115 @@ Future<User?> authUser() async {
   );
 }
 
+Future<void> syncFolderStructure(BuildContext context, String uid) async {
+  final lib = libraryData;
+  final ref = FirebaseFirestore.instance
+      .collection('users')
+      .doc(uid)
+      .collection('library')
+      .doc('structure');
+  final remoteDoc = await ref.get(const GetOptions(source: Source.server))
+      .timeout(const Duration(seconds: 18));
+  final localSnapshot = lib.folderSnapshot();
+  final localJson = jsonEncode(localSnapshot);
+
+  Future<void> acceptRemote(Map<String, dynamic> snapshot, int revision) async {
+    lib.applyFolderSnapshot(snapshot);
+    lib.folderRev = revision;
+    lib.folderBase = jsonEncode(snapshot);
+  }
+
+  Future<void> pushLocal(int expectedRevision) async {
+    final nextRevision = await FirebaseFirestore.instance
+        .runTransaction<int>((tx) async {
+          final current = await tx.get(ref);
+          final revision = current.exists ? (current.data()?['rev'] as int? ?? 0) : 0;
+          if (revision != expectedRevision) throw StateError('folder-revision');
+          tx.set(ref, {
+            ...localSnapshot,
+            'rev': revision + 1,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+          return revision + 1;
+        }, maxAttempts: 1, timeout: const Duration(seconds: 18));
+    lib.folderRev = nextRevision;
+    lib.folderBase = localJson;
+  }
+
+  if (!remoteDoc.exists) {
+    if (lib.folderRev > 0 || lib.folderBase.isNotEmpty) {
+      throw StateError('folder-missing');
+    }
+    await pushLocal(0);
+    return;
+  }
+
+  final data = remoteDoc.data()!;
+  final remoteSnapshot = <String, dynamic>{
+    'folders': List<Map<String, dynamic>>.from(
+      (data['folders'] as List? ?? const []).map(
+        (item) => Map<String, dynamic>.from(item as Map),
+      ),
+    ),
+    'assignments': Map<String, dynamic>.from(data['assignments'] ?? const {}),
+  };
+  final remoteJson = jsonEncode(remoteSnapshot);
+  final remoteRevision = data['rev'] as int;
+  if (localJson == remoteJson) {
+    lib.folderRev = remoteRevision;
+    lib.folderBase = remoteJson;
+    return;
+  }
+
+  final base = lib.folderBase;
+  if (base.isNotEmpty && localJson == base) {
+    await acceptRemote(remoteSnapshot, remoteRevision);
+    return;
+  }
+  if (base.isNotEmpty && remoteJson == base) {
+    await pushLocal(remoteRevision);
+    return;
+  }
+  final localEmpty = lib.folders.isEmpty &&
+      lib.tracks.every((track) => track.folder.isEmpty);
+  if (base.isEmpty && localEmpty) {
+    await acceptRemote(remoteSnapshot, remoteRevision);
+    return;
+  }
+
+  if (!context.mounted) throw StateError('folder-conflict');
+  final choice = await showDialog<int>(
+    context: context,
+    builder: (ctx) => LunaDialog(
+      title: const Text('Змінилася структура папок'),
+      content: const Text(
+        'На цьому пристрої та в хмарі є різні зміни в папках або розташуванні пісень. Обери, яку структуру залишити. Відкладення не змінить жодної копії.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, 2),
+          child: const Text('Пізніше'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, 0),
+          child: const Text('Взяти з хмари'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, 1),
+          child: const Text('Надіслати місцеву'),
+        ),
+      ],
+    ),
+  );
+  if (choice == 0) {
+    await acceptRemote(remoteSnapshot, remoteRevision);
+  } else if (choice == 1) {
+    await pushLocal(remoteRevision);
+  } else {
+    throw StateError('folder-conflict');
+  }
+}
+
 bool syncing = false;
 String syncMessage = '';
 bool syncFailed = false;
@@ -318,6 +427,7 @@ Future<bool> syncLibrary(BuildContext context, {Track? only}) async {
     await commit();
     final user = await authUser();
     if (user?.uid != uid) throw StateError('account');
+    await syncFolderStructure(context, uid);
     final result = await reconcile(
       libraryData,
       FireTransport(uid),
@@ -343,6 +453,10 @@ Future<bool> syncLibrary(BuildContext context, {Track? only}) async {
         : e is StateError
         ? (e.message == 'account'
               ? 'Вийди без синхронізації й увійди знову в цей профіль.'
+              : e.message == 'folder-conflict'
+              ? 'Синхронізацію папок відкладено. Обидві версії залишилися на місці.'
+              : e.message == 'folder-missing'
+              ? 'Хмарну структуру папок не знайдено. Локальні дані збережено.'
               : 'Дані змінилися. Повтори перевірку.')
         : e is TimeoutException
         ? 'Очікую мережу. Повтори запит.'
