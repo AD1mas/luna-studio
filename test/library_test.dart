@@ -10,9 +10,7 @@ void main() {
     final collection = library.createFolder('Мої пісні');
     final album = library.createFolder('Альбоми', parentId: collection.id);
     library.createFolder('2026', parentId: album.id);
-    library.tracks.add(
-      Track(Song('Пісня', '[Am]Текст', ''), folder: album.id),
-    );
+    library.tracks.add(Track(Song('Пісня', '[Am]Текст', ''), folder: album.id));
 
     final restored = Library.from(
       jsonDecode(jsonEncode(library.toJson())) as Map<String, dynamic>,
@@ -70,16 +68,17 @@ void main() {
     final guest = vault.accounts.putIfAbsent('', Library.new);
     final parent = guest.createFolder('Репертуар');
     final child = guest.createFolder('Альбом', parentId: parent.id);
-    guest.tracks.add(
-      Track(Song('Моя пісня', '', ''), folder: child.id),
-    );
+    guest.tracks.add(Track(Song('Моя пісня', '', ''), folder: child.id));
 
     final account = vault.accounts.putIfAbsent('account', Library.new);
     account.tracks.add(Track(Song('Моя пісня', '', '')));
 
     vault.login('account', 'Мій профіль');
 
-    expect(account.folders.map((folder) => folder.name), ['Репертуар', 'Альбом']);
+    expect(account.folders.map((folder) => folder.name), [
+      'Репертуар',
+      'Альбом',
+    ]);
     expect(account.folders.last.parentId, account.folders.first.id);
     expect(account.tracks.single.folder, account.folders.last.id);
   });
