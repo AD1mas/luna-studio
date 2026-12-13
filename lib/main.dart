@@ -1238,45 +1238,105 @@ class _StudioState extends State<Studio> {
               ),
               if (!lib.flatView)
                 Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    ChoiceChip(label: Text('Усі · ${tracks.length}'), selected: activeFolder == '*', onSelected: (_) => setState(() => activeFolder = '*')),
-                    ChoiceChip(label: Text('Без папки · ${tracks.where((t) => t.folder.isEmpty).length}'), selected: activeFolder.isEmpty, onSelected: (_) => setState(() => activeFolder = '')),
-                    if (activeFolder.isNotEmpty && activeFolder != '*')
-                      ActionChip(avatar: const Icon(Icons.arrow_upward), label: Text(lib.folderById(activeFolder)?.parentId == null ? 'Усі папки' : lib.folderPath(lib.folderById(activeFolder)!.parentId!)), onPressed: () => setState(() => activeFolder = lib.folderById(activeFolder)?.parentId ?? '*')),
-                    for (final folder in lib.childrenOf(activeFolder == '*' || activeFolder.isEmpty ? null : activeFolder))
-                      DragTarget<Track>(
-                        onAcceptWithDetails: (details) => moveToFolder(details.data, folder.id),
-                        builder: (context, candidates, rejected) => DragTarget<Folder>(
-                          onAcceptWithDetails: (details) => moveFolderTo(details.data, folder),
-                          builder: (context, folderCandidates, folderRejected) => LongPressDraggable<Folder>(
-                            data: folder,
-                            feedback: Material(color: Colors.transparent, child: Chip(avatar: const Icon(Icons.folder), label: Text(folder.name))),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                              ActionChip(
-                                avatar: Icon(candidates.isNotEmpty ? Icons.move_to_inbox : Icons.folder_outlined),
-                                label: Text('${folder.name} · ${tracks.where((t) => t.folder == folder.id).length}'),
-                                onPressed: () => setState(() => activeFolder = folder.id),
-                              ),
-                              PopupMenuButton<String>(
-                                tooltip: 'Керувати папкою',
-                                icon: const Icon(Icons.more_horiz, size: 18),
-                                onSelected: (_) => manageFolder(folder),
-                                itemBuilder: (_) => const [PopupMenuItem(value: 'manage', child: Text('Перейменувати або видалити'))],
-                              ),
-                              ],
-                            ),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      ChoiceChip(
+                        label: Text('Усі · ${tracks.length}'),
+                        selected: activeFolder == '*',
+                        onSelected: (_) => setState(() => activeFolder = '*'),
+                      ),
+                      ChoiceChip(
+                        label: Text(
+                          'Без папки · ${tracks.where((t) => t.folder.isEmpty).length}',
+                        ),
+                        selected: activeFolder.isEmpty,
+                        onSelected: (_) => setState(() => activeFolder = ''),
+                      ),
+                      if (activeFolder.isNotEmpty && activeFolder != '*')
+                        ActionChip(
+                          avatar: const Icon(Icons.arrow_upward),
+                          label: Text(
+                            lib.folderById(activeFolder)?.parentId == null
+                                ? 'Усі папки'
+                                : lib.folderPath(
+                                    lib.folderById(activeFolder)!.parentId!,
+                                  ),
+                          ),
+                          onPressed: () => setState(
+                            () => activeFolder =
+                                lib.folderById(activeFolder)?.parentId ?? '*',
                           ),
                         ),
-                      ),
-                  ],
+                      for (final folder in lib.childrenOf(
+                        activeFolder == '*' || activeFolder.isEmpty
+                            ? null
+                            : activeFolder,
+                      ))
+                        DragTarget<Track>(
+                          onAcceptWithDetails: (details) =>
+                              moveToFolder(details.data, folder.id),
+                          builder: (context, candidates, rejected) =>
+                              DragTarget<Folder>(
+                                onAcceptWithDetails: (details) =>
+                                    moveFolderTo(details.data, folder),
+                                builder:
+                                    (
+                                      context,
+                                      folderCandidates,
+                                      folderRejected,
+                                    ) => LongPressDraggable<Folder>(
+                                      data: folder,
+                                      feedback: Material(
+                                        color: Colors.transparent,
+                                        child: Chip(
+                                          avatar: const Icon(Icons.folder),
+                                          label: Text(folder.name),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          ActionChip(
+                                            avatar: Icon(
+                                              candidates.isNotEmpty
+                                                  ? Icons.move_to_inbox
+                                                  : Icons.folder_outlined,
+                                            ),
+                                            label: Text(
+                                              '${folder.name} · ${tracks.where((t) => t.folder == folder.id).length}',
+                                            ),
+                                            onPressed: () => setState(
+                                              () => activeFolder = folder.id,
+                                            ),
+                                          ),
+                                          PopupMenuButton<String>(
+                                            tooltip: 'Керувати папкою',
+                                            icon: const Icon(
+                                              Icons.more_horiz,
+                                              size: 18,
+                                            ),
+                                            onSelected: (_) =>
+                                                manageFolder(folder),
+                                            itemBuilder: (_) => const [
+                                              PopupMenuItem(
+                                                value: 'manage',
+                                                child: Text(
+                                                  'Перейменувати або видалити',
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                              ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
               const Padding(
                 padding: EdgeInsets.fromLTRB(16, 14, 16, 4),
                 child: Text('Відкрий папку, щоб побачити її вміст. Перетягни пісню на папку або скористайся ручним переміщенням.'),
@@ -1292,58 +1352,65 @@ class _StudioState extends State<Studio> {
                 data: track,
                 feedback: Material(
                   color: Colors.transparent,
-                  child: Chip(avatar: const Icon(Icons.music_note), label: Text(track.song.title)),
+                  child: Chip(
+                    avatar: const Icon(Icons.music_note),
+                    label: Text(track.song.title),
+                  ),
                 ),
                 childWhenDragging: Opacity(
                   opacity: .35,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 2,
+                    ),
                     child: ListTile(title: Text(track.song.title)),
                   ),
                 ),
                 child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 2,
-                ),
-                child: ListTile(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 2,
                   ),
-                  selected: identical(selected, track),
-                  selectedTileColor: context.colors.primaryContainer,
-                  leading: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: CustomPaint(
-                      size: const Size.square(42),
-                      painter: Dusk(i),
+                  child: ListTile(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
+                    selected: identical(selected, track),
+                    selectedTileColor: context.colors.primaryContainer,
+                    leading: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: CustomPaint(
+                        size: const Size.square(42),
+                        painter: Dusk(i),
+                      ),
+                    ),
+                    title: Text(
+                      track.song.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text(
+                      [
+                        if (track.folder.isNotEmpty)
+                          lib.folderPath(track.folder),
+                        stateOf(track),
+                      ].join(' · '),
+                      style: TextStyle(color: context.soft, fontSize: 12),
+                    ),
+                    trailing: IconButton(
+                      tooltip: 'Вибрати папку для переміщення',
+                      icon: const Icon(Icons.drive_file_move_outline),
+                      onPressed: () => chooseTrackFolder(track),
+                    ),
+                    onTap: () {
+                      setState(() {
+                        reset();
+                        current = originalIndex;
+                      });
+                      if (drawer) Navigator.pop(context);
+                    },
                   ),
-                  title: Text(
-                    track.song.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  subtitle: Text(
-                    [
-                      if (track.folder.isNotEmpty) lib.folderPath(track.folder),
-                      stateOf(track),
-                    ].join(' · '),
-                    style: TextStyle(color: context.soft, fontSize: 12),
-                  ),
-                  trailing: IconButton(
-                    tooltip: 'Вибрати папку для переміщення',
-                    icon: const Icon(Icons.drive_file_move_outline),
-                    onPressed: () => chooseTrackFolder(track),
-                  ),
-                  onTap: () {
-                    setState(() {
-                      reset();
-                      current = originalIndex;
-                    });
-                    if (drawer) Navigator.pop(context);
-                  },
-                ),
                 ),
               );
             },
@@ -1499,7 +1566,11 @@ class _StudioState extends State<Studio> {
             ),
             child: Text(
               song.memo,
-              style: TextStyle(color: context.soft, height: 1.5, fontSize: 14 * textScale),
+              style: TextStyle(
+                color: context.soft,
+                height: 1.5,
+                fontSize: 14 * textScale,
+              ),
             ),
           ),
       ],
@@ -2055,7 +2126,11 @@ class _StudioState extends State<Studio> {
                         tooltip: 'Зменшити текст',
                         onPressed: textScale <= .75
                             ? null
-                            : () => setState(() => textScale = (textScale - .1).clamp(.75, 1.8).toDouble()),
+                            : () => setState(
+                                () => textScale = (textScale - .1)
+                                    .clamp(.75, 1.8)
+                                    .toDouble(),
+                              ),
                         icon: const Icon(Icons.text_decrease),
                       ),
                       Text('${(textScale * 100).round()}%'),
@@ -2063,14 +2138,22 @@ class _StudioState extends State<Studio> {
                         tooltip: 'Збільшити текст',
                         onPressed: textScale >= 1.8
                             ? null
-                            : () => setState(() => textScale = (textScale + .1).clamp(.75, 1.8).toDouble()),
+                            : () => setState(
+                                () => textScale = (textScale + .1)
+                                    .clamp(.75, 1.8)
+                                    .toDouble(),
+                              ),
                         icon: const Icon(Icons.text_increase),
                       ),
                       const SizedBox(width: 8),
                       FilterChip(
                         selected: autoScroll,
                         avatar: const Icon(Icons.vertical_align_bottom),
-                        label: Text(autoScroll ? 'Автопрокручування · увімкнено' : 'Автопрокручування'),
+                        label: Text(
+                          autoScroll
+                              ? 'Автопрокручування · увімкнено'
+                              : 'Автопрокручування',
+                        ),
                         onSelected: (_) => toggleAutoScroll(),
                       ),
                     ],
@@ -2085,7 +2168,8 @@ class _StudioState extends State<Studio> {
                             max: 80,
                             divisions: 18,
                             value: scrollSpeed,
-                            onChanged: (value) => setState(() => scrollSpeed = value),
+                            onChanged: (value) =>
+                                setState(() => scrollSpeed = value),
                           ),
                         ),
                       ],
