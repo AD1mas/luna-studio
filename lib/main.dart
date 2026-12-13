@@ -921,13 +921,27 @@ class _StudioState extends State<Studio> {
           child: ListView(
             shrinkWrap: true,
             children: [
-              ListTile(leading: const Icon(Icons.home_outlined), title: const Text('Корінь бібліотеки'), onTap: () => Navigator.pop(ctx, '')),
+              ListTile(
+                leading: const Icon(Icons.home_outlined),
+                title: const Text('Корінь бібліотеки'),
+                onTap: () => Navigator.pop(ctx, ''),
+              ),
               for (final folder in lib.folders)
-                ListTile(leading: const Icon(Icons.folder_outlined), title: Text(lib.folderPath(folder.id)), selected: track.folder == folder.id, onTap: () => Navigator.pop(ctx, folder.id)),
+                ListTile(
+                  leading: const Icon(Icons.folder_outlined),
+                  title: Text(lib.folderPath(folder.id)),
+                  selected: track.folder == folder.id,
+                  onTap: () => Navigator.pop(ctx, folder.id),
+                ),
             ],
           ),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Скасувати'))],
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Скасувати'),
+          ),
+        ],
       ),
     );
     if (target != null) await moveToFolder(track, target);
