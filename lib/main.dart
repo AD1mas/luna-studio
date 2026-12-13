@@ -713,7 +713,7 @@ class _StudioState extends State<Studio> {
       if (choice == 0) {
         for (final track in lib.tracks) { if (ids.contains(track.folder)) track.folder = folder.parentId ?? ''; }
       } else {
-        for (final track in lib.tracks) { if (ids.contains(track.folder)) track.trash = true; }
+        for (final track in lib.tracks) { if (ids.contains(track.folder)) { track.trash = true; track.folder = ''; } }
       }
       lib.folders.removeWhere((f) => ids.contains(f.id));
       if (ids.contains(activeFolder)) activeFolder = folder.parentId ?? '*';
