@@ -1884,7 +1884,7 @@ class _StudioState extends State<Studio> {
                         tooltip: 'Зменшити текст',
                         onPressed: textScale <= .75
                             ? null
-                            : () => setState(() => textScale = (textScale - .1).clamp(.75, 1.8)),
+                            : () => setState(() => textScale = (textScale - .1).clamp(.75, 1.8).toDouble()),
                         icon: const Icon(Icons.text_decrease),
                       ),
                       Text('${(textScale * 100).round()}%'),
@@ -1892,7 +1892,7 @@ class _StudioState extends State<Studio> {
                         tooltip: 'Збільшити текст',
                         onPressed: textScale >= 1.8
                             ? null
-                            : () => setState(() => textScale = (textScale + .1).clamp(.75, 1.8)),
+                            : () => setState(() => textScale = (textScale + .1).clamp(.75, 1.8).toDouble()),
                         icon: const Icon(Icons.text_increase),
                       ),
                       const SizedBox(width: 8),
