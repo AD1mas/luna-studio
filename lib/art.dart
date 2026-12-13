@@ -64,8 +64,8 @@ class Dusk extends CustomPainter {
         Offset.zero & size,
         p
           ..shader = const LinearGradient(
-            colors: [Color(0xff211d34), Color(0xe626213b), Colors.transparent],
-            stops: [0, .3, .85],
+            colors: [Color(0xff211d34), Color(0xe626213b), Color(0x55211d34)],
+            stops: [0, .47, 1],
           ).createShader(Offset.zero & size),
       );
   }

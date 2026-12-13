@@ -1,3 +1,4 @@
+import 'appearance.dart';
 import 'dart:async';
 import 'library.dart';
 import 'sync.dart';
@@ -121,7 +122,7 @@ class _LoginState extends State<Login> {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.all(22),
     children: [
-      const Icon(Icons.cloud_outlined, size: 48, color: accent),
+      Icon(Icons.cloud_outlined, size: 48, color: context.violet),
       const SizedBox(height: 14),
       Text(
         register ? 'Створити акаунт' : 'Вхід до Luna',
@@ -155,7 +156,7 @@ class _LoginState extends State<Login> {
       ),
       if (busy) const LinearProgressIndicator(),
       if (message.isNotEmpty)
-        Text(message, style: const TextStyle(color: mint)),
+        Text(message, style: TextStyle(color: context.sea)),
       const SizedBox(height: 14),
       FilledButton(
         onPressed: busy ? null : () => submit('email'),
@@ -266,7 +267,7 @@ Future<Decision> compareVersions(
                     ('На пристрої', local),
                     ('У хмарі', remote),
                   ]) ...[
-                    Text(v.$1, style: const TextStyle(color: mint)),
+                    Text(v.$1, style: TextStyle(color: context.sea)),
                     SelectableText(
                       '${v.$2.title} · ${v.$2.bpm} BPM · тон ${v.$2.shift}\n${v.$2.body}\n${v.$2.memo}',
                     ),
@@ -562,7 +563,9 @@ class _CloudState extends State<CloudPage> {
                               Text(
                                 syncMessage,
                                 style: TextStyle(
-                                  color: syncFailed ? Colors.orange : mint,
+                                  color: syncFailed
+                                      ? context.colors.error
+                                      : context.sea,
                                 ),
                               ),
                             const SizedBox(height: 16),
@@ -571,7 +574,7 @@ class _CloudState extends State<CloudPage> {
                             ),
                             const SizedBox(height: 18),
                             SwitchListTile(
-                              tileColor: panel,
+                              tileColor: context.paper,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(18),
                               ),
@@ -603,11 +606,11 @@ class _CloudState extends State<CloudPage> {
                           ],
                         ),
                 ),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(12),
                   child: Text(
-                    'Luna Studio · 0.3.1 · ${String.fromEnvironment("LUNA_BUILD", defaultValue: "dev")}',
-                    style: TextStyle(color: muted),
+                    'Luna Studio · 0.3.2 · ${String.fromEnvironment("LUNA_BUILD", defaultValue: "dev")}',
+                    style: TextStyle(color: context.soft),
                   ),
                 ),
               ],
