@@ -1,4 +1,5 @@
 {
+  "firestore": {"rules": "firestore.rules"},
   "hosting": {
     "site": "luna-studio-22a1d",
     "public": "build/web",

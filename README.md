@@ -48,7 +48,6 @@ SharedPreferencesAsync, ключ luna1. Пісні зберігаються пі
 - lib/main.dart — пісенник, стан, локальне сховище, гриф і програвач.
 - test/music_test.dart — перевірки тонів акордів та імпорту.
 
-Наступний крок для синхронізації — додати стабільні ID і дати змін, міграцію JSON v1 та окремий репозиторій для локальної черги й Firebase. Перед завантаженням приватних текстів налаштувати авторизацію, приватні правила доступу та обробку конфліктів. Для творчого архіву можна розширити нотатку пісні історією версій.
 
 ## Firebase Hosting
 
@@ -67,3 +66,13 @@ SharedPreferencesAsync, ключ luna1. Пісні зберігаються пі
 За замовчуванням вимкнена. Налаштуй Google Cloud Workload Identity Federation з GitHub OIDC для окремого сервісного акаунта з правами Firebase Hosting Admin у цьому проєкті. Обмеж довіру провайдера ID репозиторію 1494529058, подією push і refs/heads/main. Надай відповідному principal право roles/iam.workloadIdentityUser на цей акаунт. Інструкція https://github.com/google-github-actions/auth#workload-identity-federation-through-a-service-account
 
 У Settings → Secrets and variables → Actions → Variables задай LUNA_WIF_PROVIDER (повний шлях провайдера) і LUNA_HOSTING_ACCOUNT (email сервісного акаунта). Тільки після перевірки прав задай LUNA_DEPLOY=true. Наступний push у main після тестів запустить deploy. Видали LUNA_DEPLOY, щоб припинити наступні публікації. Не завантажуй ключі у Git.
+
+## Моя хмара
+
+Для Web увімкни Email/Password і Google та зв’яжи зареєстрований вебзастосунок із сайтом Hosting. Перевір appId у /__/firebase/init.json. Перед першим використанням звір firestore.rules із чинними правилами. Команда нижче замінює правила бази за замовчуванням.
+
+    firebase deploy --only firestore:rules --project luna-studio-22a1d
+
+Відкрий «Моя хмара» в меню студії. Копіювання пісні включає нотатку. Копії на пристрої доступні без входу. Для запису у хмару потрібна мережа. Перевір на тестовій пісні, що зміни видно на іншому пристрої під тим самим акаунтом, а інший користувач їх не бачить.
+
+Якщо Hosting не повертає appId, додай публічний App ID вебзастосунку до GitHub Settings → Secrets and variables → Actions → Variables як LUNA_WEB_APP_ID і запусти нову збірку. Локально додай до flutter build web параметр --dart-define=LUNA_WEB_APP_ID=значення.

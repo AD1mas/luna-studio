@@ -22,14 +22,16 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: dart analyze lib test
       - run: flutter test
-      - run: flutter build web --no-web-resources-cdn
+      - run: flutter build web --no-web-resources-cdn --dart-define="LUNA_WEB_APP_ID=$LUNA_WEB_APP_ID"
+        env:
+          LUNA_WEB_APP_ID: ${{ vars.LUNA_WEB_APP_ID }}
       - name: Package Firebase Hosting site
         run: |
           test -s build/web/index.html
           test -s build/web/main.dart.js
           mkdir -p hosting/build
           cp -R build/web hosting/build/
-          cp firebase.json hosting/
+          cp firebase.json firestore.rules hosting/
       - uses: actions/upload-artifact@v4
         with:
           name: Luna-Hosting
