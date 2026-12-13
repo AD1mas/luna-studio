@@ -28,6 +28,7 @@ class Track {
   bool trash, private, legacy;
   String issue = '';
   List<Song> history = [];
+  final fingers = <String, List<int>>{};
   Track(
     this.song, {
     String? id,
@@ -66,6 +67,7 @@ class Track {
     'private': private,
     'legacy': legacy,
     'history': history,
+    'fingers': fingers,
   };
   factory Track.from(Json j) =>
       Track(
@@ -77,6 +79,10 @@ class Track {
           private: j['private'],
           legacy: j['legacy'],
         )
+        ..fingers.addAll({
+          for (final e in ((j['fingers'] ?? {}) as Map).entries)
+            e.key as String: List<int>.from(e.value),
+        })
         ..issue = j['issue'] ?? ''
         ..base = j['base'] == null ? null : decodeSong(j['base'])
         ..history = [for (final item in j['history']) decodeSong(item)];
@@ -85,6 +91,21 @@ class Track {
 class Library {
   String name = '';
   bool afterSave = false;
+  bool muted = false;
+  final removed = <String, int>{};
+  void purge(Track t) {
+    if (!t.trash || !tracks.remove(t)) return;
+    removed[t.id] = t.rev;
+  }
+
+  Track? match(Song song, {Track? except}) {
+    final key = signature(song);
+    for (final t in tracks) {
+      if (t != except && signature(t.song) == key) return t;
+    }
+    return null;
+  }
+
   final tracks = <Track>[];
   final drafts = <String, Song>{};
   final notes = <String, List<String>>{};
@@ -98,6 +119,8 @@ class Library {
   }
 
   Json toJson() => {
+    'removed': removed,
+    'muted': muted,
     'tracks': tracks,
     'name': name,
     'afterSave': afterSave,
@@ -106,6 +129,8 @@ class Library {
   };
   Library();
   Library.from(Json j) {
+    removed.addAll(Map<String, int>.from(j['removed'] ?? {}));
+    muted = j['muted'] ?? false;
     name = j['name'];
     afterSave = j['afterSave'];
     for (final t in j['tracks']) tracks.add(Track.from(t));
@@ -132,15 +157,15 @@ class Vault {
     final dest = current;
     dest.name = label;
     if (guest != null) {
-      final known = dest.tracks
-          .where((t) => t.legacy)
-          .map((t) => signature(t.song))
-          .toSet();
-      dest.tracks.addAll(
-        guest.tracks.where(
-          (t) => !t.legacy || !known.contains(signature(t.song)),
-        ),
-      );
+      for (final track in guest.tracks) {
+        final same = dest.match(track.song);
+        if (same == null ||
+            track.history.isNotEmpty ||
+            track.fingers.isNotEmpty ||
+            track.private != same.private ||
+            track.trash != same.trash)
+          dest.tracks.add(track);
+      }
       dest.drafts.addAll(guest.drafts);
       guest.notes.forEach(
         (k, v) => dest.notes.putIfAbsent(k, () => []).addAll(v),

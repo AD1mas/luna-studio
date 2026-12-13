@@ -5,18 +5,47 @@ import 'book.dart';
 import 'library.dart';
 import 'dart:async';
 import 'music.dart';
+import 'score.dart';
+
+// Keep text and selection offsets intact when the offline font lacks accidentals.
+class ScoreController extends TextEditingController {
+  ScoreController({super.text});
+  @override
+  TextSpan buildTextSpan({
+    required BuildContext context,
+    TextStyle? style,
+    required bool withComposing,
+  }) {
+    if (withComposing && value.isComposingRangeValid)
+      return super.buildTextSpan(
+        context: context,
+        style: style,
+        withComposing: withComposing,
+      );
+    return TextSpan(style: style, text: readableNotes(text));
+  }
+}
 
 class Editor extends StatefulWidget {
   final Song song;
   final String id, status;
-  const Editor(this.song, this.id, this.status, {super.key});
+  final bool paste;
+  final Track? original;
+  const Editor(
+    this.song,
+    this.id,
+    this.status, {
+    super.key,
+    this.paste = false,
+    this.original,
+  });
   @override
   State<Editor> createState() => _EditorState();
 }
 
 class _EditorState extends State<Editor> {
   late final title = TextEditingController(text: widget.song.title),
-      body = TextEditingController(text: widget.song.body),
+      body = ScoreController(text: widget.song.body),
       memo = TextEditingController(text: widget.song.memo);
   final key = GlobalKey<FormState>();
   Timer? timer;
@@ -28,8 +57,397 @@ class _EditorState extends State<Editor> {
     shift: widget.song.shift,
     bpm: widget.song.bpm,
   );
+  final focus = FocusNode();
+  bool preview = false;
+  final undo = <TextEditingValue>[], redo = <TextEditingValue>[];
+  late TextEditingValue previous = body.value;
+  bool replay = false;
+
+  @override
+  void initState() {
+    super.initState();
+    previous = body.value;
+    body.addListener(() {
+      if (!replay && previous.text != body.text) {
+        undo.add(previous);
+        if (undo.length > 60) undo.removeAt(0);
+        redo.clear();
+      }
+      previous = body.value;
+    });
+  }
+
+  void history(bool back) {
+    final source = back ? undo : redo;
+    if (source.isEmpty) return;
+    (back ? redo : undo).add(body.value);
+    replay = true;
+    body.value = source.removeLast();
+    replay = false;
+    change();
+  }
+
+  int get cursor =>
+      body.selection.isValid ? body.selection.start : body.text.length;
+  void replace(int start, int end, String text) {
+    body.value = TextEditingValue(
+      text: body.text.replaceRange(start, end, text),
+      selection: TextSelection.collapsed(offset: start + text.length),
+    );
+    change();
+  }
+
+  void whole(String text) => replace(0, body.text.length, text);
+  void insertLine(String line) {
+    final offset = cursor;
+    final start = offset == 0 ? 0 : body.text.lastIndexOf('\n', offset - 1) + 1;
+    replace(start, start, '$line\n');
+  }
+
+  Future<void> chooseChord(int start, {int? end, String? name}) async {
+    String root = 'Am', kind = '', bass = '';
+    final parsed = Chord.parse(name ?? root) ?? Chord.parse('Am')!;
+    final parts = parsed.label.split('/');
+    root = parts.first.substring(0, parts.first.length - parsed.kind.length);
+    kind = parsed.kind;
+    if (parts.length > 1) bass = parts.last;
+    const pitches = [
+      'C',
+      'C#',
+      'Db',
+      'D',
+      'D#',
+      'Eb',
+      'E',
+      'F',
+      'F#',
+      'Gb',
+      'G',
+      'G#',
+      'Ab',
+      'A',
+      'A#',
+      'Bb',
+      'B',
+    ];
+    final result = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, update) {
+          final chord = '$root$kind${bass.isEmpty ? '' : '/$bass'}';
+          Widget choices(
+            Iterable<String> list,
+            String current,
+            ValueChanged<String> select,
+            String empty,
+          ) => Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final v in list)
+                ChoiceChip(
+                  showCheckmark: false,
+                  label: Text(v.isEmpty ? empty : v),
+                  selected: v == current,
+                  onSelected: (_) => update(() => select(v)),
+                ),
+            ],
+          );
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          chord,
+                          style: Theme.of(ctx).textTheme.headlineMedium,
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  choices(pitches, root, (v) => root = v, ''),
+                  const Divider(height: 22),
+                  choices(intervals.keys, kind, (v) => kind = v, 'Мажор'),
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    title: Text(bass.isEmpty ? 'Басова нота' : 'Бас · $bass'),
+                    children: [
+                      choices(['', ...pitches], bass, (v) => bass = v, 'Авто'),
+                    ],
+                  ),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      FilledButton.icon(
+                        icon: const Icon(Icons.check),
+                        onPressed: () => Navigator.pop(ctx, '[$chord]'),
+                        label: Text(
+                          name == null
+                              ? 'Вставити $chord'
+                              : 'Замінити на $chord',
+                        ),
+                      ),
+                      if (name != null)
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx, ''),
+                          child: const Text('Прибрати акорд'),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (mounted && result != null) replace(start, end ?? start, result);
+  }
+
+  void editAtCursor() {
+    final at = cursor;
+    for (final m in token.allMatches(body.text)) {
+      if (at >= m.start && at < m.end) {
+        chooseChord(m.start, end: m.end, name: m[1]);
+        return;
+      }
+    }
+    chooseChord(at);
+  }
+
+  Future<void> sections() async {
+    const titles = [
+      'Вступ',
+      'Куплет',
+      'Приспів',
+      'Брідж',
+      'Програш',
+      'Соло',
+      'Фінал',
+    ];
+    final i = await showModalBottomSheet<int>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => ActionList('Додати частину', [
+        for (int j = 0; j < titles.length; j++)
+          (id: j, icon: Icons.queue_music, label: titles[j]),
+      ]),
+    );
+    if (mounted && i != null) insertLine('# ${titles[i]}');
+  }
+
+  Future<void> pattern() async {
+    final steps = <String>[];
+    int fret = -1;
+    final value = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, update) => LunaDialog(
+          title: const Text('Перебір або бій'),
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Обери струни від 6 до 1 або напрямок удару. Це позначка для репетиції без озвучення.',
+              ),
+              DropdownButton<int>(
+                isExpanded: true,
+                value: fret,
+                items: [
+                  for (int n = -1; n <= 15; n++)
+                    DropdownMenuItem(
+                      value: n,
+                      child: Text(n < 0 ? 'Струни акорду' : 'Лад $n'),
+                    ),
+                ],
+                onChanged: (v) => update(() => fret = v!),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                steps.isEmpty ? '…' : steps.join(' · '),
+                style: Theme.of(ctx).textTheme.titleLarge,
+              ),
+              Wrap(
+                spacing: 5,
+                children: [
+                  for (final step in [
+                    '6',
+                    '5',
+                    '4',
+                    '3',
+                    '2',
+                    '1',
+                    'Вниз',
+                    'Вгору',
+                    '×',
+                    '–',
+                  ])
+                    ActionChip(
+                      label: Text(step),
+                      onPressed: () => update(() {
+                        final string = int.tryParse(step);
+                        steps.add(
+                          string == null || fret < 0
+                              ? step
+                              : '$string:$fret (${notes[(tuning[6 - string] + fret) % 12]})',
+                        );
+                      }),
+                    ),
+                  IconButton(
+                    icon: const Icon(Icons.backspace_outlined),
+                    onPressed: steps.isEmpty
+                        ? null
+                        : () => update(() => steps.removeLast()),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Назад'),
+            ),
+            FilledButton(
+              onPressed: steps.isEmpty
+                  ? null
+                  : () => Navigator.pop(ctx, steps.join(' · ')),
+              child: const Text('Вставити'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (mounted && value != null) insertLine('Ритм · $value');
+  }
+
+  Widget visual() {
+    final rows = <Widget>[];
+    int index = 0;
+    final text = body.text;
+    final headers = RegExp(
+      r'^ *#+ *[^\[\]\n]+$',
+      multiLine: true,
+    ).allMatches(text).map((m) => m.start).toList();
+    for (final line in text.split('\n')) {
+      final offset = index;
+      index += line.length + 1;
+      final part = headers.indexOf(offset);
+      if (part >= 0) {
+        final end = part + 1 < headers.length ? headers[part + 1] : text.length;
+        final block = text.substring(offset, end);
+        rows.add(
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                line.replaceFirst(RegExp(r'^ *#+ *'), ''),
+                style: TextStyle(
+                  color: context.sea,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Дублювати частину',
+                onPressed: () => replace(
+                  end,
+                  end,
+                  '${block.endsWith('\n') ? '' : '\n'}$block',
+                ),
+                icon: const Icon(Icons.copy_outlined),
+              ),
+              if (part > 0)
+                IconButton(
+                  tooltip: 'Перемістити вище',
+                  onPressed: () {
+                    final start = headers[part - 1];
+                    final prior = text.substring(start, offset);
+                    replace(start, end, '${block.trimRight()}\n$prior');
+                  },
+                  icon: const Icon(Icons.arrow_upward),
+                ),
+            ],
+          ),
+        );
+        continue;
+      }
+      if (capoLine.hasMatch(line)) {
+        rows.add(Text('Капо · ${capoOf(line)}'));
+        continue;
+      }
+      rows.add(
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 4,
+          children: [
+            if (line.trim().isEmpty) const SizedBox(height: 16),
+            for (final m in RegExp(r'\[[^\]]*\]|[^\s\[]+|\[').allMatches(line))
+              if (token.hasMatch(m[0]!))
+                LongPressDraggable<(int, int)>(
+                  data: (offset + m.start, offset + m.end),
+                  feedback: Material(
+                    color: Colors.transparent,
+                    child: Chip(label: Text(m[0]!)),
+                  ),
+                  child: ActionChip(
+                    label: Text(
+                      readableNotes(m[0]!.substring(1, m[0]!.length - 1)),
+                    ),
+                    onPressed: () => chooseChord(
+                      offset + m.start,
+                      end: offset + m.end,
+                      name: m[0]!.substring(1, m[0]!.length - 1),
+                    ),
+                  ),
+                )
+              else
+                DragTarget<(int, int)>(
+                  onAcceptWithDetails: (details) {
+                    final (start, end) = details.data;
+                    final marker = text.substring(start, end);
+                    final to = offset + m.start;
+                    final at = to >= end ? to - marker.length : to;
+                    whole(
+                      text
+                          .replaceRange(start, end, '')
+                          .replaceRange(at, at, marker),
+                    );
+                  },
+                  builder: (ctx, candidates, _) => InkWell(
+                    onTap: () => chooseChord(offset + m.start),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Text(
+                        m[0]!,
+                        style: TextStyle(
+                          fontSize: 17,
+                          color: candidates.isEmpty ? null : ctx.sea,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+          ],
+        ),
+      );
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: rows);
+  }
+
   void change() {
-    if (!dirty) setState(() => dirty = true);
+    if (mounted) setState(() => dirty = true);
     timer?.cancel();
     timer = Timer(const Duration(milliseconds: 350), draft);
   }
@@ -49,6 +467,54 @@ class _EditorState extends State<Editor> {
     if (leaving) return;
     if (save && !key.currentState!.validate()) return;
     leaving = true;
+    if (save) {
+      final candidate = value..title = title.text.trim();
+      final same = libraryData.match(candidate, except: widget.original);
+      if (same != null) {
+        leaving = false;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              same.trash
+                  ? 'Точна копія в кошику. Її можна відновити.'
+                  : 'Така пісня вже є. Зміни назву або текст.',
+            ),
+          ),
+        );
+        return;
+      }
+      if (libraryData.tracks.any(
+            (t) =>
+                t != widget.original &&
+                t.song.title.trim().toLowerCase() ==
+                    candidate.title.toLowerCase(),
+          ) &&
+          widget.original?.song.title != candidate.title) {
+        final ok = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => LunaDialog(
+            title: const Text('Назва вже існує'),
+            content: const Text(
+              'Вміст відрізняється. Зберегти як окрему версію?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Назад'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Зберегти окремо'),
+              ),
+            ],
+          ),
+        );
+        if (ok != true || !mounted) {
+          leaving = false;
+          return;
+        }
+      }
+    }
     if (!save && dirty) {
       final ok = await showDialog<bool>(
         context: context,
@@ -107,6 +573,7 @@ class _EditorState extends State<Editor> {
   @override
   void dispose() {
     timer?.cancel();
+    focus.dispose();
     title.dispose();
     body.dispose();
     memo.dispose();
@@ -138,63 +605,161 @@ class _EditorState extends State<Editor> {
           const SizedBox(width: 14),
         ],
       ),
-      body: Center(
+      body: Align(
+        alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: Form(
             key: key,
             onChanged: change,
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                Text(
-                  failed
-                      ? 'Не вдалося зберегти. Скопіюй текст перед виходом.'
-                      : dirty
-                      ? 'Чернетка · лише на пристрої'
-                      : widget.status,
-                  style: TextStyle(
-                    color: failed ? context.colors.error : context.soft,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    failed
+                        ? 'Не вдалося зберегти. Скопіюй текст перед виходом.'
+                        : dirty
+                        ? 'Чернетка · лише на пристрої'
+                        : widget.status,
+                    style: TextStyle(
+                      color: failed ? context.colors.error : context.soft,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: title,
-                  validator: (s) => s!.trim().isEmpty ? 'Додай назву' : null,
-                  decoration: const InputDecoration(labelText: 'Назва пісні'),
-                ),
-                const SizedBox(height: 20),
-                TextFormField(
-                  controller: body,
-                  minLines: MediaQuery.sizeOf(context).height < 700 ? 5 : 9,
-                  maxLines: null,
-                  validator: (s) {
-                    if (s!.replaceAll(token, '').contains(RegExp(r'[\[\]]')))
-                      return 'Перевір квадратні дужки';
-                    for (final m in token.allMatches(s)) {
-                      if (Chord.parse(m[1]!) == null)
-                        return 'Невідомий акорд [${m[1]}]';
-                    }
-                    return null;
-                  },
-                  decoration: const InputDecoration(
-                    labelText: 'Текст і акорди в початковій тональності',
-                    alignLabelWithHint: true,
-                    hintText: '# Куплет\n[Em]Перший рядок [D]пісні',
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: title,
+                    validator: (s) => s!.trim().isEmpty ? 'Додай назву' : null,
+                    decoration: const InputDecoration(labelText: 'Назва пісні'),
                   ),
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Постав [Am] перед потрібним складом. Для назви частини почни рядок із # та пробілу.\nАкорди від A до G, # або b, з m, 7, m7, maj7, sus2, sus4 чи 5.',
-                ),
-                const SizedBox(height: 20),
-                TextFormField(
-                  controller: memo,
-                  minLines: 2,
-                  maxLines: null,
-                  decoration: const InputDecoration(labelText: 'Де зупинився?'),
-                ),
-              ],
+                  const SizedBox(height: 20),
+                  SegmentedButton<bool>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(
+                        value: false,
+                        label: Text('Текст'),
+                        icon: Icon(Icons.edit_outlined),
+                      ),
+                      ButtonSegment(
+                        value: true,
+                        label: Text('Акорди'),
+                        icon: Icon(Icons.music_note_outlined),
+                      ),
+                    ],
+                    selected: {preview},
+                    onSelectionChanged: (v) {
+                      focus.unfocus();
+                      setState(() => preview = v.first);
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (!preview) ...[
+                        ActionChip(
+                          avatar: const Icon(Icons.add),
+                          label: const Text('Акорд'),
+                          onPressed: editAtCursor,
+                        ),
+                        ActionChip(
+                          avatar: const Icon(Icons.segment),
+                          label: const Text('Частина'),
+                          onPressed: sections,
+                        ),
+                        ActionChip(
+                          avatar: const Icon(Icons.graphic_eq),
+                          label: const Text('Перебір'),
+                          onPressed: pattern,
+                        ),
+                      ],
+                      IconButton(
+                        tooltip: 'Скасувати зміну тексту',
+                        onPressed: undo.isEmpty ? null : () => history(true),
+                        icon: const Icon(Icons.undo),
+                      ),
+                      IconButton(
+                        tooltip: 'Повторити зміну тексту',
+                        onPressed: redo.isEmpty ? null : () => history(false),
+                        icon: const Icon(Icons.redo),
+                      ),
+                      PopupMenuButton<int>(
+                        tooltip: 'Каподастр',
+                        onSelected: (v) => whole(withCapo(body.text, v)),
+                        itemBuilder: (_) => [
+                          for (int n = 0; n <= 12; n++)
+                            PopupMenuItem(
+                              value: n,
+                              child: Text(n == 0 ? 'Без каподастра' : 'Лад $n'),
+                            ),
+                        ],
+                        child: Chip(
+                          label: Text('Капо · ${capoOf(body.text)}'),
+                          avatar: const Icon(Icons.tune),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  if (preview) ...[
+                    const Text(
+                      'Натисни слово, щоб додати акорд, або акорд, щоб змінити його. Затисни акорд, щоб перетягнути.',
+                    ),
+                    const SizedBox(height: 10),
+                    visual(),
+                  ] else ...[
+                    TextFormField(
+                      controller: body,
+                      focusNode: focus,
+                      autofocus: widget.paste,
+                      minLines: 6,
+                      maxLines: null,
+                      decoration: InputDecoration(
+                        labelText: widget.paste
+                            ? 'Встав текст пісні'
+                            : 'Текст пісні',
+                        alignLabelWithHint: true,
+                        hintText: 'Куплет або рядки з акордами…',
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: body.text.isEmpty
+                          ? null
+                          : () {
+                              final next = convertScore(body.text);
+                              if (next != body.text) whole(next);
+                              setState(() => preview = true);
+                            },
+                      icon: const Icon(Icons.auto_awesome),
+                      label: const Text('Розпізнати акорди'),
+                    ),
+                    Text(
+                      'Постав курсор перед складом і натисни «Акорд». Рядки типу Am, C, F, E можна розпізнати автоматично.',
+                      style: TextStyle(color: context.soft),
+                    ),
+                  ],
+                  if (token
+                      .allMatches(body.text)
+                      .any((m) => Chord.parse(m[1]!) == null))
+                    Text(
+                      'Не розпізнано · ${token.allMatches(body.text).where((m) => Chord.parse(m[1]!) == null).map((m) => m[0]).toSet().join(' ')}. Залишаю як текст.',
+                      style: TextStyle(color: context.colors.error),
+                    ),
+                  const SizedBox(height: 20),
+                  TextFormField(
+                    controller: memo,
+                    minLines: 2,
+                    maxLines: null,
+                    decoration: const InputDecoration(
+                      labelText: 'Нотатки до пісні',
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

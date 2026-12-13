@@ -1,0 +1,108 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart' hide Fake;
+import 'package:luna_studio/appearance.dart';
+import 'package:luna_studio/book.dart';
+import 'package:luna_studio/editor.dart';
+import 'package:luna_studio/library.dart';
+import 'package:luna_studio/music.dart';
+import 'package:luna_studio/score.dart';
+import 'package:luna_studio/sync.dart';
+import 'sync_test.dart' show Fake, noDialog, sample;
+
+void main() {
+  test('authored spelling, aliases, inversion bass and transposition', () {
+    expect(Chord.parse('B♭m')!.label, 'Bbm');
+    expect(Chord.parse('F♯m7')!.label, 'F#m7');
+    expect(Chord.parse('D/F#', 2)!.label, 'E/G#');
+    for (final label in ['D/F#', 'C/G', 'Am/E', 'G/B', 'D/C#', 'F#m7/A']) {
+      final c = Chord.parse(label)!;
+      for (final f in c.shapes) {
+        final i = f.indexWhere((v) => v >= 0);
+        expect((tuning[i] + f[i]) % 12, c.bass);
+      }
+    }
+  });
+  test('import lists, aligned lines, ChordPro, section and capo', () {
+    expect(convertScore('Am, C, F, E\nТекст'), '[Am] [C] [F] [E]\nТекст');
+    expect(convertScore('Bm      D\nВечір і ранок'), '[Bm]Вечір і [D]ранок');
+    expect(convertScore('{soc}\n[F#m]Ніч\n{eoc}'), '# Приспів\n[F#m]Ніч');
+    expect(section.firstMatch('#Куплет')![1], 'Куплет');
+    expect(section.hasMatch('[F#]Ніч'), false);
+    expect(withCapo(withCapo('Текст', 3), 0), 'Текст');
+  });
+  test(
+    'purge never deletes active song or redownloads same revision',
+    () async {
+      final f = Fake();
+      await f.push('remote', sample('first'), 0);
+      final l = Library();
+      await reconcile(l, f, noDialog);
+      final t = l.active.single;
+      l.purge(t);
+      expect(l.active.single, t);
+      t.trash = true;
+      l.purge(t);
+      final restored = Library.from(l.toJson());
+      await reconcile(restored, f, noDialog);
+      expect(restored.tracks, isEmpty);
+      await f.push('remote', sample('second'), 1);
+      await reconcile(restored, f, noDialog);
+      expect(restored.active.single.song.body, 'second');
+    },
+  );
+  test(
+    'full sync adopts matching ID and skips duplicate cloud content',
+    () async {
+      final f = Fake();
+      await f.push('a', sample('abc'), 0);
+      await f.push('b', sample('abc'), 0);
+      final l = Library()..tracks.add(Track(sample('abc')));
+      await reconcile(l, f, noDialog);
+      expect(l.active.single.id, 'a');
+      expect(f.writes, 2);
+    },
+  );
+  test('muting, custom shapes and trash survive reload without export', () {
+    final v = Vault();
+    final t = Track(sample('Song'), trash: true);
+    t.fingers['Am'] = [-1, 0, 2, 2, 1, 0];
+    v.current
+      ..muted = true
+      ..tracks.add(t);
+    final l = Vault.from(v.encode()).current;
+    expect(l.muted, true);
+    expect(l.match(t.song)!.fingers['Am'], t.fingers['Am']);
+    expect(l.match(sample('Other')), isNull);
+    expect(pack([t.song]), isNot(contains('fingers')));
+  });
+  for (final w in [320.0, 1360.0]) {
+    testWidgets('edit by word and choose bass at $w', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(w, 690);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      vault = Vault();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: lunaTheme(Brightness.dark),
+          home: Editor(
+            Song('Тест', '#Куплет\n[F#m]Вечір тихий', ''),
+            'id',
+            'Тест',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Акорди'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('тихий'));
+      await tester.pumpAndSettle();
+      expect(find.text('Басова нота'), findsOneWidget);
+      await tester.ensureVisible(find.text('Басова нота'));
+      await tester.tap(find.text('Басова нота'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Авто'));
+      expect(find.text('Авто'), findsOneWidget);
+    });
+  }
+}
