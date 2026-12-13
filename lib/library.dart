@@ -247,21 +247,27 @@ class Vault {
     final dest = current;
     dest.name = label;
     if (guest != null) {
-      final folderNames = <String, String>{};
-      for (final folder in guest.folders) {
-        final existing = dest.folders.where(
-          (name) => name.toLowerCase() == folder.toLowerCase(),
-        );
-        final canonical = existing.isEmpty ? folder : existing.first;
-        if (existing.isEmpty) dest.folders.add(canonical);
-        folderNames[folder] = canonical;
+      final folderIds = <String, String>{};
+      final pendingFolders = [...guest.folders];
+      while (pendingFolders.isNotEmpty) {
+        final ready = pendingFolders.where((folder) =>
+          folder.parentId == null || folderIds.containsKey(folder.parentId),
+        ).toList();
+        if (ready.isEmpty) break;
+        for (final folder in ready) {
+          final parent = folder.parentId == null ? null : folderIds[folder.parentId];
+          final existing = dest.childrenOf(parent).where((candidate) =>
+            candidate.name.toLowerCase() == folder.name.toLowerCase(),
+          );
+          final target = existing.isEmpty
+              ? dest.createFolder(folder.name, parentId: parent)
+              : existing.first;
+          folderIds[folder.id] = target.id;
+          pendingFolders.remove(folder);
+        }
       }
       for (final track in guest.tracks) {
-        if (track.folder.isNotEmpty) {
-          track.folder = folderNames[track.folder] ?? track.folder;
-          if (!dest.folders.contains(track.folder))
-            dest.folders.add(track.folder);
-        }
+        if (track.folder.isNotEmpty) track.folder = folderIds[track.folder] ?? '';
         final same = dest.match(track.song);
         if (same == null ||
             track.history.isNotEmpty ||
