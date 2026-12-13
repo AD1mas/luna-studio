@@ -148,6 +148,7 @@ ThemeData lunaTheme(Brightness brightness) {
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: const Color(0xff302740),
+      actionTextColor: const Color(0xffb2f7ec),
       contentTextStyle: type.copyWith(color: Colors.white),
       shape: curve,
     ),

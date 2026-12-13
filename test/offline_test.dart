@@ -35,6 +35,14 @@ void main() {
       await tester.tap(find.byTooltip('Керування піснею'));
       await tester.pumpAndSettle();
       expect(find.text('У кошик цього пристрою'), findsOneWidget);
+      await tester.tap(find.text('У кошик цього пристрою'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Скасувати'));
+      await tester.pumpAndSettle();
+      expect(vault.current.active, hasLength(1));
+      await tester.tap(find.byTooltip('Кошик (0)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Кошик · 0'), findsOneWidget);
       await tester.pump();
     });
   }
