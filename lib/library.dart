@@ -165,6 +165,17 @@ class Library {
     return result;
   }
 
+  String folderPath(String id) {
+    final names = <String>[];
+    var current = folderById(id);
+    final seen = <String>{};
+    while (current != null && seen.add(current.id)) {
+      names.insert(0, current.name);
+      current = folderById(current.parentId);
+    }
+    return names.join(' / ');
+  }
+
   bool canMoveFolder(String id, String? parentId) {
     if (id == parentId) return false;
     if (parentId == null) return true;
