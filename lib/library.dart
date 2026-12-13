@@ -192,7 +192,7 @@ class Library {
   }
 
   Json folderSnapshot() => {
-    'folders': folders,
+    'folders': [for (final folder in folders) folder.toJson()],
     'assignments': {
       for (final track in tracks)
         if (track.folder.isNotEmpty) track.id: track.folder,
