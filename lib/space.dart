@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'art.dart';
 import 'cloud.dart';
+import 'offline.dart';
+import 'install.dart' if (dart.library.js_interop) 'install_web.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'book.dart';
 
@@ -52,7 +54,7 @@ class Space extends StatelessWidget {
               shrinkWrap: true,
               padding: EdgeInsets.all(w < 650 ? 18 : 44),
               children: [
-                const Row(
+                Row(
                   children: [
                     Icon(Icons.nights_stay_rounded, color: accent, size: 32),
                     SizedBox(width: 10),
@@ -64,7 +66,29 @@ class Space extends StatelessWidget {
                       ),
                     ),
                     Spacer(),
-                    Icon(Icons.auto_awesome_outlined, color: accent),
+                    if (kIsWeb)
+                      TextButton.icon(
+                        icon: const Icon(Icons.install_mobile_outlined),
+                        label: const Text('Встановити'),
+                        onPressed: () {
+                          if (installLuna()) return;
+                          showDialog<void>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              title: const Text('Luna на пристрої'),
+                              content: const Text(
+                                'Браузер зараз не пропонує встановлення. Відкрий Luna у звичайній вкладці Chrome та перевір меню ⋮ → «Встановити застосунок» або «Додати на головний екран». Якщо є лише ярлик, користуйся вебверсією. Офлайн-бібліотека працює й у браузері.',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(ctx),
+                                  child: const Text('Зрозуміло'),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
                   ],
                 ),
                 SizedBox(height: w < 650 ? 18 : 30),
@@ -111,7 +135,8 @@ class Space extends StatelessWidget {
                       },
                     ),
                   ),
-                  const SizedBox(height: 26),
+                  const OfflineLink(),
+                  const SizedBox(height: 18),
                 ],
                 const Row(
                   children: [

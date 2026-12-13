@@ -318,21 +318,19 @@ class _StudioState extends State<Studio> {
           ),
         ),
         const Divider(),
-        ListTile(
-          leading: const Icon(Icons.ios_share),
-          title: const Text("Експорт пісні"),
-          subtitle: const Text("Без нотаток"),
-          onTap: () => backup(true, single: true),
-        ),
-        ListTile(
-          leading: const Icon(Icons.file_download_outlined),
-          title: const Text('Експорт усіх пісень'),
-          onTap: () => backup(true),
-        ),
-        ListTile(
-          leading: const Icon(Icons.file_upload_outlined),
-          title: const Text('Імпортувати JSON'),
-          onTap: () => backup(false),
+        PopupMenuButton<int>(
+          tooltip: 'Імпорт та експорт',
+          onSelected: (i) => backup(i != 2, single: i == 0),
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 0, child: Text('Пісня без нотаток')),
+            PopupMenuItem(value: 1, child: Text('Усі пісні з нотатками')),
+            PopupMenuItem(value: 2, child: Text('Імпортувати JSON')),
+          ],
+          child: const ListTile(
+            leading: Icon(Icons.folder_outlined),
+            title: Text('Файли'),
+            trailing: Icon(Icons.more_horiz),
+          ),
         ),
         const SizedBox(height: 14),
       ],
