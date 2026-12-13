@@ -1,3 +1,4 @@
+import 'appearance.dart';
 import 'package:flutter/material.dart';
 
 import 'art.dart';
@@ -37,7 +38,10 @@ class Space extends StatelessWidget {
             : s.hasData
             ? '${s.data}'
             : '…',
-        style: const TextStyle(color: muted, fontSize: 15),
+        style: TextStyle(
+          color: key == 'music' ? muted : context.soft,
+          fontSize: 15,
+        ),
       ),
     );
     void open(String key) => Navigator.pushNamed(context, '/$key');
@@ -65,6 +69,7 @@ class Space extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
+                    const ThemeButton(),
                     if (kIsWeb)
                       TextButton.icon(
                         icon: Icon(
@@ -72,7 +77,7 @@ class Space extends StatelessWidget {
                               ? Icons.install_mobile_outlined
                               : Icons.install_desktop_outlined,
                         ),
-                        label: const Text('Встановити'),
+                        label: Text(w < 385 ? 'PWA' : 'Встановити'),
                         onPressed: () {
                           if (installLuna()) return;
                           showDialog<void>(
@@ -97,7 +102,9 @@ class Space extends StatelessWidget {
                 SizedBox(height: w < 650 ? 18 : 30),
                 if (kIsWeb) ...[
                   Material(
-                    color: const Color(0xff192e30),
+                    color: context.night
+                        ? const Color(0xff192e30)
+                        : const Color(0xffdaf1ec),
                     borderRadius: BorderRadius.circular(20),
                     clipBehavior: Clip.antiAlias,
                     child: ListTile(
@@ -105,9 +112,9 @@ class Space extends StatelessWidget {
                         horizontal: 18,
                         vertical: 10,
                       ),
-                      leading: const CircleAvatar(
-                        backgroundColor: mint,
-                        foregroundColor: ink,
+                      leading: CircleAvatar(
+                        backgroundColor: context.sea,
+                        foregroundColor: context.night ? ink : Colors.white,
                         child: Icon(Icons.cloud_outlined),
                       ),
                       title: Text(
@@ -123,9 +130,9 @@ class Space extends StatelessWidget {
                         vault.uid.isEmpty
                             ? 'Увійти для синхронізації'
                             : 'Профіль · Очікують ${libraryData.pending}',
-                        style: TextStyle(color: mint),
+                        style: TextStyle(color: context.sea),
                       ),
-                      trailing: const Icon(Icons.arrow_forward, color: mint),
+                      trailing: Icon(Icons.arrow_forward, color: context.sea),
                       onTap: () => Navigator.push(
                         context,
                         MaterialPageRoute(builder: (_) => const CloudPage()),
@@ -135,9 +142,9 @@ class Space extends StatelessWidget {
 
                   const SizedBox(height: 18),
                 ],
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.devices_outlined, color: muted, size: 20),
+                    Icon(Icons.devices_outlined, color: context.soft, size: 20),
                     SizedBox(width: 10),
                     Flexible(
                       child: Text(
@@ -182,6 +189,7 @@ class Space extends StatelessWidget {
                               Text(
                                 'Музична студія',
                                 style: TextStyle(
+                                  color: Colors.white,
                                   fontSize: w < 650 ? 23 : 32,
                                   fontWeight: FontWeight.bold,
                                   shadows: const [
@@ -193,6 +201,7 @@ class Space extends StatelessWidget {
                               const Text(
                                 'Пісні, акорди й гітарний гриф',
                                 style: TextStyle(
+                                  color: Colors.white,
                                   shadows: [Shadow(color: ink, blurRadius: 6)],
                                 ),
                               ),
@@ -223,7 +232,7 @@ class Space extends StatelessWidget {
                                 ? box.maxWidth
                                 : (box.maxWidth - 28) / 3,
                             child: Material(
-                              color: panel,
+                              color: context.paper,
                               borderRadius: BorderRadius.circular(18),
                               clipBehavior: Clip.antiAlias,
                               child: InkWell(
@@ -236,7 +245,12 @@ class Space extends StatelessWidget {
                                     children: [
                                       Row(
                                         children: [
-                                          Icon(e.value.$2, color: e.value.$4),
+                                          Icon(
+                                            e.value.$2,
+                                            color: context.night
+                                                ? e.value.$4
+                                                : context.violet,
+                                          ),
                                           const SizedBox(width: 12),
                                           Text(
                                             e.value.$1,
@@ -248,17 +262,17 @@ class Space extends StatelessWidget {
                                           const Spacer(),
                                           amount(e.key),
                                           const SizedBox(width: 8),
-                                          const Icon(
+                                          Icon(
                                             Icons.north_east,
                                             size: 16,
-                                            color: muted,
+                                            color: context.soft,
                                           ),
                                         ],
                                       ),
                                       SizedBox(height: narrow ? 6 : 26),
                                       Text(
                                         e.value.$3,
-                                        style: const TextStyle(color: muted),
+                                        style: TextStyle(color: context.soft),
                                       ),
                                     ],
                                   ),
@@ -379,7 +393,7 @@ class _NotebookState extends State<Notebook> {
   Widget build(BuildContext context) {
     final section = sections[widget.id]!;
     return Scaffold(
-      appBar: AppBar(title: Text(section.$1)),
+      appBar: AppBar(title: Text(section.$1), actions: const [ThemeButton()]),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 800),
@@ -407,18 +421,21 @@ class _NotebookState extends State<Notebook> {
                     label: const Text('Новий запис'),
                   ),
                 ),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 20),
                   child: Text(
                     'Записи зберігаються тут окремо від музичних копій.',
-                    style: TextStyle(color: muted),
+                    style: TextStyle(color: context.soft),
                   ),
                 ),
                 for (int i = 0; i < entries.length; i++)
                   Card(
                     child: ListTile(
                       onTap: () => edit(i),
-                      leading: Icon(section.$2, color: section.$4),
+                      leading: Icon(
+                        section.$2,
+                        color: context.night ? section.$4 : context.violet,
+                      ),
                       title: Text(entries[i].split('\n').first),
                       subtitle: Text(
                         entries[i].split('\n').skip(1).join('\n'),

@@ -1,3 +1,4 @@
+import 'package:luna_studio/appearance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luna_studio/book.dart';
@@ -23,7 +24,12 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       vault = Vault();
       vault.current.tracks.add(Track(examples().first));
-      await tester.pumpWidget(const MaterialApp(home: Studio()));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: lunaTheme(width < 700 ? Brightness.light : Brightness.dark),
+          home: const Studio(),
+        ),
+      );
       await tester.pump();
       expect(find.text('У кошик цього пристрою'), findsNothing);
       await tester.tap(find.byTooltip('Керування піснею'));

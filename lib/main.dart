@@ -1,3 +1,4 @@
+import 'appearance.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -31,105 +32,26 @@ Future<void> main() async {
     );
     return;
   }
+  await readAppearance();
   runApp(
-    ValueListenableBuilder<int>(
-      valueListenable: session,
-      builder: (_, n, child) => MaterialApp(
-        key: ValueKey(n),
-        debugShowCheckedModeBanner: false,
-        title: 'Luna Studio',
-        theme: ThemeData(brightness: Brightness.dark, fontFamily: 'OpenSans')
-            .copyWith(
-              scaffoldBackgroundColor: ink,
-              colorScheme: ColorScheme.fromSeed(
-                seedColor: accent,
-                brightness: Brightness.dark,
-                surface: panel,
-              ),
-              appBarTheme: const AppBarTheme(
-                backgroundColor: ink,
-                surfaceTintColor: Colors.transparent,
-                centerTitle: false,
-                titleSpacing: 10,
-                titleTextStyle: TextStyle(
-                  fontFamily: 'OpenSans',
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              dialogTheme: DialogThemeData(
-                backgroundColor: panel,
-                surfaceTintColor: Colors.transparent,
-                insetPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 20,
-                ),
-                actionsPadding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
-                titleTextStyle: const TextStyle(
-                  fontFamily: 'OpenSans',
-                  color: accent,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 21,
-                ),
-                contentTextStyle: const TextStyle(
-                  fontFamily: 'OpenSans',
-                  color: Color(0xffe0dbea),
-                  fontSize: 15,
-                  height: 1.5,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24),
-                  side: const BorderSide(color: Color(0xff494059)),
-                ),
-              ),
-              popupMenuTheme: PopupMenuThemeData(
-                color: panel,
-                surfaceTintColor: Colors.transparent,
-                position: PopupMenuPosition.under,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  side: const BorderSide(color: Color(0xff494059)),
-                ),
-              ),
-              snackBarTheme: SnackBarThemeData(
-                behavior: SnackBarBehavior.floating,
-                backgroundColor: const Color(0xff343045),
-                contentTextStyle: const TextStyle(color: Colors.white),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-              filledButtonTheme: FilledButtonThemeData(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(44, 46),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                ),
-              ),
-              inputDecorationTheme: InputDecorationTheme(
-                filled: true,
-                fillColor: const Color(0xff1e1b29),
-                floatingLabelStyle: const TextStyle(color: accent),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: const BorderSide(color: Color(0xff484256)),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: const BorderSide(color: accent, width: 1.5),
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-            ),
-        home: const Space(),
-        routes: {
-          '/music': (_) => const Studio(),
-          for (final entry in sections.entries)
-            '/${entry.key}': (_) => Notebook(entry.key),
-        },
+    ValueListenableBuilder<ThemeMode>(
+      valueListenable: appearance,
+      builder: (_, mode, child) => ValueListenableBuilder<int>(
+        valueListenable: session,
+        builder: (_, n, child) => MaterialApp(
+          key: ValueKey(n),
+          debugShowCheckedModeBanner: false,
+          title: 'Luna Studio',
+          theme: lunaTheme(Brightness.light),
+          darkTheme: lunaTheme(Brightness.dark),
+          themeMode: mode,
+          home: const Space(),
+          routes: {
+            '/music': (_) => const Studio(),
+            for (final entry in sections.entries)
+              '/${entry.key}': (_) => Notebook(entry.key),
+          },
+        ),
       ),
     ),
   );
@@ -494,6 +416,7 @@ class _StudioState extends State<Studio> {
               const SizedBox(height: 12),
               ListTile(
                 leading: const OrbitMark(size: 38),
+                trailing: const ThemeButton(),
                 title: const Text(
                   'Luna',
                   style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
@@ -519,7 +442,7 @@ class _StudioState extends State<Studio> {
               ),
               if (kIsWeb)
                 ListTile(
-                  leading: const Icon(Icons.cloud_outlined, color: mint),
+                  leading: Icon(Icons.cloud_outlined, color: context.sea),
                   title: Text(
                     vault.uid.isEmpty
                         ? 'Гість · Увійти'
@@ -566,7 +489,7 @@ class _StudioState extends State<Studio> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       selected: current == i,
-                      selectedTileColor: accent.withAlpha(27),
+                      selectedTileColor: context.colors.primaryContainer,
                       leading: ClipRRect(
                         borderRadius: BorderRadius.circular(8),
                         child: CustomPaint(
@@ -581,7 +504,7 @@ class _StudioState extends State<Studio> {
                       ),
                       subtitle: Text(
                         stateOf(rows[i]),
-                        style: const TextStyle(color: muted, fontSize: 12),
+                        style: TextStyle(color: context.soft, fontSize: 12),
                       ),
                       onTap: () {
                         setState(() {
@@ -599,22 +522,23 @@ class _StudioState extends State<Studio> {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 const Divider(),
-                PopupMenuButton<int>(
-                  tooltip: 'Імпорт та експорт',
-                  onSelected: (i) => backup(i != 2, single: i == 0),
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 0, child: Text('Пісня без нотаток')),
-                    PopupMenuItem(
-                      value: 1,
-                      child: Text('Усі пісні з нотатками'),
+                ActionMenu(
+                  'Імпорт та експорт',
+                  const [
+                    (id: 0, icon: Icons.ios_share, label: 'Пісня без нотаток'),
+                    (
+                      id: 1,
+                      icon: Icons.inventory_2_outlined,
+                      label: 'Усі пісні з нотатками',
                     ),
-                    PopupMenuItem(value: 2, child: Text('Імпортувати JSON')),
+                    (
+                      id: 2,
+                      icon: Icons.file_upload_outlined,
+                      label: 'Імпортувати JSON',
+                    ),
                   ],
-                  child: const ListTile(
-                    leading: Icon(Icons.folder_outlined),
-                    title: Text('Файли'),
-                    trailing: Icon(Icons.more_horiz),
-                  ),
+                  (i) => backup(i != 2, single: i == 0),
+                  files: true,
                 ),
                 const SizedBox(height: 14),
               ],
@@ -635,8 +559,8 @@ class _StudioState extends State<Studio> {
             padding: const EdgeInsets.only(top: 12, bottom: 6),
             child: Text(
               line.substring(2).toUpperCase(),
-              style: const TextStyle(
-                color: muted,
+              style: TextStyle(
+                color: context.soft,
                 fontSize: 12,
                 letterSpacing: 1.8,
               ),
@@ -682,14 +606,18 @@ class _StudioState extends State<Studio> {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: i == pos ? accent : accent.withAlpha(20),
+                                color: i == pos
+                                    ? context.violet
+                                    : context.violet.withAlpha(22),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
                                 chord!,
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  color: i == pos ? ink : accent,
+                                  color: i == pos
+                                      ? context.colors.onPrimary
+                                      : context.violet,
                                 ),
                               ),
                             ),
@@ -721,12 +649,12 @@ class _StudioState extends State<Studio> {
           Container(
             margin: const EdgeInsets.only(top: 16),
             padding: const EdgeInsets.all(14),
-            decoration: const BoxDecoration(
-              border: Border(left: BorderSide(color: mint, width: 2)),
+            decoration: BoxDecoration(
+              border: Border(left: BorderSide(color: context.sea, width: 2)),
             ),
             child: Text(
               song.memo,
-              style: const TextStyle(color: muted, height: 1.5),
+              style: TextStyle(color: context.soft, height: 1.5),
             ),
           ),
       ],
@@ -738,7 +666,7 @@ class _StudioState extends State<Studio> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: panel,
+        color: context.paper,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -746,7 +674,7 @@ class _StudioState extends State<Studio> {
         children: [
           Row(
             children: [
-              const Icon(Icons.graphic_eq, color: mint),
+              Icon(Icons.graphic_eq, color: context.sea),
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
@@ -769,21 +697,21 @@ class _StudioState extends State<Studio> {
             children: [
               Text(
                 c.label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 32,
-                  color: accent,
+                  color: context.violet,
                   fontWeight: FontWeight.bold,
                 ),
               ),
               Text(
                 c.tones.map((v) => notes[v]).join('   ·   '),
-                style: const TextStyle(color: muted),
+                style: TextStyle(color: context.soft),
               ),
             ],
           ),
           Text(
             '6 до 1    ${f.map((v) => v < 0 ? '×' : v).join('   ')}',
-            style: const TextStyle(color: mint),
+            style: TextStyle(color: context.sea),
           ),
           const SizedBox(height: 16),
           SegmentedButton<bool>(
@@ -807,7 +735,7 @@ class _StudioState extends State<Studio> {
                       child: Center(
                         child: Text(
                           notes[tuning[j] % 12],
-                          style: const TextStyle(color: muted),
+                          style: TextStyle(color: context.soft),
                         ),
                       ),
                     ),
@@ -874,6 +802,7 @@ class _StudioState extends State<Studio> {
                                           const Text(
                                             '×',
                                             style: TextStyle(
+                                              color: Colors.white,
                                               backgroundColor: ink,
                                             ),
                                           ),
@@ -885,9 +814,9 @@ class _StudioState extends State<Studio> {
                                 height: 32,
                                 child: Text(
                                   '$n',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     height: 1.8,
-                                    color: muted,
+                                    color: context.soft,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -902,9 +831,9 @@ class _StudioState extends State<Studio> {
             ],
           ),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'М’ятним позначено основний тон. Натисни на струну, щоб почути ноту. Гриф гортай убік.',
-            style: TextStyle(color: muted, height: 1.45, fontSize: 13),
+            style: TextStyle(color: context.soft, height: 1.45, fontSize: 13),
           ),
         ],
       ),
@@ -919,7 +848,7 @@ class _StudioState extends State<Studio> {
     ValueChanged<int> change,
   ) => Container(
     decoration: BoxDecoration(
-      color: panel,
+      color: context.paper,
       borderRadius: BorderRadius.circular(14),
     ),
     child: Row(
@@ -966,6 +895,7 @@ class _StudioState extends State<Studio> {
       return Scaffold(
         appBar: AppBar(
           title: const Text('Музична студія'),
+          actions: const [ThemeButton()],
           leading: IconButton(
             tooltip: 'Творчий простір',
             icon: const OrbitMark(size: 32),
@@ -978,9 +908,9 @@ class _StudioState extends State<Studio> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.library_music_outlined,
-                  color: accent,
+                  color: context.violet,
                   size: 52,
                 ),
                 const SizedBox(height: 18),
@@ -1028,33 +958,29 @@ class _StudioState extends State<Studio> {
           ),
         ),
       );
-    final menu = PopupMenuButton<int>(
-      icon: const Icon(Icons.more_horiz),
-      tooltip: 'Керування піснею',
-      onSelected: action,
-      itemBuilder: (_) => [
-        PopupMenuItem(
-          value: 0,
-          child: Text(
-            selected.private
-                ? 'Дозволити синхронізацію'
-                : 'Не синхронізувати цю пісню',
-          ),
-        ),
-        if (selected.history.isNotEmpty)
-          const PopupMenuItem(value: 1, child: Text('Попередні версії')),
-        const PopupMenuItem(value: 2, child: Text('У кошик цього пристрою')),
-        const PopupMenuItem(value: 3, child: Text('Кошик')),
-        if (lib.drafts.isNotEmpty)
-          const PopupMenuItem(value: 4, child: Text('Чернетки')),
-      ],
-    );
+    final menu = ActionMenu('Керування піснею', [
+      (
+        id: 0,
+        icon: selected.private
+            ? Icons.cloud_outlined
+            : Icons.cloud_off_outlined,
+        label: selected.private
+            ? 'Дозволити синхронізацію'
+            : 'Не синхронізувати цю пісню',
+      ),
+      if (selected.history.isNotEmpty)
+        (id: 1, icon: Icons.history, label: 'Попередні версії'),
+      if (lib.drafts.isNotEmpty)
+        (id: 4, icon: Icons.edit_note, label: 'Чернетки'),
+      (id: 3, icon: Icons.restore_from_trash_outlined, label: 'Кошик'),
+      (id: 2, icon: Icons.delete_outline, label: 'У кошик цього пристрою'),
+    ], action);
     final status = <Widget>[
       Flexible(
         fit: wide ? FlexFit.loose : FlexFit.tight,
         child: TextButton.icon(
           style: TextButton.styleFrom(
-            backgroundColor: panel,
+            backgroundColor: context.paper,
             alignment: Alignment.centerLeft,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             shape: RoundedRectangleBorder(
@@ -1064,7 +990,9 @@ class _StudioState extends State<Studio> {
           onPressed: selected.private ? null : () => sync(false),
           icon: Icon(
             selected.issue.isNotEmpty ? Icons.sync_problem : Icons.sync,
-            color: selected.issue.isNotEmpty ? Colors.orange : mint,
+            color: selected.issue.isNotEmpty
+                ? context.colors.error
+                : context.sea,
           ),
           label: Text(stateOf(selected), overflow: TextOverflow.ellipsis),
         ),
@@ -1097,6 +1025,7 @@ class _StudioState extends State<Studio> {
               Text(
                 song.title,
                 style: TextStyle(
+                  color: Colors.white,
                   fontSize: wide ? 38 : 30,
                   fontWeight: FontWeight.w700,
                   shadows: const [Shadow(color: ink, blurRadius: 12)],
@@ -1108,6 +1037,7 @@ class _StudioState extends State<Studio> {
                     ? 'Без акордів'
                     : list.map((c) => c.label).toSet().join('   •   '),
                 style: const TextStyle(
+                  color: Colors.white,
                   fontSize: 16,
                   shadows: [Shadow(color: ink, blurRadius: 6)],
                 ),
@@ -1125,7 +1055,7 @@ class _StudioState extends State<Studio> {
             if (wide)
               Container(
                 width: 280,
-                color: const Color(0xff191823),
+                color: context.paper,
                 child: library(false),
               ),
             Expanded(
@@ -1188,9 +1118,9 @@ class _StudioState extends State<Studio> {
                   if (!wide) const SizedBox(height: 8),
                   if (!wide) Row(children: [...status, menu]),
                   if (blocked)
-                    const Text(
+                    Text(
                       'Локальне сховище недоступне. Збережи копію перед виходом.',
-                      style: TextStyle(color: Colors.orange),
+                      style: TextStyle(color: context.colors.error),
                     ),
                   const SizedBox(height: 18),
                   header,

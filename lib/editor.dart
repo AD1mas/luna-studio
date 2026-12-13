@@ -1,3 +1,4 @@
+import 'appearance.dart';
 import 'art.dart';
 import 'package:flutter/material.dart';
 import 'book.dart';
@@ -152,7 +153,9 @@ class _EditorState extends State<Editor> {
                       : dirty
                       ? 'Чернетка · лише на пристрої'
                       : widget.status,
-                  style: TextStyle(color: failed ? Colors.orange : null),
+                  style: TextStyle(
+                    color: failed ? context.colors.error : context.soft,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
