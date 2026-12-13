@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/songs/{songId} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function valid(d) {
+        return d.keys().hasOnly(['title','body','memo','shift','bpm','rev','updatedAt'])
+          && d.title is string && d.title.size() > 0 && d.title.size() <= 250
+          && d.body is string && d.body.size() <= 100000
+          && d.memo is string && d.memo.size() <= 10000
+          && d.shift is int && d.shift >= -12 && d.shift <= 12
+          && d.bpm is int && d.bpm >= 40 && d.bpm <= 200
+          && d.rev is int && d.updatedAt == request.time;
+      }
+      allow read: if owner();
+      allow create: if owner() && valid(request.resource.data) && request.resource.data.rev == 1;
+      allow update: if owner() && valid(request.resource.data) && request.resource.data.rev == resource.data.rev + 1;
+    }
+  }
+}

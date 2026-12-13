@@ -7,6 +7,8 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:file_picker/file_picker.dart';
 import 'music.dart';
 import 'book.dart';
+import 'cloud.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'art.dart';
 import 'editor.dart';
 import 'space.dart';
@@ -199,6 +201,23 @@ class _StudioState extends State<Studio> {
     }
   }
 
+  Future<void> cloud(bool drawer) async {
+    if (drawer) Navigator.pop(context);
+    if (playing) loop();
+    final copy = await Navigator.push<Song>(
+      context,
+      MaterialPageRoute(builder: (_) => CloudPage(song)),
+    );
+    if (!mounted || copy == null) return;
+    final match = songs.indexWhere((s) => jsonEncode(s) == jsonEncode(copy));
+    setState(() {
+      reset();
+      if (match < 0) songs.add(copy);
+      current = match < 0 ? songs.length - 1 : match;
+    });
+    if (match < 0) await save();
+  }
+
   Widget library(bool drawer) => SafeArea(
     child: Column(
       children: [
@@ -231,6 +250,12 @@ class _StudioState extends State<Studio> {
             ),
           ),
         ),
+        if (kIsWeb)
+          ListTile(
+            leading: const Icon(Icons.cloud_outlined, color: mint),
+            title: const Text('Моя хмара'),
+            onTap: () => cloud(drawer),
+          ),
         const ListTile(
           title: Text(
             'ПІСЕННИК',
