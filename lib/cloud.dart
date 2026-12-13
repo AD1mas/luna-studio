@@ -308,7 +308,8 @@ Future<void> syncFolderStructure(BuildContext context, String uid) async {
       .doc(uid)
       .collection('library')
       .doc('structure');
-  final remoteDoc = await ref.get(const GetOptions(source: Source.server))
+  final remoteDoc = await ref
+      .get(const GetOptions(source: Source.server))
       .timeout(const Duration(seconds: 18));
   final localSnapshot = lib.folderSnapshot();
   final localJson = folderSnapshotSignature(localSnapshot);
@@ -320,18 +321,23 @@ Future<void> syncFolderStructure(BuildContext context, String uid) async {
   }
 
   Future<void> pushLocal(int expectedRevision) async {
-    final nextRevision = await FirebaseFirestore.instance
-        .runTransaction<int>((tx) async {
-          final current = await tx.get(ref);
-          final revision = current.exists ? (current.data()?['rev'] as int? ?? 0) : 0;
-          if (revision != expectedRevision) throw StateError('folder-revision');
-          tx.set(ref, {
-            ...localSnapshot,
-            'rev': revision + 1,
-            'updatedAt': FieldValue.serverTimestamp(),
-          });
-          return revision + 1;
-        }, maxAttempts: 1, timeout: const Duration(seconds: 18));
+    final nextRevision = await FirebaseFirestore.instance.runTransaction<int>(
+      (tx) async {
+        final current = await tx.get(ref);
+        final revision = current.exists
+            ? (current.data()?['rev'] as int? ?? 0)
+            : 0;
+        if (revision != expectedRevision) throw StateError('folder-revision');
+        tx.set(ref, {
+          ...localSnapshot,
+          'rev': revision + 1,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+        return revision + 1;
+      },
+      maxAttempts: 1,
+      timeout: const Duration(seconds: 18),
+    );
     lib.folderRev = nextRevision;
     lib.folderBase = localJson;
   }
@@ -370,8 +376,8 @@ Future<void> syncFolderStructure(BuildContext context, String uid) async {
     await pushLocal(remoteRevision);
     return;
   }
-  final localEmpty = lib.folders.isEmpty &&
-      lib.tracks.every((track) => track.folder.isEmpty);
+  final localEmpty =
+      lib.folders.isEmpty && lib.tracks.every((track) => track.folder.isEmpty);
   if (base.isEmpty && localEmpty) {
     await acceptRemote(remoteSnapshot, remoteRevision);
     return;
