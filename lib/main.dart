@@ -619,7 +619,7 @@ class _StudioState extends State<Studio> {
     final rows = tracks
         .where(
           (t) =>
-              (activeFolder == '*' || t.folder == activeFolder) &&
+              (lib.flatView || activeFolder == '*' || t.folder == activeFolder) &&
               matchesTitle(t.song.title, filter.text),
         )
         .toList();
@@ -1075,7 +1075,20 @@ class _StudioState extends State<Studio> {
                 ),
               ),
               const SizedBox(height: 10),
-              Padding(
+              SwitchListTile(
+                dense: true,
+                title: const Text('Перегляд без папок'),
+                subtitle: const Text('Показувати всі пісні одним списком'),
+                value: lib.flatView,
+                onChanged: (value) async {
+                  lib.flatView = value;
+                  if (value) activeFolder = '*';
+                  if (!await save()) lib.flatView = !value;
+                  if (mounted) setState(() {});
+                },
+              ),
+              if (!lib.flatView)
+                Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 child: Wrap(
                   spacing: 6,
