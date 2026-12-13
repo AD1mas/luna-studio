@@ -692,7 +692,7 @@ class _StudioState extends State<Studio> {
     name.dispose();
     if (!mounted || action == null) return;
     final previousFolder = activeFolder;
-    final oldFolders = [...lib.folders];
+    final oldFolders = [for (final item in lib.folders) Folder.from(item.toJson())];
     final oldAssignments = {for (final t in lib.tracks) t: t.folder};
     final oldTrash = {for (final t in lib.tracks) t: t.trash};
     if (action == true) {
@@ -747,6 +747,25 @@ class _StudioState extends State<Studio> {
     }
     setState(() {});
     info(folderId.isEmpty ? 'Пісню переміщено до кореня бібліотеки.' : 'Пісню переміщено до «${lib.folderPath(folderId)}».');
+  }
+
+  Future<void> moveFolderTo(Folder source, Folder destination) async {
+    if (!lib.canMoveFolder(source.id, destination.id)) {
+      info('Не можна перемістити папку всередину самої себе або її вкладення.');
+      return;
+    }
+    final oldParent = source.parentId;
+    final oldOrder = source.order;
+    lib.moveFolder(source.id, destination.id);
+    if (!await save()) {
+      source.parentId = oldParent;
+      source.order = oldOrder;
+      setState(() {});
+      info('Переміщення папки не збережено.');
+      return;
+    }
+    setState(() {});
+    info('Папку переміщено до «${lib.folderPath(destination.id)}».');
   }
 
   Future<void> chooseTrackFolder(Track track) async {
@@ -1069,12 +1088,14 @@ class _StudioState extends State<Studio> {
                     for (final folder in lib.childrenOf(activeFolder == '*' || activeFolder.isEmpty ? null : activeFolder))
                       DragTarget<Track>(
                         onAcceptWithDetails: (details) => moveToFolder(details.data, folder.id),
-                        builder: (context, candidates, rejected) => LongPressDraggable<Folder>(
-                          data: folder,
-                          feedback: Material(color: Colors.transparent, child: Chip(avatar: const Icon(Icons.folder), label: Text(folder.name))),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
+                        builder: (context, candidates, rejected) => DragTarget<Folder>(
+                          onAcceptWithDetails: (details) => moveFolderTo(details.data, folder),
+                          builder: (context, folderCandidates, folderRejected) => LongPressDraggable<Folder>(
+                            data: folder,
+                            feedback: Material(color: Colors.transparent, child: Chip(avatar: const Icon(Icons.folder), label: Text(folder.name))),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
                               ActionChip(
                                 avatar: Icon(candidates.isNotEmpty ? Icons.move_to_inbox : Icons.folder_outlined),
                                 label: Text('${folder.name} · ${tracks.where((t) => t.folder == folder.id).length}'),
@@ -1086,7 +1107,8 @@ class _StudioState extends State<Studio> {
                                 onSelected: (_) => manageFolder(folder),
                                 itemBuilder: (_) => const [PopupMenuItem(value: 'manage', child: Text('Перейменувати або видалити'))],
                               ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -1104,7 +1126,20 @@ class _StudioState extends State<Studio> {
             itemBuilder: (_, i) {
               final track = rows[i];
               final originalIndex = tracks.indexOf(track);
-              return Padding(
+              return LongPressDraggable<Track>(
+                data: track,
+                feedback: Material(
+                  color: Colors.transparent,
+                  child: Chip(avatar: const Icon(Icons.music_note), label: Text(track.song.title)),
+                ),
+                childWhenDragging: Opacity(
+                  opacity: .35,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                    child: ListTile(title: Text(track.song.title)),
+                  ),
+                ),
+                child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
                   vertical: 2,
@@ -1146,6 +1181,7 @@ class _StudioState extends State<Studio> {
                     });
                     if (drawer) Navigator.pop(context);
                   },
+                ),
                 ),
               );
             },
