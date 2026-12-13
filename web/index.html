@@ -40,12 +40,13 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Luna">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="apple-touch-icon" href="icons/orbit-192.png">
 
   <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
+  <link rel="icon" type="image/png" href="favicon.png?v=orbit3" sizes="48x48"/>
 
-  <title>Luna</title>
+  <link rel="icon" type="image/svg+xml" sizes="any" href="orbit.svg">
+  <title>Luna Studio</title>
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
@@ -53,12 +54,28 @@
     body {margin:0;background:#121119}
     #boot {position:fixed;inset:0;display:grid;place-content:center;text-align:center;color:#f1eaff;font:16px system-ui;background:radial-gradient(ellipse at center,#2a233f,#121119 66%);z-index:999}
     #boot b {font-size:30px;letter-spacing:2px;margin:18px}
-    #boot i {width:62px;height:62px;margin:auto;border-radius:50%;background:url("icons/Icon-192.png") center/cover;animation:orbit 1.8s ease-in-out infinite alternate}
-    @keyframes orbit {to {transform:translateY(-9px) rotate(-24deg);filter:drop-shadow(0 0 15px #9471d0)}}
-    @media(prefers-reduced-motion:reduce){#boot i{animation:none}}
+    .orbit{width:clamp(90px,18vmin,152px);justify-self:center;animation:float 2.8s ease-in-out infinite}
+    .star{transform-origin:316px 178px;animation:pulse 1.4s ease-in-out infinite alternate}
+    #hint{color:#c6bad8;font-size:15px}
+    @keyframes float{50%{transform:translateY(-6px);filter:drop-shadow(0 10px 24px #ac88e84d)}}
+    @keyframes pulse{to{transform:scale(.78) rotate(12deg);opacity:.78}}
+    @media(prefers-reduced-motion:reduce){.orbit,.star{animation:none}.orbit circle{display:none}}
     #boot button{margin:16px auto;border:0;border-radius:24px;padding:12px 22px;background:#cfb2ff}
   </style>
-  <div id="boot" role="status"><i></i><b>Luna</b><span id="hint">Відкриваю студію…</span><button hidden onclick="location.reload()">Повторити</button></div>
+  <div id="boot" role="status"><svg aria-hidden="true" class="orbit" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" >
+<defs>
+<linearGradient id="night" x2=".7" y2="1"><stop stop-color="#302347"/><stop offset="1" stop-color="#130f22"/></linearGradient>
+<linearGradient id="moon" x2=".35" y2="1"><stop stop-color="#fff3f1"/><stop offset=".7" stop-color="#d7b5ff"/><stop offset="1" stop-color="#a577fa"/></linearGradient>
+</defs>
+<rect  fill="url(#night)"/>
+<g transform="rotate(-26 256 256)">
+<ellipse cx="256" cy="267" rx="202" ry="57" fill="none" stroke="#9572d6" stroke-width="11"/>
+</g>
+<path fill="url(#moon)" d="M242 97C120 109 69 257 148 351C226 444 377 407 406 287C334 364 192 317 192 208C192 161 211 125 242 97Z"/>
+<path transform="rotate(-26 256 256)" d="M54 267A202 57 0 0 0 458 267" fill="none" stroke="#b2f7ec" stroke-width="12" stroke-linecap="round"/>
+<path class="star" fill="#ffdfb3" d="M316 104Q325 168 381 178Q325 187 316 250Q305 186 252 178Q306 167 316 104Z"/>
+<g transform="rotate(-26 256 256)"><circle r="11" fill="white"><animateMotion dur="2.8s" repeatCount="indefinite" path="M54 267 A202 57 0 1 0 458 267 A202 57 0 1 0 54 267"/></circle></g></svg>
+<b>Luna</b><span id="hint">Відкриваю студію…</span><button hidden onclick="location.reload()">Повторити</button></div>
   <script>
     function slowStart(){
       const hint=document.getElementById('hint');

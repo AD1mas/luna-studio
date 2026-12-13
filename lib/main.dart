@@ -46,8 +46,82 @@ Future<void> main() async {
                 brightness: Brightness.dark,
                 surface: panel,
               ),
-              inputDecorationTheme: const InputDecorationTheme(
-                border: OutlineInputBorder(),
+              appBarTheme: const AppBarTheme(
+                backgroundColor: ink,
+                surfaceTintColor: Colors.transparent,
+                centerTitle: false,
+                titleSpacing: 10,
+                titleTextStyle: TextStyle(
+                  fontFamily: 'OpenSans',
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              dialogTheme: DialogThemeData(
+                backgroundColor: panel,
+                surfaceTintColor: Colors.transparent,
+                insetPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 20,
+                ),
+                actionsPadding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
+                titleTextStyle: const TextStyle(
+                  fontFamily: 'OpenSans',
+                  color: accent,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 21,
+                ),
+                contentTextStyle: const TextStyle(
+                  fontFamily: 'OpenSans',
+                  color: Color(0xffe0dbea),
+                  fontSize: 15,
+                  height: 1.5,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24),
+                  side: const BorderSide(color: Color(0xff494059)),
+                ),
+              ),
+              popupMenuTheme: PopupMenuThemeData(
+                color: panel,
+                surfaceTintColor: Colors.transparent,
+                position: PopupMenuPosition.under,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  side: const BorderSide(color: Color(0xff494059)),
+                ),
+              ),
+              snackBarTheme: SnackBarThemeData(
+                behavior: SnackBarBehavior.floating,
+                backgroundColor: const Color(0xff343045),
+                contentTextStyle: const TextStyle(color: Colors.white),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              filledButtonTheme: FilledButtonThemeData(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(44, 46),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                ),
+              ),
+              inputDecorationTheme: InputDecorationTheme(
+                filled: true,
+                fillColor: const Color(0xff1e1b29),
+                floatingLabelStyle: const TextStyle(color: accent),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: const BorderSide(color: Color(0xff484256)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: const BorderSide(color: accent, width: 1.5),
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
               ),
             ),
         home: const Space(),
@@ -136,7 +210,7 @@ class _StudioState extends State<Studio> {
     final draft = lib.drafts[id]!;
     final restore = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => LunaDialog(
         title: const Text('Відновити як окрему пісню?'),
         content: SingleChildScrollView(
           child: Text('${draft.title}\n${draft.body}\n${draft.memo}'),
@@ -413,126 +487,139 @@ class _StudioState extends State<Studio> {
   Widget library(bool drawer) {
     final rows = tracks;
     return SafeArea(
-      child: Column(
-        children: [
-          const SizedBox(height: 24),
-          ListTile(
-            leading: Image.asset('assets/orbit.png', width: 38),
-            title: const Text(
-              'Luna',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            onTap: () {
-              if (drawer) Navigator.pop(context);
-              Navigator.popUntil(context, (r) => r.isFirst);
-            },
-          ),
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: () {
+      child: CustomScrollView(
+        slivers: [
+          SliverList.list(
+            children: [
+              const SizedBox(height: 12),
+              ListTile(
+                leading: const OrbitMark(size: 38),
+                title: const Text(
+                  'Luna',
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                ),
+                onTap: () {
                   if (drawer) Navigator.pop(context);
-                  edit(true);
+                  Navigator.popUntil(context, (r) => r.isFirst);
                 },
-                icon: const Icon(Icons.add),
-                label: const Text('Нова пісня'),
               ),
-            ),
-          ),
-          if (kIsWeb)
-            ListTile(
-              leading: const Icon(Icons.cloud_outlined, color: mint),
-              title: Text(
-                vault.uid.isEmpty
-                    ? 'Гість · Увійти'
-                    : 'Профіль · ${lib.pending} змін',
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () {
+                      if (drawer) Navigator.pop(context);
+                      edit(true);
+                    },
+                    icon: const Icon(Icons.add),
+                    label: const Text('Нова пісня'),
+                  ),
+                ),
               ),
-              onTap: () => cloud(drawer),
-            ),
-          if (kIsWeb && vault.uid.isNotEmpty)
-            ListTile(
-              dense: true,
-              leading: const Icon(Icons.sync),
-              title: const Text('Синхронізувати все'),
-              onTap: () {
-                if (drawer) Navigator.pop(context);
-                sync(true);
-              },
-            ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: TextField(
-              controller: filter,
-              onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                isDense: true,
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Пошук',
+              if (kIsWeb)
+                ListTile(
+                  leading: const Icon(Icons.cloud_outlined, color: mint),
+                  title: Text(
+                    vault.uid.isEmpty
+                        ? 'Гість · Увійти'
+                        : 'Профіль · ${lib.pending} змін',
+                  ),
+                  onTap: () => cloud(drawer),
+                ),
+              if (kIsWeb && vault.uid.isNotEmpty)
+                ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.sync),
+                  title: const Text('Синхронізувати все'),
+                  onTap: () {
+                    if (drawer) Navigator.pop(context);
+                    sync(true);
+                  },
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                child: TextField(
+                  controller: filter,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    prefixIcon: Icon(Icons.search),
+                    hintText: 'Пошук',
+                  ),
+                ),
               ),
-            ),
-          ),
-          Expanded(
-            child: ListView.builder(
-              itemCount: rows.length,
-              itemBuilder: (_, i) =>
-                  !matchesTitle(rows[i].song.title, filter.text)
-                  ? const SizedBox.shrink()
-                  : Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 2,
-                      ),
-                      child: ListTile(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        selected: current == i,
-                        selectedTileColor: accent.withAlpha(27),
-                        leading: ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: CustomPaint(
-                            size: const Size.square(42),
-                            painter: Dusk(i),
-                          ),
-                        ),
-                        title: Text(
-                          rows[i].song.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Text(
-                          stateOf(rows[i]),
-                          style: const TextStyle(color: muted, fontSize: 12),
-                        ),
-                        onTap: () {
-                          setState(() {
-                            reset();
-                            current = i;
-                          });
-                          if (drawer) Navigator.pop(context);
-                        },
-                      ),
-                    ),
-            ),
-          ),
-          const Divider(),
-          PopupMenuButton<int>(
-            tooltip: 'Імпорт та експорт',
-            onSelected: (i) => backup(i != 2, single: i == 0),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 0, child: Text('Пісня без нотаток')),
-              PopupMenuItem(value: 1, child: Text('Усі пісні з нотатками')),
-              PopupMenuItem(value: 2, child: Text('Імпортувати JSON')),
             ],
-            child: const ListTile(
-              leading: Icon(Icons.folder_outlined),
-              title: Text('Файли'),
-              trailing: Icon(Icons.more_horiz),
+          ),
+          SliverList.builder(
+            itemCount: rows.length,
+            itemBuilder: (_, i) =>
+                !matchesTitle(rows[i].song.title, filter.text)
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 2,
+                    ),
+                    child: ListTile(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      selected: current == i,
+                      selectedTileColor: accent.withAlpha(27),
+                      leading: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: CustomPaint(
+                          size: const Size.square(42),
+                          painter: Dusk(i),
+                        ),
+                      ),
+                      title: Text(
+                        rows[i].song.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        stateOf(rows[i]),
+                        style: const TextStyle(color: muted, fontSize: 12),
+                      ),
+                      onTap: () {
+                        setState(() {
+                          reset();
+                          current = i;
+                        });
+                        if (drawer) Navigator.pop(context);
+                      },
+                    ),
+                  ),
+          ),
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                const Divider(),
+                PopupMenuButton<int>(
+                  tooltip: 'Імпорт та експорт',
+                  onSelected: (i) => backup(i != 2, single: i == 0),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 0, child: Text('Пісня без нотаток')),
+                    PopupMenuItem(
+                      value: 1,
+                      child: Text('Усі пісні з нотатками'),
+                    ),
+                    PopupMenuItem(value: 2, child: Text('Імпортувати JSON')),
+                  ],
+                  child: const ListTile(
+                    leading: Icon(Icons.folder_outlined),
+                    title: Text('Файли'),
+                    trailing: Icon(Icons.more_horiz),
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ],
             ),
           ),
-          const SizedBox(height: 14),
         ],
       ),
     );
@@ -675,7 +762,10 @@ class _StudioState extends State<Studio> {
             ],
           ),
           const Divider(height: 28),
-          Row(
+          Wrap(
+            alignment: WrapAlignment.start,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
             children: [
               Text(
                 c.label,
@@ -685,12 +775,10 @@ class _StudioState extends State<Studio> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              const SizedBox(width: 16),
               Text(
                 c.tones.map((v) => notes[v]).join('   ·   '),
                 style: const TextStyle(color: muted),
               ),
-              const Spacer(),
             ],
           ),
           Text(
@@ -879,7 +967,8 @@ class _StudioState extends State<Studio> {
         appBar: AppBar(
           title: const Text('Музична студія'),
           leading: IconButton(
-            icon: const Icon(Icons.grid_view),
+            tooltip: 'Творчий простір',
+            icon: const OrbitMark(size: 32),
             onPressed: () => Navigator.popUntil(context, (r) => r.isFirst),
           ),
         ),
@@ -939,6 +1028,50 @@ class _StudioState extends State<Studio> {
           ),
         ),
       );
+    final menu = PopupMenuButton<int>(
+      icon: const Icon(Icons.more_horiz),
+      tooltip: 'Керування піснею',
+      onSelected: action,
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          value: 0,
+          child: Text(
+            selected.private
+                ? 'Дозволити синхронізацію'
+                : 'Не синхронізувати цю пісню',
+          ),
+        ),
+        if (selected.history.isNotEmpty)
+          const PopupMenuItem(value: 1, child: Text('Попередні версії')),
+        const PopupMenuItem(value: 2, child: Text('У кошик цього пристрою')),
+        const PopupMenuItem(value: 3, child: Text('Кошик')),
+        if (lib.drafts.isNotEmpty)
+          const PopupMenuItem(value: 4, child: Text('Чернетки')),
+      ],
+    );
+    final status = <Widget>[
+      Flexible(
+        fit: wide ? FlexFit.loose : FlexFit.tight,
+        child: TextButton.icon(
+          style: TextButton.styleFrom(
+            backgroundColor: panel,
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+          onPressed: selected.private ? null : () => sync(false),
+          icon: Icon(
+            selected.issue.isNotEmpty ? Icons.sync_problem : Icons.sync,
+            color: selected.issue.isNotEmpty ? Colors.orange : mint,
+          ),
+          label: Text(stateOf(selected), overflow: TextOverflow.ellipsis),
+        ),
+      ),
+
+      const SizedBox(width: 8),
+    ];
     final list = song.chords;
     final tools = list.isEmpty ? const SizedBox() : lab(list[pos]);
     final header = ClipRRect(
@@ -991,7 +1124,7 @@ class _StudioState extends State<Studio> {
           children: [
             if (wide)
               Container(
-                width: 264,
+                width: 280,
                 color: const Color(0xff191823),
                 child: library(false),
               ),
@@ -1002,12 +1135,13 @@ class _StudioState extends State<Studio> {
                 children: [
                   Row(
                     children: [
-                      IconButton(
-                        tooltip: 'Творчий простір',
-                        icon: Image.asset('assets/orbit.png', width: 32),
-                        onPressed: () =>
-                            Navigator.of(context).popUntil((r) => r.isFirst),
-                      ),
+                      if (!wide)
+                        IconButton(
+                          tooltip: 'Творчий простір',
+                          icon: const OrbitMark(size: 32),
+                          onPressed: () =>
+                              Navigator.of(context).popUntil((r) => r.isFirst),
+                        ),
                       if (!wide)
                         Builder(
                           builder: (ctx) => IconButton(
@@ -1027,7 +1161,8 @@ class _StudioState extends State<Studio> {
                           ),
                         ),
                       ),
-                      if (w < 390)
+                      if (wide) ...status,
+                      if (w < 430)
                         IconButton(
                           tooltip: 'Редагувати текст',
                           icon: const Icon(Icons.edit_outlined),
@@ -1036,69 +1171,22 @@ class _StudioState extends State<Studio> {
                       else
                         TextButton.icon(
                           icon: const Icon(Icons.edit_outlined, size: 18),
-                          label: Text(w < 405 ? 'Текст' : 'Редагувати'),
+                          label: const Text('Редагувати'),
                           onPressed: () => edit(false),
                         ),
-                      if (!wide)
-                        IconButton(
+                      if (wide) ...[const SizedBox(width: 10), menu],
+                      if (!wide) ...[
+                        const SizedBox(width: 6),
+                        IconButton.filledTonal(
                           tooltip: 'Нова пісня',
                           onPressed: () => edit(true),
                           icon: const Icon(Icons.add),
                         ),
+                      ],
                     ],
                   ),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextButton.icon(
-                          onPressed: selected.private
-                              ? null
-                              : () => sync(false),
-                          icon: Icon(
-                            selected.issue.isNotEmpty
-                                ? Icons.sync_problem
-                                : Icons.sync,
-                            color: selected.issue.isNotEmpty
-                                ? Colors.orange
-                                : mint,
-                          ),
-                          label: Text(
-                            stateOf(selected),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ),
-                      PopupMenuButton<int>(
-                        tooltip: 'Керування піснею',
-                        onSelected: action,
-                        itemBuilder: (_) => [
-                          PopupMenuItem(
-                            value: 0,
-                            child: Text(
-                              selected.private
-                                  ? 'Дозволити синхронізацію'
-                                  : 'Не синхронізувати цю пісню',
-                            ),
-                          ),
-                          if (selected.history.isNotEmpty)
-                            const PopupMenuItem(
-                              value: 1,
-                              child: Text('Попередні версії'),
-                            ),
-                          const PopupMenuItem(
-                            value: 2,
-                            child: Text('У кошик цього пристрою'),
-                          ),
-                          const PopupMenuItem(value: 3, child: Text('Кошик')),
-                          if (lib.drafts.isNotEmpty)
-                            const PopupMenuItem(
-                              value: 4,
-                              child: Text('Чернетки'),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
+                  if (!wide) const SizedBox(height: 8),
+                  if (!wide) Row(children: [...status, menu]),
                   if (blocked)
                     const Text(
                       'Локальне сховище недоступне. Збережи копію перед виходом.',

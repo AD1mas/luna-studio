@@ -254,7 +254,7 @@ Future<Decision> compareVersions(
   if (!context.mounted) return Decision.skip;
   return await showDialog<Decision>(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => LunaDialog(
           title: const Text('Змінилися обидві версії'),
           content: SizedBox(
             width: 560,
@@ -422,7 +422,7 @@ class _CloudState extends State<CloudPage> {
     if (pending > 0 || drafts > 0) {
       final sync = await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => LunaDialog(
           title: const Text('Вийти з профілю?'),
           content: Text(
             'Незвірених пісень: $pending. Чернеток: $drafts. Чернетки, приватні пісні й блокноти залишаються локально в цьому профілі.',
@@ -463,7 +463,9 @@ class _CloudState extends State<CloudPage> {
     return PopScope(
       canPop: !busy,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Профіль і синхронізація')),
+        appBar: AppBar(
+          title: const Text('Профіль і синхронізація', maxLines: 2),
+        ),
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 620),
@@ -513,6 +515,7 @@ class _CloudState extends State<CloudPage> {
                                     const Text(
                                       'Гостьові пісні та блокноти перейдуть у цей профіль на цьому пристрої. Надсилання в хмару лише за твоєю командою.',
                                     ),
+                                    const SizedBox(height: 14),
                                     FilledButton(
                                       onPressed: busy
                                           ? null
@@ -544,6 +547,7 @@ class _CloudState extends State<CloudPage> {
                                 'Пісень: ${lib.active.length} · Очікують: ${lib.pending}',
                               ),
                             ),
+                            const SizedBox(height: 14),
                             FilledButton.icon(
                               onPressed: busy ? null : runSync,
                               icon: const Icon(Icons.sync),
@@ -553,6 +557,7 @@ class _CloudState extends State<CloudPage> {
                                     : 'Синхронізувати все',
                               ),
                             ),
+                            const SizedBox(height: 10),
                             if (syncMessage.isNotEmpty)
                               Text(
                                 syncMessage,
@@ -564,7 +569,12 @@ class _CloudState extends State<CloudPage> {
                             const Text(
                               'Перевіряємо пісні з хмари й надсилаємо збережені зміни. Приватні пісні, кошик, блокноти й чернетки залишаються на пристрої.',
                             ),
+                            const SizedBox(height: 18),
                             SwitchListTile(
+                              tileColor: panel,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(18),
+                              ),
                               value: lib.afterSave,
                               title: const Text('Після «Зберегти»'),
                               subtitle: const Text(
@@ -584,6 +594,7 @@ class _CloudState extends State<CloudPage> {
                                       if (mounted) setState(() {});
                                     },
                             ),
+                            const SizedBox(height: 24),
                             OutlinedButton.icon(
                               onPressed: busy ? null : logout,
                               icon: const Icon(Icons.logout),
@@ -595,7 +606,7 @@ class _CloudState extends State<CloudPage> {
                 const Padding(
                   padding: EdgeInsets.all(12),
                   child: Text(
-                    'Luna Studio · 0.3.0 · ${String.fromEnvironment("LUNA_BUILD", defaultValue: "dev")}',
+                    'Luna Studio · 0.3.1 · ${String.fromEnvironment("LUNA_BUILD", defaultValue: "dev")}',
                     style: TextStyle(color: muted),
                   ),
                 ),
