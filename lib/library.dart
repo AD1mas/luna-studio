@@ -199,6 +199,21 @@ class Library {
     },
   };
 
+  void restoreFolderAssignmentsForNewTracks(Set<String> knownTrackIds) {
+    if (folderBase.isEmpty) return;
+    final base = jsonDecode(folderBase) as Json;
+    final assignments = Map<String, dynamic>.from(
+      base['assignments'] ?? const {},
+    );
+    for (final track in tracks) {
+      if (knownTrackIds.contains(track.id)) continue;
+      final folderId = assignments[track.id] as String?;
+      if (folderId != null && folderById(folderId) != null) {
+        track.folder = folderId;
+      }
+    }
+  }
+
   void applyFolderSnapshot(Json snapshot) {
     folders
       ..clear()
