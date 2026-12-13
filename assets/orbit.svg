@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs>
+<linearGradient id="night" x2=".7" y2="1"><stop stop-color="#302347"/><stop offset="1" stop-color="#130f22"/></linearGradient>
+<linearGradient id="moon" x2=".35" y2="1"><stop stop-color="#fff3f1"/><stop offset=".7" stop-color="#d7b5ff"/><stop offset="1" stop-color="#a577fa"/></linearGradient>
+</defs>
+<rect width="512" height="512" fill="url(#night)"/>
+<g transform="rotate(-26 256 256)">
+<ellipse cx="256" cy="267" rx="202" ry="57" fill="none" stroke="#9572d6" stroke-width="11"/>
+</g>
+<path fill="url(#moon)" d="M242 97C120 109 69 257 148 351C226 444 377 407 406 287C334 364 192 317 192 208C192 161 211 125 242 97Z"/>
+<path transform="rotate(-26 256 256)" d="M54 267A202 57 0 0 0 458 267" fill="none" stroke="#b2f7ec" stroke-width="12" stroke-linecap="round"/>
+<path fill="#ffdfb3" d="M316 104Q325 168 381 178Q325 187 316 250Q305 186 252 178Q306 167 316 104Z"/>
+</svg>

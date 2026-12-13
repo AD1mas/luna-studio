@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luna_studio/book.dart';
-import 'package:luna_studio/cloud.dart';
+import 'package:luna_studio/main.dart';
+import 'package:luna_studio/library.dart';
 import 'package:luna_studio/offline.dart';
 
 void main() {
@@ -16,30 +17,19 @@ void main() {
   });
   for (final width in [320.0, 1360.0]) {
     testWidgets('compact actions at $width', (tester) async {
-      await tester.binding.setSurfaceSize(Size(width, 680));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      bool exported = false;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: LibraryRow(
-              song: Song('Дуже довга назва пісні для перевірки', '', ''),
-              label: 'Інша версія на пристрої',
-              same: false,
-              edit: () {},
-              open: () {},
-              export: () => exported = true,
-            ),
-          ),
-        ),
-      );
-      expect(tester.takeException(), isNull);
-      expect(find.text('JSON без нотаток'), findsNothing);
-      await tester.tap(find.byTooltip('Дії з піснею'));
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 740);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      vault = Vault();
+      vault.current.tracks.add(Track(examples().first));
+      await tester.pumpWidget(const MaterialApp(home: Studio()));
+      await tester.pump();
+      expect(find.text('У кошик цього пристрою'), findsNothing);
+      await tester.tap(find.byTooltip('Керування піснею'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('JSON без нотаток'));
-      await tester.pumpAndSettle();
-      expect(exported, isTrue);
+      expect(find.text('У кошик цього пристрою'), findsOneWidget);
+      await tester.pump();
     });
   }
 }

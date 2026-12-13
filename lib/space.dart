@@ -1,12 +1,10 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
 import 'art.dart';
 import 'cloud.dart';
-import 'offline.dart';
+import 'library.dart';
 import 'install.dart' if (dart.library.js_interop) 'install_web.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'book.dart';
 
 const sections = {
   'stories': (
@@ -22,11 +20,9 @@ const sections = {
 class Space extends StatelessWidget {
   const Space({super.key});
   Future<int> count(String key) async {
-    final raw = await SharedPreferencesAsync().getString(
-      key == 'music' ? 'luna1' : 'notebook.$key',
-    );
-    if (key == 'music') return deviceSongs(raw).length;
-    return raw == null ? 0 : (jsonDecode(raw) as List).length;
+    return key == 'music'
+        ? libraryData.active.length
+        : libraryData.notes[key]?.length ?? 0;
   }
 
   @override
@@ -56,7 +52,7 @@ class Space extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Icon(Icons.nights_stay_rounded, color: accent, size: 32),
+                    Image.asset("assets/orbit.png", width: 38, height: 38),
                     SizedBox(width: 10),
                     Text(
                       'Luna',
@@ -107,35 +103,29 @@ class Space extends StatelessWidget {
                         foregroundColor: ink,
                         child: Icon(Icons.cloud_outlined),
                       ),
-                      title: const Text(
-                        'Моя хмара',
+                      title: Text(
+                        vault.uid.isEmpty
+                            ? 'Гостьовий режим'
+                            : libraryData.name,
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 19,
                         ),
                       ),
-                      subtitle: const Text(
-                        'Вхід і пісні з усіх пристроїв',
+                      subtitle: Text(
+                        vault.uid.isEmpty
+                            ? 'Увійти для синхронізації'
+                            : 'Профіль · Очікують ${libraryData.pending}',
                         style: TextStyle(color: mint),
                       ),
                       trailing: const Icon(Icons.arrow_forward, color: mint),
-                      onTap: () async {
-                        final copy = await Navigator.push<List<Song>>(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const CloudPage(null),
-                          ),
-                        );
-                        if (context.mounted && copy != null)
-                          Navigator.pushNamed(
-                            context,
-                            '/music',
-                            arguments: copy,
-                          );
-                      },
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const CloudPage()),
+                      ),
                     ),
                   ),
-                  const OfflineLink(),
+
                   const SizedBox(height: 18),
                 ],
                 const Row(
@@ -144,7 +134,7 @@ class Space extends StatelessWidget {
                     SizedBox(width: 10),
                     Flexible(
                       child: Text(
-                        'На цьому пристрої',
+                        'Творчий простір',
                         style: TextStyle(
                           fontSize: 19,
                           fontWeight: FontWeight.w600,
@@ -290,8 +280,7 @@ class Notebook extends StatefulWidget {
 }
 
 class _NotebookState extends State<Notebook> {
-  final db = SharedPreferencesAsync();
-  String get storage => 'notebook.${widget.id}';
+  String get storage => widget.id;
   final entries = <String>[];
   bool ready = false, failed = false;
   @override
@@ -302,8 +291,8 @@ class _NotebookState extends State<Notebook> {
 
   Future<void> load() async {
     try {
-      final raw = await db.getString(storage);
-      if (raw != null) entries.addAll(List<String>.from(jsonDecode(raw)));
+      final raw = libraryData.notes[storage];
+      if (raw != null) entries.addAll(raw);
     } catch (_) {
       failed = true;
     }
@@ -350,7 +339,8 @@ class _NotebookState extends State<Notebook> {
                         copy.insert(0, draft.trim());
                         update(() => saving = true);
                         try {
-                          await db.setString(storage, jsonEncode(copy));
+                          libraryData.notes[storage] = copy;
+                          await commit();
                           if (ctx.mounted) Navigator.pop(ctx, copy);
                         } catch (_) {
                           if (ctx.mounted) {

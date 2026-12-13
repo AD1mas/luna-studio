@@ -53,7 +53,7 @@
     body {margin:0;background:#121119}
     #boot {position:fixed;inset:0;display:grid;place-content:center;text-align:center;color:#f1eaff;font:16px system-ui;background:radial-gradient(ellipse at center,#2a233f,#121119 66%);z-index:999}
     #boot b {font-size:30px;letter-spacing:2px;margin:18px}
-    #boot i {width:62px;height:62px;margin:auto;border-radius:50%;box-shadow:inset 17px -9px #cfb2ff;animation:orbit 1.8s ease-in-out infinite alternate}
+    #boot i {width:62px;height:62px;margin:auto;border-radius:50%;background:url("icons/Icon-192.png") center/cover;animation:orbit 1.8s ease-in-out infinite alternate}
     @keyframes orbit {to {transform:translateY(-9px) rotate(-24deg);filter:drop-shadow(0 0 15px #9471d0)}}
     @media(prefers-reduced-motion:reduce){#boot i{animation:none}}
     #boot button{margin:16px auto;border:0;border-radius:24px;padding:12px 22px;background:#cfb2ff}
@@ -72,6 +72,7 @@
       document.getElementById('boot')?.remove();
     },{once:true});
   </script>
+  <script src="vault.js"></script>
   <script src="flutter_bootstrap.js" async onerror="slowStart()"></script>
 </body>
 </html>
