@@ -22,7 +22,7 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: dart analyze lib test
       - run: flutter test
-      - run: flutter build web --no-web-resources-cdn --dart-define="LUNA_WEB_APP_ID=$LUNA_WEB_APP_ID"
+      - run: flutter build web --no-web-resources-cdn --dart-define="LUNA_WEB_APP_ID=$LUNA_WEB_APP_ID" --dart-define="LUNA_BUILD=${GITHUB_SHA:0:8}"
         env:
           LUNA_WEB_APP_ID: ${{ vars.LUNA_WEB_APP_ID }}
       - name: Package Firebase Hosting site

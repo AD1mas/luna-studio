@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'library.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:file_picker/file_picker.dart';
 import 'music.dart';
@@ -13,35 +13,56 @@ import 'art.dart';
 import 'editor.dart';
 import 'space.dart';
 
-void main() => runApp(
-  MaterialApp(
-    debugShowCheckedModeBanner: false,
-    title: 'Luna Studio',
-    theme: ThemeData(brightness: Brightness.dark, fontFamily: 'OpenSans')
-        .copyWith(
-          scaffoldBackgroundColor: ink,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: accent,
-            brightness: Brightness.dark,
-            surface: panel,
-          ),
-          inputDecorationTheme: const InputDecorationTheme(
-            border: OutlineInputBorder(),
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await loadVault();
+  } catch (_) {
+    runApp(
+      const MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: Text(
+              'Не вдалося відкрити сховище Luna. Не очищай дані. Закрий інші вкладки та онови сторінку.',
+            ),
           ),
         ),
-    home: const Space(),
-    routes: {
-      '/music': (ctx) =>
-          Studio(copy: ModalRoute.of(ctx)?.settings.arguments as List<Song>?),
-      for (final entry in sections.entries)
-        '/${entry.key}': (_) => Notebook(entry.key),
-    },
-  ),
-);
+      ),
+    );
+    return;
+  }
+  runApp(
+    ValueListenableBuilder<int>(
+      valueListenable: session,
+      builder: (_, n, child) => MaterialApp(
+        key: ValueKey(n),
+        debugShowCheckedModeBanner: false,
+        title: 'Luna Studio',
+        theme: ThemeData(brightness: Brightness.dark, fontFamily: 'OpenSans')
+            .copyWith(
+              scaffoldBackgroundColor: ink,
+              colorScheme: ColorScheme.fromSeed(
+                seedColor: accent,
+                brightness: Brightness.dark,
+                surface: panel,
+              ),
+              inputDecorationTheme: const InputDecorationTheme(
+                border: OutlineInputBorder(),
+              ),
+            ),
+        home: const Space(),
+        routes: {
+          '/music': (_) => const Studio(),
+          for (final entry in sections.entries)
+            '/${entry.key}': (_) => Notebook(entry.key),
+        },
+      ),
+    ),
+  );
+}
 
 class Studio extends StatefulWidget {
-  final List<Song>? copy;
-  const Studio({this.copy, super.key});
+  const Studio({super.key});
   @override
   State<Studio> createState() => _StudioState();
 }
@@ -51,8 +72,12 @@ class _StudioState extends State<Studio> {
       page = ScrollController(),
       neck = ScrollController();
   final cache = <String, Uint8List>{};
-  final db = SharedPreferencesAsync();
-  List<Song> songs = [];
+  final lib = libraryData;
+  List<Track> get tracks => lib.active;
+  List<Song> get songs => tracks.map((t) => t.song).toList();
+  Track get selected => tracks[current];
+  bool busy = false;
+  final filter = TextEditingController();
   int current = 0, pos = 0;
   bool playing = false, all = false, ready = false, blocked = false;
   Timer? timer;
@@ -70,31 +95,81 @@ class _StudioState extends State<Studio> {
     load();
   }
 
-  Future<void> load() async {
-    try {
-      final raw = await db.getString('luna1');
-      songs = deviceSongs(raw);
-    } catch (_) {
-      songs = [];
-      blocked = true;
-    }
-    if (!mounted) return;
-    if (widget.copy != null) await takeCopy(widget.copy!);
-    if (mounted) setState(() => ready = true);
+  void load() {
+    ready = true;
+    if (lib.drafts.isNotEmpty)
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) recover();
+      });
   }
 
-  Future<void> save() async {
-    if (blocked) return;
+  Future<bool> save() async {
     try {
-      await db.setString('luna1', pack(songs));
+      await commit();
+      if (mounted) setState(() => blocked = false);
+      return true;
     } catch (_) {
       if (mounted) setState(() => blocked = true);
+      return false;
+    }
+  }
+
+  Future<void> recover() async {
+    final id = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Незбережені чернетки'),
+        children: [
+          for (final e in lib.drafts.entries)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, e.key),
+              child: Text(e.value.title.isEmpty ? 'Без назви' : e.value.title),
+            ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Пізніше'),
+          ),
+        ],
+      ),
+    );
+    if (id == null || !mounted) return;
+    final draft = lib.drafts[id]!;
+    final restore = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Відновити як окрему пісню?'),
+        content: SingleChildScrollView(
+          child: Text('${draft.title}\n${draft.body}\n${draft.memo}'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Пізніше'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Відхилити'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Відновити'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || restore == null) return;
+    if (restore) {
+      await edit(true, draft: draft, draftId: id);
+    } else {
+      lib.drafts.remove(id);
+      await save();
     }
   }
 
   @override
   void dispose() {
     timer?.cancel();
+    filter.dispose();
     player.dispose();
     page.dispose();
     neck.dispose();
@@ -146,25 +221,142 @@ class _StudioState extends State<Studio> {
     );
   }
 
-  Future<void> edit(bool fresh) async {
+  Future<void> edit(bool fresh, {Song? draft, String? draftId}) async {
+    if (busy) return;
     if (playing) loop();
+    final id = draftId ?? newId();
     final result = await Navigator.push<Song>(
       context,
       MaterialPageRoute(
-        builder: (_) => Editor(fresh ? Song('', '', '') : song),
+        builder: (_) => Editor(
+          draft ?? (fresh ? Song('', '', '') : song),
+          id,
+          fresh ? 'Нова пісня' : stateOf(selected),
+        ),
       ),
     );
-    if (result == null || !mounted) return;
+    if (!mounted) return;
+    if (result == null) {
+      setState(() {});
+      return;
+    }
     setState(() {
       reset();
       if (fresh) {
-        songs.add(result);
-        current = songs.length - 1;
+        lib.tracks.add(Track(result));
+        current = tracks.length - 1;
       } else {
-        songs[current] = result;
+        selected.remember(song);
+        selected.song = result;
       }
     });
-    save();
+    final savedDraft = lib.drafts.remove(id);
+    if (!await save()) {
+      if (savedDraft != null) lib.drafts[id] = savedDraft;
+      return;
+    }
+    if (mounted && lib.afterSave && vault.uid.isNotEmpty && !selected.private)
+      await sync(false);
+  }
+
+  Future<void> sync(bool all) async {
+    if (busy) return;
+    if (vault.uid.isEmpty) {
+      await cloud(false);
+      return;
+    }
+    if (playing) loop();
+    setState(() => busy = true);
+    final keep = songs.isEmpty ? null : selected;
+    await syncLibrary(context, only: all ? null : keep);
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      reset();
+      current = keep == null
+          ? 0
+          : tracks.indexOf(keep).clamp(0, tracks.length - 1);
+    });
+    info(syncMessage);
+  }
+
+  Future<void> bin() async {
+    final restore = await showDialog<Track>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Кошик цього пристрою'),
+        children: [
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text(
+              'Торкнись назви для відновлення. Хмарні версії залишаються.',
+            ),
+          ),
+          for (final t in lib.tracks.where((t) => t.trash))
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, t),
+              child: Text(t.song.title),
+            ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Закрити'),
+          ),
+        ],
+      ),
+    );
+    if (restore == null || !mounted) return;
+    setState(() {
+      reset();
+      restore.trash = false;
+      current = tracks.indexOf(restore);
+    });
+    await save();
+  }
+
+  Future<void> action(int value) async {
+    if (value == 3) {
+      await bin();
+      return;
+    }
+    if (value == 4) {
+      await recover();
+      return;
+    }
+    final t = selected;
+    if (value == 0) {
+      t.private = !t.private;
+    }
+    if (value == 1) {
+      final old = await showDialog<Song>(
+        context: context,
+        builder: (ctx) => SimpleDialog(
+          title: const Text('Відновити попередню версію'),
+          children: [
+            for (final s in t.history)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(ctx, s),
+                child: Text(
+                  '${s.title} · ${s.bpm} BPM\n${s.body}',
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+        ),
+      );
+      if (old == null || !mounted) return;
+      reset();
+      t.remember(t.song);
+      t.song = cloneSong(old);
+    }
+    if (value == 2) {
+      reset();
+      t.trash = true;
+      current = 0;
+      info('Переміщено в кошик пристрою. Хмарна версія не змінена.');
+    }
+    setState(() {});
+    await save();
   }
 
   Future<void> backup(bool write, {bool single = false}) async {
@@ -194,7 +386,7 @@ class _StudioState extends State<Studio> {
           setState(() {
             reset();
             current = songs.length;
-            songs.addAll(more);
+            lib.tracks.addAll(more.map((s) => Track(s)));
           });
           save();
         }
@@ -208,134 +400,144 @@ class _StudioState extends State<Studio> {
   Future<void> cloud(bool drawer) async {
     if (drawer) Navigator.pop(context);
     if (playing) loop();
-    final copy = await Navigator.push<List<Song>>(
+    await Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => CloudPage(songs.isEmpty ? null : song)),
+      MaterialPageRoute(builder: (_) => const CloudPage()),
     );
-    if (!mounted || copy == null) return;
-    await takeCopy(copy);
+    if (mounted)
+      setState(() {
+        reset();
+      });
   }
 
-  Future<void> takeCopy(List<Song> copies) async {
-    if (copies.isEmpty) return;
-    final added = addCopies(songs, copies);
-    setState(() {
-      reset();
-      current = songs.indexWhere(
-        (s) => jsonEncode(s) == jsonEncode(copies.first),
-      );
-    });
-    if (added > 0) await save();
-    info(
-      blocked
-          ? 'Не вдалося записати на пристрій. Експортуй пісні перед виходом.'
-          : added == 0
-          ? 'Такі копії вже є на пристрої.'
-          : 'Додано на пристрій: $added. Локальні зміни збережуться окремо.',
-    );
-  }
-
-  Widget library(bool drawer) => SafeArea(
-    child: Column(
-      children: [
-        const SizedBox(height: 24),
-        const Row(
-          children: [
-            SizedBox(width: 24),
-            Icon(Icons.nights_stay_rounded, color: accent, size: 31),
-            SizedBox(width: 10),
-            Text(
-              'Luna',
-              style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
-            ),
-            Spacer(),
-            Icon(Icons.devices_outlined, color: muted),
-            SizedBox(width: 20),
-          ],
-        ),
-        Padding(
-          padding: const EdgeInsets.all(20),
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: () {
-                if (drawer) Navigator.pop(context);
-                edit(true);
-              },
-              icon: const Icon(Icons.add),
-              label: const Text('Нова пісня'),
-            ),
-          ),
-        ),
-        if (kIsWeb)
+  Widget library(bool drawer) {
+    final rows = tracks;
+    return SafeArea(
+      child: Column(
+        children: [
+          const SizedBox(height: 24),
           ListTile(
-            leading: const Icon(Icons.cloud_outlined, color: mint),
-            title: const Text('Моя хмара'),
-            onTap: () => cloud(drawer),
+            leading: Image.asset('assets/orbit.png', width: 38),
+            title: const Text(
+              'Luna',
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            ),
+            onTap: () {
+              if (drawer) Navigator.pop(context);
+              Navigator.popUntil(context, (r) => r.isFirst);
+            },
           ),
-        const ListTile(
-          title: Text(
-            'ЛОКАЛЬНІ ПІСНІ',
-            style: TextStyle(letterSpacing: 2, fontSize: 12, color: muted),
-          ),
-        ),
-        Expanded(
-          child: ListView.builder(
-            itemCount: songs.length,
-            itemBuilder: (_, i) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-              child: ListTile(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                selected: current == i,
-                selectedTileColor: accent.withAlpha(27),
-                leading: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: CustomPaint(
-                    size: const Size.square(42),
-                    painter: Dusk(i),
-                  ),
-                ),
-                title: Text(
-                  songs[i].title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                subtitle: Text(
-                  '${songs[i].bpm} BPM',
-                  style: const TextStyle(color: muted, fontSize: 12),
-                ),
-                onTap: () {
-                  setState(() {
-                    reset();
-                    current = i;
-                  });
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () {
                   if (drawer) Navigator.pop(context);
+                  edit(true);
                 },
+                icon: const Icon(Icons.add),
+                label: const Text('Нова пісня'),
               ),
             ),
           ),
-        ),
-        const Divider(),
-        PopupMenuButton<int>(
-          tooltip: 'Імпорт та експорт',
-          onSelected: (i) => backup(i != 2, single: i == 0),
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: 0, child: Text('Пісня без нотаток')),
-            PopupMenuItem(value: 1, child: Text('Усі пісні з нотатками')),
-            PopupMenuItem(value: 2, child: Text('Імпортувати JSON')),
-          ],
-          child: const ListTile(
-            leading: Icon(Icons.folder_outlined),
-            title: Text('Файли'),
-            trailing: Icon(Icons.more_horiz),
+          if (kIsWeb)
+            ListTile(
+              leading: const Icon(Icons.cloud_outlined, color: mint),
+              title: Text(
+                vault.uid.isEmpty
+                    ? 'Гість · Увійти'
+                    : 'Профіль · ${lib.pending} змін',
+              ),
+              onTap: () => cloud(drawer),
+            ),
+          if (kIsWeb && vault.uid.isNotEmpty)
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.sync),
+              title: const Text('Синхронізувати все'),
+              onTap: () {
+                if (drawer) Navigator.pop(context);
+                sync(true);
+              },
+            ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: TextField(
+              controller: filter,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                isDense: true,
+                prefixIcon: Icon(Icons.search),
+                hintText: 'Пошук',
+              ),
+            ),
           ),
-        ),
-        const SizedBox(height: 14),
-      ],
-    ),
-  );
+          Expanded(
+            child: ListView.builder(
+              itemCount: rows.length,
+              itemBuilder: (_, i) =>
+                  !matchesTitle(rows[i].song.title, filter.text)
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 2,
+                      ),
+                      child: ListTile(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        selected: current == i,
+                        selectedTileColor: accent.withAlpha(27),
+                        leading: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: CustomPaint(
+                            size: const Size.square(42),
+                            painter: Dusk(i),
+                          ),
+                        ),
+                        title: Text(
+                          rows[i].song.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          stateOf(rows[i]),
+                          style: const TextStyle(color: muted, fontSize: 12),
+                        ),
+                        onTap: () {
+                          setState(() {
+                            reset();
+                            current = i;
+                          });
+                          if (drawer) Navigator.pop(context);
+                        },
+                      ),
+                    ),
+            ),
+          ),
+          const Divider(),
+          PopupMenuButton<int>(
+            tooltip: 'Імпорт та експорт',
+            onSelected: (i) => backup(i != 2, single: i == 0),
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 0, child: Text('Пісня без нотаток')),
+              PopupMenuItem(value: 1, child: Text('Усі пісні з нотатками')),
+              PopupMenuItem(value: 2, child: Text('Імпортувати JSON')),
+            ],
+            child: const ListTile(
+              leading: Icon(Icons.folder_outlined),
+              title: Text('Файли'),
+              trailing: Icon(Icons.more_horiz),
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
+      ),
+    );
+  }
+
   Widget sheet() {
     int ix = 0;
     final lines = <Widget>[];
@@ -648,12 +850,30 @@ class _StudioState extends State<Studio> {
     ),
   );
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+    canPop: !busy,
+    child: Stack(
+      children: [
+        AbsorbPointer(
+          absorbing: busy,
+          child: LayoutBuilder(
+            builder: (ctx, box) => studio(ctx, box.maxWidth),
+          ),
+        ),
+        if (busy)
+          const Positioned.fill(
+            child: ColoredBox(
+              color: Color(0x88121119),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          ),
+      ],
+    ),
+  );
+  Widget studio(BuildContext context, double w) {
     if (!ready)
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    final w = MediaQuery.sizeOf(context).width,
-        wide = w >= 900,
-        split = w >= 1100;
+    final wide = w >= 900, split = w >= 1100;
     if (songs.isEmpty)
       return Scaffold(
         appBar: AppBar(
@@ -684,11 +904,24 @@ class _StudioState extends State<Studio> {
                 ),
                 const SizedBox(height: 20),
                 if (!blocked) ...[
+                  if (vault.uid.isNotEmpty)
+                    FilledButton.icon(
+                      onPressed: () => sync(true),
+                      icon: const Icon(Icons.sync),
+                      label: const Text('Синхронізувати все'),
+                    ),
+                  if (lib.tracks.any((t) => t.trash))
+                    TextButton(onPressed: bin, child: const Text('Кошик')),
+                  if (lib.drafts.isNotEmpty)
+                    TextButton(
+                      onPressed: recover,
+                      child: const Text('Чернетки'),
+                    ),
                   if (kIsWeb)
                     FilledButton.icon(
                       onPressed: () => cloud(false),
                       icon: const Icon(Icons.cloud_download_outlined),
-                      label: const Text('Відкрити мою хмару'),
+                      label: Text(vault.uid.isEmpty ? 'Увійти' : 'Профіль'),
                     ),
                   OutlinedButton.icon(
                     onPressed: () => edit(true),
@@ -718,8 +951,8 @@ class _StudioState extends State<Studio> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'НА ЦЬОМУ ПРИСТРОЇ',
+              Text(
+                '${song.bpm} BPM   /   ${song.chords.length} акордів',
                 style: TextStyle(
                   color: accent,
                   fontSize: 11,
@@ -771,7 +1004,7 @@ class _StudioState extends State<Studio> {
                     children: [
                       IconButton(
                         tooltip: 'Творчий простір',
-                        icon: const Icon(Icons.grid_view_rounded),
+                        icon: Image.asset('assets/orbit.png', width: 32),
                         onPressed: () =>
                             Navigator.of(context).popUntil((r) => r.isFirst),
                       ),
@@ -786,23 +1019,84 @@ class _StudioState extends State<Studio> {
                       Expanded(
                         child: Text(
                           wide ? 'Музична студія' : 'Luna',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontWeight: FontWeight.w600,
                             fontSize: 20,
                           ),
                         ),
                       ),
-                      TextButton.icon(
-                        icon: const Icon(Icons.edit_outlined, size: 18),
-                        label: Text(w < 405 ? 'Текст' : 'Редагувати'),
-                        onPressed: () => edit(false),
-                      ),
+                      if (w < 390)
+                        IconButton(
+                          tooltip: 'Редагувати текст',
+                          icon: const Icon(Icons.edit_outlined),
+                          onPressed: () => edit(false),
+                        )
+                      else
+                        TextButton.icon(
+                          icon: const Icon(Icons.edit_outlined, size: 18),
+                          label: Text(w < 405 ? 'Текст' : 'Редагувати'),
+                          onPressed: () => edit(false),
+                        ),
                       if (!wide)
                         IconButton(
                           tooltip: 'Нова пісня',
                           onPressed: () => edit(true),
                           icon: const Icon(Icons.add),
                         ),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextButton.icon(
+                          onPressed: selected.private
+                              ? null
+                              : () => sync(false),
+                          icon: Icon(
+                            selected.issue.isNotEmpty
+                                ? Icons.sync_problem
+                                : Icons.sync,
+                            color: selected.issue.isNotEmpty
+                                ? Colors.orange
+                                : mint,
+                          ),
+                          label: Text(
+                            stateOf(selected),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                      PopupMenuButton<int>(
+                        tooltip: 'Керування піснею',
+                        onSelected: action,
+                        itemBuilder: (_) => [
+                          PopupMenuItem(
+                            value: 0,
+                            child: Text(
+                              selected.private
+                                  ? 'Дозволити синхронізацію'
+                                  : 'Не синхронізувати цю пісню',
+                            ),
+                          ),
+                          if (selected.history.isNotEmpty)
+                            const PopupMenuItem(
+                              value: 1,
+                              child: Text('Попередні версії'),
+                            ),
+                          const PopupMenuItem(
+                            value: 2,
+                            child: Text('У кошик цього пристрою'),
+                          ),
+                          const PopupMenuItem(value: 3, child: Text('Кошик')),
+                          if (lib.drafts.isNotEmpty)
+                            const PopupMenuItem(
+                              value: 4,
+                              child: Text('Чернетки'),
+                            ),
+                        ],
+                      ),
                     ],
                   ),
                   if (blocked)

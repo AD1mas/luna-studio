@@ -1,7 +1,8 @@
 import 'dart:async';
-import 'dart:typed_data';
-import 'package:file_picker/file_picker.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'library.dart';
+import 'sync.dart';
+import 'session_native.dart' if (dart.library.js_interop) 'session_web.dart';
+
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -10,8 +11,6 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:http/http.dart' as http;
 import 'art.dart';
 import 'book.dart';
-import 'offline.dart';
-import 'editor.dart';
 
 const project = 'luna-studio-22a1d';
 FirebaseOptions optionsFor(
@@ -70,67 +69,6 @@ String problem(Object? error) {
     }
   }
   return 'Не вдалося підключитися. Локальні пісні доступні.';
-}
-
-class CloudPage extends StatefulWidget {
-  final Song? local;
-  const CloudPage(this.local, {super.key});
-  @override
-  State<CloudPage> createState() => _CloudState();
-}
-
-class _CloudState extends State<CloudPage> {
-  late Future<void> start = connect();
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Моя хмара')),
-    body: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1140),
-        child: FutureBuilder<void>(
-          future: start,
-          builder: (_, snap) {
-            if (snap.hasError)
-              return Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      snap.error is FormatException
-                          ? 'Відкрий Luna на Firebase Hosting. Для хмари потрібна реєстрація вебзастосунку й прив’язка сайту.'
-                          : problem(snap.error),
-                    ),
-                    TextButton(
-                      onPressed: () => setState(() => start = connect()),
-                      child: const Text('Повторити'),
-                    ),
-                  ],
-                ),
-              );
-            if (snap.connectionState != ConnectionState.done)
-              return const CircularProgressIndicator();
-            return StreamBuilder<User?>(
-              stream: FirebaseAuth.instance.authStateChanges(),
-              builder: (_, s) {
-                if (s.connectionState == ConnectionState.waiting)
-                  return const CircularProgressIndicator();
-                final user = s.data;
-                return user == null
-                    ? Center(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(maxWidth: 480),
-                          child: Login(),
-                        ),
-                      )
-                    : Shelf(user, widget.local, key: ValueKey(user.uid));
-              },
-            );
-          },
-        ),
-      ),
-    ),
-  );
 }
 
 class Login extends StatefulWidget {
@@ -192,7 +130,7 @@ class _LoginState extends State<Login> {
       const Padding(
         padding: EdgeInsets.symmetric(vertical: 14),
         child: Text(
-          'Локальні пісні залишаться на пристрої. Ти сам обираєш, що копіювати у хмару.',
+          'Після входу гостьові записи перейдуть у твій профіль на цьому пристрої. Пісні надішлемо лише за твоєю командою.',
         ),
       ),
       FilledButton.tonal(
@@ -254,473 +192,416 @@ Song readSong(Data d) => unpack(
   }),
 ).single;
 
-class Shelf extends StatefulWidget {
-  final User user;
-  final Song? local;
-  const Shelf(this.user, this.local, {super.key});
-  @override
-  State<Shelf> createState() => _ShelfState();
-}
-
 bool matchesTitle(String title, String query) =>
     title.toLowerCase().contains(query.trim().toLowerCase());
 
-class _ShelfState extends State<Shelf> {
-  String query = '';
-  final local = SharedPreferencesAsync().getString('luna1').then(deviceSongs);
-
-  Future<void> transfer(
-    Iterable<QueryDocumentSnapshot<Data>> docs, {
-    bool file = false,
-    bool single = false,
-  }) async {
-    try {
-      final songs = docs.map((doc) => readSong(doc.data())).toList();
-      if (songs.isEmpty) return;
-      if (!file) {
-        Navigator.pop(context, songs);
-        return;
-      }
-      setState(() {
-        busy = true;
-        status = 'Готую файл…';
-      });
-      await FilePicker.platform.saveFile(
-        fileName: single ? 'Luna-song.json' : 'Luna-cloud.json',
-        bytes: Uint8List.fromList(
-          utf8.encode(single ? shareScore(songs.single) : pack(songs)),
-        ),
-      );
-      if (mounted)
-        setState(
-          () => status = 'Файл передано браузеру. Перевір завантаження.',
-        );
-    } catch (_) {
-      if (mounted)
-        setState(
-          () => status =
-              'Не вдалося завантажити пісні. Перевір формат даних і дозвіл на завантаження.',
-        );
-    } finally {
-      if (mounted && file) setState(() => busy = false);
-    }
+class FireTransport implements Transport {
+  final String uid;
+  FireTransport(this.uid);
+  CollectionReference<Data> get songs {
+    if (uid.isEmpty || FirebaseAuth.instance.currentUser?.uid != uid)
+      throw StateError('account');
+    return FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .collection('songs');
   }
 
-  late final collection = FirebaseFirestore.instance
-      .collection('users')
-      .doc(widget.user.uid)
-      .collection('songs');
-  late final stream = collection
-      .orderBy('updatedAt', descending: true)
-      .snapshots(includeMetadataChanges: true)
-      .asyncMap((snapshot) async {
-        if (!snapshot.metadata.isFromCache &&
-            !snapshot.metadata.hasPendingWrites) {
-          latest = snapshot.docs;
-          await cache(snapshot.docs);
-        }
-        return snapshot;
-      });
-
-  bool cached = false;
-  String cacheError = '';
-  Future<void> cache(
-    List<QueryDocumentSnapshot<Data>> docs, {
-    bool enable = false,
-  }) async {
-    try {
-      final uid = widget.user.uid;
-      final stored = await OfflineBook.load();
-      if (!mounted || FirebaseAuth.instance.currentUser?.uid != uid) return;
-      if (!enable && stored?.uid != uid) {
-        if (cached) setState(() => cached = false);
-        return;
-      }
-      final book = OfflineBook(
-        uid,
-        docs.map((d) => readSong(d.data())).toList(),
-      );
-      if (stored?.encode() != book.encode()) await book.save();
-      if (mounted)
-        setState(() {
-          cached = true;
-          cacheError = '';
-        });
-    } catch (_) {
-      if (mounted)
-        setState(() {
-          cached = false;
-          cacheError = 'Кеш не оновлено. Перевір вільне місце.';
-        });
-    }
-  }
-
-  Future<void> enableCache(List<QueryDocumentSnapshot<Data>> docs) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Зберігати на цьому пристрої?'),
-        content: const Text(
-          'Пісні з нотатками залишаться доступними після виходу всім, хто відкриє цей браузер. Ця бібліотека замінить попередній офлайн-кеш. Оновлення з хмари відбувається, поки вона відкрита. Видалити кеш можна на головній.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Скасувати'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Зберігати'),
-          ),
-        ],
-      ),
-    );
-    if (mounted && ok == true) await cache(latest ?? docs, enable: true);
-  }
-
-  List<QueryDocumentSnapshot<Data>>? latest;
-
-  bool busy = false;
-  String status = '';
-  Song? retry;
-  Future<void> write(Song song, [DocumentSnapshot<Data>? original]) async {
-    if (busy ||
-        !mounted ||
-        FirebaseAuth.instance.currentUser?.uid != widget.user.uid)
-      return;
-    setState(() {
-      busy = true;
-      status = 'Зберігаю…';
-    });
-    try {
-      final ref = original?.reference ?? collection.doc();
-      await FirebaseFirestore.instance.runTransaction((tx) async {
-        final rev = original?.data()?['rev'] as int? ?? 0;
-        if (original != null && (await tx.get(ref)).data()?['rev'] != rev)
-          throw StateError('conflict');
-        tx.set(ref, {
-          ...song.toJson(),
-          'rev': rev + 1,
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
-      });
-      retry = null;
-      status = 'Збережено у хмарі';
-    } catch (e) {
-      retry = song;
-      status = e is StateError
-          ? 'Пісня змінилася на іншому пристрої. Твою версію можна зберегти окремо.'
-          : problem(e);
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  Future<void> edit([DocumentSnapshot<Data>? original]) async {
-    final source = original == null
-        ? Song('', '', '')
-        : readSong(original.data()!);
-    final result = await Navigator.push<Song>(
-      context,
-      MaterialPageRoute(builder: (_) => Editor(source)),
-    );
-    if (result != null && mounted) await write(result, original);
-  }
-
-  Future<void> upload() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Копіювати пісню?'),
-        content: Text(
-          '«${widget.local!.title}» разом із нотаткою збережеться в особистій хмарі. Локальна версія лишиться окремою.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Скасувати'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Копіювати'),
-          ),
-        ],
-      ),
-    );
-    if (ok == true && mounted) await write(widget.local!);
+  Remote parse(DocumentSnapshot<Data> d) =>
+      Remote(d.id, readSong(d.data()!), d.get('rev') as int);
+  @override
+  Future<List<Remote>> fetch(String? id) async {
+    const server = GetOptions(source: Source.server);
+    if (id == null)
+      return (await songs.get(server).timeout(const Duration(seconds: 18))).docs
+          .map(parse)
+          .toList();
+    final doc = await songs
+        .doc(id)
+        .get(server)
+        .timeout(const Duration(seconds: 18));
+    return doc.exists ? [parse(doc)] : [];
   }
 
   @override
-  Widget build(BuildContext context) {
-    final locked = busy || retry != null;
-    final wide = MediaQuery.sizeOf(context).width >= 850;
-    final account = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ListTile(
-          dense: true,
-          contentPadding: EdgeInsets.zero,
-          leading: const CircleAvatar(child: Icon(Icons.person_outline)),
-          title: Text(
-            widget.user.displayName ?? widget.user.email ?? 'Мій профіль',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          trailing: IconButton(
-            tooltip: 'Вийти',
-            onPressed: locked
-                ? null
-                : () async {
-                    try {
-                      await FirebaseAuth.instance.signOut();
-                    } catch (e) {
-                      if (mounted) setState(() => status = problem(e));
-                    }
-                  },
-            icon: const Icon(Icons.logout),
-          ),
-        ),
-        if (widget.local != null)
-          OutlinedButton.icon(
-            onPressed: locked ? null : upload,
-            icon: const Icon(Icons.cloud_upload_outlined),
-            label: Text(
-              'Додати «${widget.local!.title}»',
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        FilledButton.icon(
-          onPressed: locked ? null : () => edit(),
-          icon: const Icon(Icons.add),
-          label: const Text('Нова пісня'),
-        ),
-      ],
-    );
-    final library = ListView(
-      padding: EdgeInsets.symmetric(
-        horizontal: wide ? 28 : 14,
-        vertical: wide ? 24 : 6,
-      ),
-      children: [
-        if (!wide) account,
-        if (busy) const LinearProgressIndicator(),
-        if (status.isNotEmpty)
-          Text(status, style: const TextStyle(color: mint)),
-        if (retry != null) ...[
-          TextButton(
-            onPressed: busy ? null : () => write(retry!),
-            child: const Text('Зберегти новою копією'),
-          ),
-          TextButton(
-            onPressed: busy ? null : () => Navigator.pop(context, [retry!]),
-            child: const Text('Взяти чернетку на пристрій'),
-          ),
-        ],
-        if (cacheError.isNotEmpty) Text(cacheError),
-        if (wide)
-          Text('Мої пісні', style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: 12),
-        TextField(
-          onChanged: (value) => setState(() => query = value),
-          decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.search),
-            hintText: 'Пошук за назвою',
-          ),
-        ),
-        const SizedBox(height: 12),
-        StreamBuilder<QuerySnapshot<Data>>(
-          stream: stream,
-          builder: (_, s) {
-            if (s.hasError)
-              return Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(problem(s.error)),
-              );
-            if (!s.hasData) return const LinearProgressIndicator();
-            final data = s.data!;
-            final visible = data.docs
-                .where((doc) => matchesTitle(doc['title'], query))
-                .toList();
-            return Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        data.metadata.isFromCache
-                            ? 'Кеш · очікую мережу'
-                            : cached
-                            ? 'Доступно офлайн · ${data.docs.length}'
-                            : 'У хмарі · ${data.docs.length}',
-                        style: const TextStyle(color: mint),
-                      ),
-                    ),
-                    if (data.docs.isNotEmpty && !data.metadata.isFromCache) ...[
-                      if (!cached)
-                        TextButton(
-                          onPressed: locked
-                              ? null
-                              : () => enableCache(data.docs),
-                          child: const Text('Зберігати офлайн'),
-                        ),
-                      PopupMenuButton<int>(
-                        enabled: !locked,
-                        tooltip: 'Дії з бібліотекою',
-                        onSelected: (i) => transfer(data.docs, file: i == 1),
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(
-                            value: 0,
-                            child: Text('Скопіювати все в студію'),
-                          ),
-                          PopupMenuItem(
-                            value: 1,
-                            child: Text('Завантажити JSON із нотатками'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-                if (data.docs.isEmpty && !data.metadata.isFromCache)
-                  const ListTile(title: Text('Тут поки немає пісень.')),
-                if (data.docs.isNotEmpty && visible.isEmpty)
-                  const ListTile(title: Text('Збігів немає.')),
-                FutureBuilder<List<Song>>(
-                  future: local,
-                  builder: (_, device) {
-                    final copies = device.data?.map(jsonEncode).toSet();
-                    final titles = device.data?.map((s) => s.title).toSet();
-                    return Column(
-                      children: [
-                        for (final doc in visible)
-                          Builder(
-                            builder: (_) {
-                              Song song;
-                              try {
-                                song = readSong(doc.data());
-                              } catch (_) {
-                                return const ListTile(
-                                  title: Text('Некоректний формат пісні'),
-                                );
-                              }
-                              final same =
-                                  copies?.contains(jsonEncode(song)) ?? false;
-                              final label = device.hasError
-                                  ? 'Стан копії невідомий'
-                                  : copies == null
-                                  ? 'Перевіряю…'
-                                  : same
-                                  ? 'Копія збігається'
-                                  : titles!.contains(song.title)
-                                  ? 'Інша версія на пристрої'
-                                  : 'Немає на пристрої';
-                              return LibraryRow(
-                                song: song,
-                                label: label,
-                                same: same,
-                                edit: locked ? null : () => edit(doc),
-                                open: locked ? null : () => transfer([doc]),
-                                export: locked
-                                    ? null
-                                    : () => transfer(
-                                        [doc],
-                                        file: true,
-                                        single: true,
-                                      ),
-                              );
-                            },
-                          ),
-                      ],
-                    );
-                  },
-                ),
-              ],
-            );
-          },
-        ),
-      ],
-    );
-
-    if (!wide) return library;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 264,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              account,
-              const SizedBox(height: 24),
-              const Text(
-                'Назва відкриває хмарний редактор. У студії ти працюєш з окремою локальною копією.',
-                style: TextStyle(color: muted),
-              ),
-            ],
-          ),
-        ),
-        const VerticalDivider(width: 1),
-        Expanded(child: library),
-      ],
+  Future<Remote> push(String id, Song song, int expected) async {
+    final ref = songs.doc(id);
+    final copy = cloneSong(song);
+    return FirebaseFirestore.instance.runTransaction<Remote>(
+      (tx) async {
+        final snapshot = await tx.get(ref);
+        if ((snapshot.data()?['rev'] ?? 0) != expected ||
+            FirebaseAuth.instance.currentUser?.uid != uid)
+          throw StateError('changed');
+        tx.set(ref, {
+          ...copy.toJson(),
+          'rev': expected + 1,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+        return Remote(id, copy, expected + 1);
+      },
+      maxAttempts: 1,
+      timeout: const Duration(seconds: 18),
     );
   }
 }
 
-class LibraryRow extends StatelessWidget {
-  final Song song;
-  final String label;
-  final bool same;
-  final VoidCallback? edit, open, export;
-  const LibraryRow({
-    super.key,
-    required this.song,
-    required this.label,
-    required this.same,
-    required this.edit,
-    required this.open,
-    required this.export,
-  });
+Future<Decision> compareVersions(
+  BuildContext context,
+  Song local,
+  Song remote,
+) async {
+  if (!context.mounted) return Decision.skip;
+  return await showDialog<Decision>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Змінилися обидві версії'),
+          content: SizedBox(
+            width: 560,
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final v in [
+                    ('На пристрої', local),
+                    ('У хмарі', remote),
+                  ]) ...[
+                    Text(v.$1, style: const TextStyle(color: mint)),
+                    SelectableText(
+                      '${v.$2.title} · ${v.$2.bpm} BPM · тон ${v.$2.shift}\n${v.$2.body}\n${v.$2.memo}',
+                    ),
+                    const Divider(),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            for (final action in [
+              ('Пізніше', Decision.skip),
+              ('Взяти хмарну', Decision.remote),
+              ('Надіслати місцеву', Decision.local),
+              ('Зберегти обидві', Decision.both),
+            ])
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, action.$2),
+                child: Text(action.$1),
+              ),
+          ],
+        ),
+      ) ??
+      Decision.skip;
+}
+
+Future<User?> authUser() async {
+  await connect().timeout(const Duration(seconds: 14));
+  return FirebaseAuth.instance.authStateChanges().first.timeout(
+    const Duration(seconds: 10),
+  );
+}
+
+bool syncing = false;
+String syncMessage = '';
+bool syncFailed = false;
+Future<bool> syncLibrary(BuildContext context, {Track? only}) async {
+  if (syncing || vault.uid.isEmpty) return false;
+  syncing = true;
+  syncFailed = false;
+  syncMessage = 'Синхронізація…';
+  final uid = vault.uid;
+  final before = {
+    for (final t in libraryData.active)
+      if (!t.private && (only == null || t == only)) t: t.checked,
+  };
+  try {
+    await commit();
+    final user = await authUser();
+    if (user?.uid != uid) throw StateError('account');
+    final result = await reconcile(
+      libraryData,
+      FireTransport(uid),
+      (a, b) => compareVersions(context, a, b),
+      only: only,
+    );
+    syncMessage = result.message;
+    syncFailed = result.skipped > 0;
+  } catch (e) {
+    syncFailed = true;
+    for (final entry in before.entries) {
+      if (entry.key.checked == entry.value && entry.key.issue != 'Конфлікт') {
+        entry.key.issue =
+            e is TimeoutException ||
+                e is FirebaseException &&
+                    ['network-request-failed', 'unavailable'].contains(e.code)
+            ? 'Очікує мережі'
+            : 'Помилка';
+      }
+    }
+    syncMessage = stale
+        ? 'Інша вкладка змінила бібліотеку. Експортуй правки перед оновленням.'
+        : e is StateError
+        ? (e.message == 'account'
+              ? 'Вийди без синхронізації й увійди знову в цей профіль.'
+              : 'Дані змінилися. Повтори перевірку.')
+        : e is TimeoutException
+        ? 'Очікую мережу. Повтори запит.'
+        : problem(e);
+  } finally {
+    try {
+      await commit();
+    } catch (_) {
+      syncFailed = true;
+      syncMessage = 'Не вдалося зберегти на пристрої. Експортуй правки.';
+    }
+    syncing = false;
+  }
+  return !syncFailed;
+}
+
+String stateOf(Track track) {
+  if (track.private) return 'Лише цей пристрій';
+  if (vault.uid.isEmpty) return 'Гість · локально';
+  if (track.issue.isNotEmpty) return '${track.issue} · Повторити';
+  if (track.rev == 0) return 'Не надіслано';
+  if (track.dirty) return 'Змінено на пристрої';
+  final time = DateTime.fromMillisecondsSinceEpoch(track.checked);
+  String two(int n) => n.toString().padLeft(2, '0');
+  return 'Звірено ${two(time.day)}.${two(time.month)} · ${two(time.hour)}:${two(time.minute)}';
+}
+
+class CloudPage extends StatefulWidget {
+  const CloudPage({super.key});
+  @override
+  State<CloudPage> createState() => _CloudState();
+}
+
+class _CloudState extends State<CloudPage> {
+  // Entering the guest login screen must never reuse a signed-out credential.
+  Future<void> freshLogin() async {
+    await connect().timeout(const Duration(seconds: 15));
+    if (await FirebaseAuth.instance.authStateChanges().first != null)
+      await FirebaseAuth.instance.signOut();
+  }
+
+  late Future<void> start = freshLogin();
+  bool busy = false;
+  String error = '';
+  Future<void> switchTo(User? user) async {
+    if (busy) return;
+    setState(() => busy = true);
+    final old = vault.encode();
+    try {
+      if (user == null) {
+        if (Firebase.apps.isNotEmpty) await FirebaseAuth.instance.signOut();
+        vault.uid = '';
+      } else {
+        if (user.uid != FirebaseAuth.instance.currentUser?.uid)
+          throw StateError('account');
+        vault.login(user.uid, user.displayName ?? user.email ?? 'Мій профіль');
+      }
+      await commit();
+      syncMessage = '';
+      syncFailed = false;
+      changed();
+
+      session.value++;
+    } catch (_) {
+      vault = Vault.from(old);
+      if (mounted)
+        setState(() {
+          busy = false;
+          error =
+              'Не вдалося змінити профіль. Перевір сховище та інші вкладки.';
+        });
+    }
+  }
+
+  Future<void> logout() async {
+    final pending = libraryData.pending;
+    final drafts = libraryData.drafts.length;
+    if (pending > 0 || drafts > 0) {
+      final sync = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Вийти з профілю?'),
+          content: Text(
+            'Незвірених пісень: $pending. Чернеток: $drafts. Чернетки, приватні пісні й блокноти залишаються локально в цьому профілі.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Назад'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Вийти без синхронізації'),
+            ),
+            if (pending > 0)
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Синхронізувати й вийти'),
+              ),
+          ],
+        ),
+      );
+      if (sync == null || !mounted) return;
+      if (sync && (!await runSync() || libraryData.pending != 0)) return;
+    }
+    if (mounted) await switchTo(null);
+  }
+
+  Future<bool> runSync() async {
+    setState(() => busy = true);
+    final ok = await syncLibrary(context);
+    if (mounted) setState(() => busy = false);
+    return ok;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.sizeOf(context).width >= 850;
-    return Material(
-      color: panel,
-      borderRadius: BorderRadius.circular(12),
-      child: ListTile(
-        contentPadding: EdgeInsets.only(left: wide ? 16 : 12, right: 4),
-        leading: wide ? const Icon(Icons.music_note, color: accent) : null,
-        title: Text(song.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        subtitle: Text(
-          label,
-          style: TextStyle(color: same ? mint : muted, fontSize: 12),
-        ),
-        onTap: edit,
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (wide)
-              TextButton.icon(
-                onPressed: open,
-                icon: const Icon(Icons.library_music_outlined),
-                label: const Text('У студію'),
-              )
-            else
-              IconButton(
-                tooltip: 'Відкрити локальну копію у студії',
-                onPressed: open,
-                icon: const Icon(Icons.library_music_outlined),
-              ),
-            PopupMenuButton<int>(
-              enabled: edit != null,
-              tooltip: 'Дії з піснею',
-              onSelected: (i) => [edit, open, export][i]?.call(),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 0, child: Text('Редагувати у хмарі')),
-                PopupMenuItem(value: 1, child: Text('Локальна копія у студії')),
-                PopupMenuItem(value: 2, child: Text('JSON без нотаток')),
+    final lib = libraryData;
+    return PopScope(
+      canPop: !busy,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Профіль і синхронізація')),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: Column(
+              children: [
+                if (busy) const LinearProgressIndicator(),
+                if (error.isNotEmpty) Text(error),
+                Expanded(
+                  child: vault.uid.isEmpty
+                      ? FutureBuilder<void>(
+                          future: start,
+                          builder: (_, snap) {
+                            if (snap.hasError)
+                              return Center(
+                                child: TextButton(
+                                  onPressed: () =>
+                                      setState(() => start = freshLogin()),
+                                  child: const Text(
+                                    'Немає зв’язку. Повторити вхід',
+                                  ),
+                                ),
+                              );
+                            if (snap.connectionState != ConnectionState.done)
+                              return const Center(
+                                child: CircularProgressIndicator(),
+                              );
+                            return StreamBuilder<User?>(
+                              stream: FirebaseAuth.instance.authStateChanges(),
+                              builder: (_, state) {
+                                if (state.connectionState ==
+                                    ConnectionState.waiting)
+                                  return const Center(
+                                    child: CircularProgressIndicator(),
+                                  );
+                                final user = state.data;
+                                if (user == null) return const Login();
+                                return ListView(
+                                  padding: const EdgeInsets.all(20),
+                                  children: [
+                                    Text(
+                                      user.email ?? 'Luna',
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.titleLarge,
+                                    ),
+                                    const SizedBox(height: 16),
+                                    const Text(
+                                      'Гостьові пісні та блокноти перейдуть у цей профіль на цьому пристрої. Надсилання в хмару лише за твоєю командою.',
+                                    ),
+                                    FilledButton(
+                                      onPressed: busy
+                                          ? null
+                                          : () => switchTo(user),
+                                      child: const Text('Продовжити'),
+                                    ),
+                                    TextButton(
+                                      onPressed: busy
+                                          ? null
+                                          : () =>
+                                                FirebaseAuth.instance.signOut(),
+                                      child: const Text('Інший акаунт'),
+                                    ),
+                                  ],
+                                );
+                              },
+                            );
+                          },
+                        )
+                      : ListView(
+                          padding: const EdgeInsets.all(20),
+                          children: [
+                            ListTile(
+                              leading: const CircleAvatar(
+                                child: Icon(Icons.person_outline),
+                              ),
+                              title: Text(lib.name),
+                              subtitle: Text(
+                                'Пісень: ${lib.active.length} · Очікують: ${lib.pending}',
+                              ),
+                            ),
+                            FilledButton.icon(
+                              onPressed: busy ? null : runSync,
+                              icon: const Icon(Icons.sync),
+                              label: Text(
+                                syncFailed
+                                    ? 'Повторити синхронізацію'
+                                    : 'Синхронізувати все',
+                              ),
+                            ),
+                            if (syncMessage.isNotEmpty)
+                              Text(
+                                syncMessage,
+                                style: TextStyle(
+                                  color: syncFailed ? Colors.orange : mint,
+                                ),
+                              ),
+                            const SizedBox(height: 16),
+                            const Text(
+                              'Перевіряємо пісні з хмари й надсилаємо збережені зміни. Приватні пісні, кошик, блокноти й чернетки залишаються на пристрої.',
+                            ),
+                            SwitchListTile(
+                              value: lib.afterSave,
+                              title: const Text('Після «Зберегти»'),
+                              subtitle: const Text(
+                                'Звіряти одну пісню після збереження в редакторі',
+                              ),
+                              onChanged: busy
+                                  ? null
+                                  : (value) async {
+                                      lib.afterSave = value;
+                                      try {
+                                        await commit();
+                                      } catch (_) {
+                                        lib.afterSave = !value;
+                                        error =
+                                            'Не вдалося зберегти налаштування';
+                                      }
+                                      if (mounted) setState(() {});
+                                    },
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: busy ? null : logout,
+                              icon: const Icon(Icons.logout),
+                              label: const Text('Вийти'),
+                            ),
+                          ],
+                        ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Text(
+                    'Luna Studio · 0.3.0 · ${String.fromEnvironment("LUNA_BUILD", defaultValue: "dev")}',
+                    style: TextStyle(color: muted),
+                  ),
+                ),
               ],
             ),
-          ],
+          ),
         ),
       ),
     );
