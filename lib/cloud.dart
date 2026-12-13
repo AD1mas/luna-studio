@@ -69,7 +69,7 @@ String problem(Object? error) {
 }
 
 class CloudPage extends StatefulWidget {
-  final Song local;
+  final Song? local;
   const CloudPage(this.local, {super.key});
   @override
   State<CloudPage> createState() => _CloudState();
@@ -242,13 +242,18 @@ Song readSong(Data d) => unpack(
 
 class Shelf extends StatefulWidget {
   final User user;
-  final Song local;
+  final Song? local;
   const Shelf(this.user, this.local, {super.key});
   @override
   State<Shelf> createState() => _ShelfState();
 }
 
+bool matchesTitle(String title, String query) =>
+    title.toLowerCase().contains(query.trim().toLowerCase());
+
 class _ShelfState extends State<Shelf> {
+  String query = '';
+
   late final collection = FirebaseFirestore.instance
       .collection('users')
       .doc(widget.user.uid)
@@ -309,7 +314,7 @@ class _ShelfState extends State<Shelf> {
       builder: (ctx) => AlertDialog(
         title: const Text('Копіювати пісню?'),
         content: Text(
-          '«${widget.local.title}» разом із нотаткою збережеться в особистій хмарі. Локальна версія лишиться окремою.',
+          '«${widget.local!.title}» разом із нотаткою збережеться в особистій хмарі. Локальна версія лишиться окремою.',
         ),
         actions: [
           TextButton(
@@ -323,7 +328,7 @@ class _ShelfState extends State<Shelf> {
         ],
       ),
     );
-    if (ok == true && mounted) await write(widget.local);
+    if (ok == true && mounted) await write(widget.local!);
   }
 
   @override
@@ -343,7 +348,7 @@ class _ShelfState extends State<Shelf> {
               ? null
               : Text(widget.user.email ?? ''),
           trailing: TextButton(
-            onPressed: busy
+            onPressed: locked
                 ? null
                 : () async {
                     try {
@@ -356,14 +361,15 @@ class _ShelfState extends State<Shelf> {
           ),
         ),
         const SizedBox(height: 16),
-        FilledButton.icon(
-          onPressed: locked ? null : upload,
-          icon: const Icon(Icons.cloud_upload_outlined),
-          label: Text(
-            'Копіювати «${widget.local.title}»',
-            overflow: TextOverflow.ellipsis,
+        if (widget.local != null)
+          FilledButton.icon(
+            onPressed: locked ? null : upload,
+            icon: const Icon(Icons.cloud_upload_outlined),
+            label: Text(
+              'Копіювати «${widget.local!.title}»',
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
-        ),
         OutlinedButton.icon(
           onPressed: locked ? null : () => edit(),
           icon: const Icon(Icons.add),
@@ -388,6 +394,15 @@ class _ShelfState extends State<Shelf> {
           'Торкнись назви, щоб редагувати на всіх пристроях. Стрілка завантажує окрему локальну копію.',
           style: TextStyle(color: muted),
         ),
+        const SizedBox(height: 16),
+        TextField(
+          onChanged: (value) => setState(() => query = value),
+          decoration: const InputDecoration(
+            prefixIcon: Icon(Icons.search),
+            hintText: 'Пошук за назвою',
+          ),
+        ),
+        const SizedBox(height: 12),
         StreamBuilder<QuerySnapshot<Data>>(
           stream: stream,
           builder: (_, s) {
@@ -398,13 +413,37 @@ class _ShelfState extends State<Shelf> {
               );
             if (!s.hasData) return const LinearProgressIndicator();
             final data = s.data!;
+            final visible = data.docs
+                .where((doc) => matchesTitle(doc['title'], query))
+                .toList();
             return Column(
               children: [
+                if (!data.metadata.isFromCache)
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.cloud_done_outlined,
+                        size: 18,
+                        color: mint,
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          'Отримано з хмари · ${data.docs.length}',
+                          style: const TextStyle(color: mint),
+                        ),
+                      ),
+                    ],
+                  ),
                 if (data.metadata.isFromCache)
                   const Text('Дані з кешу. Для запису потрібна мережа.'),
                 if (data.docs.isEmpty && !data.metadata.isFromCache)
                   const ListTile(title: Text('Тут поки немає пісень.')),
-                for (final doc in data.docs)
+                if (data.docs.isNotEmpty && visible.isEmpty)
+                  const ListTile(
+                    title: Text('Збігів немає. Спробуй іншу назву.'),
+                  ),
+                for (final doc in visible)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.music_note, color: accent),
