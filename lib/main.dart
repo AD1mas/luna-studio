@@ -751,6 +751,70 @@ class _StudioState extends State<Studio> {
     info(folderId.isEmpty ? 'Пісню переміщено до кореня бібліотеки.' : 'Пісню переміщено до «${lib.folderPath(folderId)}».');
   }
 
+  Future<void> reorderFolderDialog() async {
+    final parentId = activeFolder == '*' || activeFolder.isEmpty
+        ? null
+        : activeFolder;
+    final original = lib.childrenOf(parentId).map((folder) => folder.id).toList();
+    if (original.length < 2) {
+      info('Тут поки немає кількох папок для сортування.');
+      return;
+    }
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, update) => AlertDialog(
+          title: const Text('Порядок папок'),
+          content: SizedBox(
+            width: 420,
+            height: 420,
+            child: ReorderableListView(
+              onReorder: (oldIndex, newIndex) {
+                lib.reorderFolders(parentId, oldIndex, newIndex);
+                update(() {});
+              },
+              children: [
+                for (final folder in lib.childrenOf(parentId))
+                  ListTile(
+                    key: ValueKey(folder.id),
+                    leading: const Icon(Icons.drag_handle),
+                    title: Text(folder.name),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Скасувати'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Зберегти порядок'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (result != true) {
+      for (var index = 0; index < original.length; index++) {
+        lib.folderById(original[index])?.order = index;
+      }
+      setState(() {});
+      return;
+    }
+    if (!await save()) {
+      for (var index = 0; index < original.length; index++) {
+        lib.folderById(original[index])?.order = index;
+      }
+      setState(() {});
+      info('Не вдалося зберегти порядок папок.');
+      return;
+    }
+    setState(() {});
+  }
+
   Future<void> moveFolderTo(Folder source, Folder destination) async {
     if (!lib.canMoveFolder(source.id, destination.id)) {
       info('Не можна перемістити папку всередину самої себе або її вкладення.');
@@ -1003,6 +1067,12 @@ class _StudioState extends State<Studio> {
                 title: const Text('Нова папка'),
                 onTap: createFolder,
               ),
+              if (!lib.flatView)
+                ListTile(
+                  leading: const Icon(Icons.reorder),
+                  title: const Text('Упорядкувати папки'),
+                  onTap: reorderFolderDialog,
+                ),
               ListTile(
                 leading: const Icon(Icons.delete_outline),
                 title: const Text('Кошик'),
