@@ -40,6 +40,7 @@ class Folder {
     order: data['order'] ?? 0,
   );
 }
+
 class Track {
   String id;
   Song song;
@@ -237,6 +238,7 @@ class Library {
       if (ids.contains(track.folder)) track.folder = '';
     }
   }
+
   void purge(Track t) {
     if (!t.trash || !tracks.remove(t)) return;
     removed[t.id] = t.rev;
