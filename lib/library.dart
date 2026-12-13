@@ -162,6 +162,7 @@ class Library {
         visit(child.id);
       }
     }
+
     visit(id);
     return result;
   }
