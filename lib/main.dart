@@ -345,7 +345,12 @@ class _StudioState extends State<Studio> {
       reset();
       if (fresh) {
         lib.tracks.add(
-          Track(result, folder: activeFolder == '*' || activeFolder.isEmpty ? '' : activeFolder),
+          Track(
+            result,
+            folder: activeFolder == '*' || activeFolder.isEmpty
+                ? ''
+                : activeFolder,
+          ),
         );
         current = tracks.length - 1;
         filter.clear();
@@ -535,7 +540,14 @@ class _StudioState extends State<Studio> {
     }
     final before = current;
     final added = add
-        .map((s) => Track(s, folder: activeFolder == '*' || activeFolder.isEmpty ? '' : activeFolder))
+        .map(
+          (s) => Track(
+            s,
+            folder: activeFolder == '*' || activeFolder.isEmpty
+                ? ''
+                : activeFolder,
+          ),
+        )
         .toList();
     setState(() {
       busy = true;
@@ -621,7 +633,9 @@ class _StudioState extends State<Studio> {
     final rows = tracks
         .where(
           (t) =>
-              (lib.flatView || activeFolder == '*' || t.folder == activeFolder) &&
+              (lib.flatView ||
+                  activeFolder == '*' ||
+                  t.folder == activeFolder) &&
               matchesTitle(t.song.title, filter.text),
         )
         .toList();
@@ -647,15 +661,27 @@ class _StudioState extends State<Studio> {
 
   Future<void> createFolder() async {
     final name = TextEditingController();
-    final parentId = activeFolder == '*' || activeFolder.isEmpty ? null : activeFolder;
+    final parentId = activeFolder == '*' || activeFolder.isEmpty
+        ? null
+        : activeFolder;
     final value = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Нова папка'),
-        content: TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'Назва папки')),
+        content: TextField(
+          controller: name,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Назва папки'),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Скасувати')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, name.text.trim()), child: const Text('Створити')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Скасувати'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, name.text.trim()),
+            child: const Text('Створити'),
+          ),
         ],
       ),
     );
@@ -682,11 +708,24 @@ class _StudioState extends State<Studio> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('Папка · ${folder.name}'),
-        content: TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'Назва')),
+        content: TextField(
+          controller: name,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Назва'),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Видалити папку…')),
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Скасувати')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, name.text.trim()), child: const Text('Зберегти')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Видалити папку…'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Скасувати'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, name.text.trim()),
+            child: const Text('Зберегти'),
+          ),
         ],
       ),
     );
@@ -694,7 +733,9 @@ class _StudioState extends State<Studio> {
     name.dispose();
     if (!mounted || action == null) return;
     final previousFolder = activeFolder;
-    final oldFolders = [for (final item in lib.folders) Folder.from(item.toJson())];
+    final oldFolders = [
+      for (final item in lib.folders) Folder.from(item.toJson()),
+    ];
     final oldAssignments = {for (final t in lib.tracks) t: t.folder};
     final oldTrash = {for (final t in lib.tracks) t: t.trash};
     if (action == true) {
@@ -704,30 +745,59 @@ class _StudioState extends State<Studio> {
           title: Text('Що зробити з вмістом «${folder.name}»?'),
           content: const Text('Дія охопить усі вкладені папки та пісні.'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Скасувати')),
-            TextButton(onPressed: () => Navigator.pop(ctx, 0), child: const Text('Перенести пісні до батьківської папки')),
-            FilledButton.tonal(onPressed: () => Navigator.pop(ctx, 1), child: const Text('Перемістити пісні в кошик')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Скасувати'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, 0),
+              child: const Text('Перенести пісні до батьківської папки'),
+            ),
+            FilledButton.tonal(
+              onPressed: () => Navigator.pop(ctx, 1),
+              child: const Text('Перемістити пісні в кошик'),
+            ),
           ],
         ),
       );
       if (!mounted || choice == null) return;
       final ids = {folder.id, ...lib.descendantsOf(folder.id).map((f) => f.id)};
       if (choice == 0) {
-        for (final track in lib.tracks) { if (ids.contains(track.folder)) track.folder = folder.parentId ?? ''; }
+        for (final track in lib.tracks) {
+          if (ids.contains(track.folder)) track.folder = folder.parentId ?? '';
+        }
       } else {
-        for (final track in lib.tracks) { if (ids.contains(track.folder)) { track.trash = true; track.folder = ''; } }
+        for (final track in lib.tracks) {
+          if (ids.contains(track.folder)) {
+            track.trash = true;
+            track.folder = '';
+          }
+        }
       }
       lib.folders.removeWhere((f) => ids.contains(f.id));
       if (ids.contains(activeFolder)) activeFolder = folder.parentId ?? '*';
     } else {
-      if (renamed.isEmpty) { info('Назва папки не може бути порожньою.'); return; }
-      try { lib.renameFolder(folder.id, renamed); }
-      catch (_) { info('У батьківській папці вже є каталог із такою назвою.'); return; }
+      if (renamed.isEmpty) {
+        info('Назва папки не може бути порожньою.');
+        return;
+      }
+      try {
+        lib.renameFolder(folder.id, renamed);
+      } catch (_) {
+        info('У батьківській папці вже є каталог із такою назвою.');
+        return;
+      }
     }
     if (!await save()) {
-      lib.folders..clear()..addAll(oldFolders);
-      for (final entry in oldAssignments.entries) { entry.key.folder = entry.value; }
-      for (final entry in oldTrash.entries) { entry.key.trash = entry.value; }
+      lib.folders
+        ..clear()
+        ..addAll(oldFolders);
+      for (final entry in oldAssignments.entries) {
+        entry.key.folder = entry.value;
+      }
+      for (final entry in oldTrash.entries) {
+        entry.key.trash = entry.value;
+      }
       activeFolder = previousFolder;
       setState(() {});
       info('Не вдалося зберегти зміни папки.');
@@ -748,14 +818,21 @@ class _StudioState extends State<Studio> {
       return;
     }
     setState(() {});
-    info(folderId.isEmpty ? 'Пісню переміщено до кореня бібліотеки.' : 'Пісню переміщено до «${lib.folderPath(folderId)}».');
+    info(
+      folderId.isEmpty
+          ? 'Пісню переміщено до кореня бібліотеки.'
+          : 'Пісню переміщено до «${lib.folderPath(folderId)}».',
+    );
   }
 
   Future<void> reorderFolderDialog() async {
     final parentId = activeFolder == '*' || activeFolder.isEmpty
         ? null
         : activeFolder;
-    final original = lib.childrenOf(parentId).map((folder) => folder.id).toList();
+    final original = lib
+        .childrenOf(parentId)
+        .map((folder) => folder.id)
+        .toList();
     if (original.length < 2) {
       info('Тут поки немає кількох папок для сортування.');
       return;
