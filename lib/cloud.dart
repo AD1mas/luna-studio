@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -236,7 +239,12 @@ typedef Data = Map<String, dynamic>;
 Song readSong(Data d) => unpack(
   jsonEncode({
     'version': 1,
-    'songs': [d],
+    'songs': [
+      {
+        for (final key in ['title', 'body', 'memo', 'shift', 'bpm'])
+          key: d[key],
+      },
+    ],
   }),
 ).single;
 
@@ -253,6 +261,44 @@ bool matchesTitle(String title, String query) =>
 
 class _ShelfState extends State<Shelf> {
   String query = '';
+  final local = SharedPreferencesAsync().getString('luna1').then(deviceSongs);
+
+  Future<void> transfer(
+    Iterable<QueryDocumentSnapshot<Data>> docs, {
+    bool file = false,
+    bool single = false,
+  }) async {
+    try {
+      final songs = docs.map((doc) => readSong(doc.data())).toList();
+      if (songs.isEmpty) return;
+      if (!file) {
+        Navigator.pop(context, songs);
+        return;
+      }
+      setState(() {
+        busy = true;
+        status = 'Готую файл…';
+      });
+      await FilePicker.platform.saveFile(
+        fileName: single ? 'Luna-song.json' : 'Luna-cloud.json',
+        bytes: Uint8List.fromList(
+          utf8.encode(single ? shareScore(songs.single) : pack(songs)),
+        ),
+      );
+      if (mounted)
+        setState(
+          () => status = 'Файл передано браузеру. Перевір завантаження.',
+        );
+    } catch (_) {
+      if (mounted)
+        setState(
+          () => status =
+              'Не вдалося завантажити пісні. Перевір формат даних і дозвіл на завантаження.',
+        );
+    } finally {
+      if (mounted && file) setState(() => busy = false);
+    }
+  }
 
   late final collection = FirebaseFirestore.instance
       .collection('users')
@@ -384,14 +430,14 @@ class _ShelfState extends State<Shelf> {
             child: const Text('Зберегти новою копією'),
           ),
           TextButton(
-            onPressed: busy ? null : () => Navigator.pop(context, retry),
+            onPressed: busy ? null : () => Navigator.pop(context, [retry!]),
             child: const Text('Взяти чернетку на пристрій'),
           ),
         ],
         const SizedBox(height: 24),
         Text('Хмарні пісні', style: Theme.of(context).textTheme.titleLarge),
         const Text(
-          'Торкнись назви, щоб редагувати на всіх пристроях. Стрілка завантажує окрему локальну копію.',
+          'Назва відкриває хмарний редактор. Копії у студії зберігаються окремо разом із нотатками. Зміни не перезаписують старі версії.',
           style: TextStyle(color: muted),
         ),
         const SizedBox(height: 16),
@@ -443,21 +489,104 @@ class _ShelfState extends State<Shelf> {
                   const ListTile(
                     title: Text('Збігів немає. Спробуй іншу назву.'),
                   ),
-                for (final doc in visible)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.music_note, color: accent),
-                    title: Text(doc['title']),
-                    subtitle: Text("${doc['bpm']} BPM"),
-                    onTap: locked ? null : () => edit(doc),
-                    trailing: IconButton(
-                      tooltip: 'Додати на пристрій',
-                      onPressed: locked
-                          ? null
-                          : () => Navigator.pop(context, readSong(doc.data())),
-                      icon: const Icon(Icons.download_outlined),
-                    ),
+                if (data.docs.isNotEmpty && !data.metadata.isFromCache) ...[
+                  const SizedBox(height: 12),
+                  FilledButton.tonalIcon(
+                    onPressed: locked ? null : () => transfer(data.docs),
+                    icon: const Icon(Icons.library_add_outlined),
+                    label: Text('Усе в студію (${data.docs.length})'),
                   ),
+                  TextButton.icon(
+                    onPressed: locked
+                        ? null
+                        : () => transfer(data.docs, file: true),
+                    icon: const Icon(Icons.download_outlined),
+                    label: const Text('Скачати все з нотатками · JSON'),
+                  ),
+                ],
+                FutureBuilder<List<Song>>(
+                  future: local,
+                  builder: (_, device) {
+                    final copies = device.data?.map(jsonEncode).toSet();
+                    final titles = device.data?.map((s) => s.title).toSet();
+                    return Column(
+                      children: [
+                        for (final doc in visible)
+                          Builder(
+                            builder: (_) {
+                              Song song;
+                              try {
+                                song = readSong(doc.data());
+                              } catch (_) {
+                                return const ListTile(
+                                  title: Text('Некоректний формат пісні'),
+                                );
+                              }
+                              final same =
+                                  copies?.contains(jsonEncode(song)) ?? false;
+                              final label = device.hasError
+                                  ? 'Стан копії невідомий'
+                                  : copies == null
+                                  ? 'Перевіряю…'
+                                  : same
+                                  ? 'Копія збігається'
+                                  : titles!.contains(song.title)
+                                  ? 'Інша версія на пристрої'
+                                  : 'Немає на пристрої';
+                              return Card(
+                                child: Column(
+                                  children: [
+                                    ListTile(
+                                      title: Text(song.title),
+                                      subtitle: Text(
+                                        label,
+                                        style: TextStyle(
+                                          color: same ? mint : accent,
+                                        ),
+                                      ),
+                                      trailing: const Icon(Icons.edit_outlined),
+                                      onTap: locked ? null : () => edit(doc),
+                                    ),
+                                    Wrap(
+                                      alignment: WrapAlignment.center,
+                                      children: [
+                                        TextButton.icon(
+                                          onPressed: locked
+                                              ? null
+                                              : () => transfer([doc]),
+                                          icon: const Icon(
+                                            Icons.library_music_outlined,
+                                          ),
+                                          label: Text(
+                                            same
+                                                ? 'Відкрити в студії'
+                                                : 'У студію',
+                                          ),
+                                        ),
+                                        TextButton.icon(
+                                          onPressed: locked
+                                              ? null
+                                              : () => transfer(
+                                                  [doc],
+                                                  file: true,
+                                                  single: true,
+                                                ),
+                                          icon: const Icon(
+                                            Icons.download_outlined,
+                                          ),
+                                          label: const Text('JSON без нотаток'),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                      ],
+                    );
+                  },
+                ),
               ],
             );
           },

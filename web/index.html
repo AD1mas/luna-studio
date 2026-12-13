@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="uk">
 <head>
   <!--
     If you are serving your web app in a path other than the root, change the
@@ -18,7 +18,7 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="Пісенник ADimas">
+  <meta name="description" content="Музична студія Luna">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -33,6 +33,29 @@
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
-  <script src="flutter_bootstrap.js" async></script>
+  <style>
+    body {margin:0;background:#121119}
+    #boot {position:fixed;inset:0;display:grid;place-content:center;text-align:center;color:#f1eaff;font:16px system-ui;background:radial-gradient(ellipse at center,#2a233f,#121119 66%);z-index:999}
+    #boot b {font-size:30px;letter-spacing:2px;margin:18px}
+    #boot i {width:62px;height:62px;margin:auto;border-radius:50%;box-shadow:inset 17px -9px #cfb2ff;animation:orbit 1.8s ease-in-out infinite alternate}
+    @keyframes orbit {to {transform:translateY(-9px) rotate(-24deg);filter:drop-shadow(0 0 15px #9471d0)}}
+    @media(prefers-reduced-motion:reduce){#boot i{animation:none}}
+    #boot button{margin:16px auto;border:0;border-radius:24px;padding:12px 22px;background:#cfb2ff}
+  </style>
+  <div id="boot" role="status"><i></i><b>Luna</b><span id="hint">Відкриваю студію…</span><button hidden onclick="location.reload()">Повторити</button></div>
+  <script>
+    function slowStart(){
+      const hint=document.getElementById('hint');
+      if(!hint)return;
+      hint.textContent='Запуск затримується. Перевір з’єднання.';
+      document.querySelector('#boot button').hidden=false;
+    }
+    const timer=setTimeout(slowStart,15000);
+    window.addEventListener('flutter-first-frame',()=>{
+      clearTimeout(timer);
+      document.getElementById('boot')?.remove();
+    },{once:true});
+  </script>
+  <script src="flutter_bootstrap.js" async onerror="slowStart()"></script>
 </body>
 </html>

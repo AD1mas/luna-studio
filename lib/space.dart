@@ -23,8 +23,7 @@ class Space extends StatelessWidget {
     final raw = await SharedPreferencesAsync().getString(
       key == 'music' ? 'luna1' : 'notebook.$key',
     );
-    if (key == 'music')
-      return raw == null ? examples().length : unpack(raw).length;
+    if (key == 'music') return deviceSongs(raw).length;
     return raw == null ? 0 : (jsonDecode(raw) as List).length;
   }
 
@@ -97,7 +96,7 @@ class Space extends StatelessWidget {
                       ),
                       trailing: const Icon(Icons.arrow_forward, color: mint),
                       onTap: () async {
-                        final copy = await Navigator.push<Song>(
+                        final copy = await Navigator.push<List<Song>>(
                           context,
                           MaterialPageRoute(
                             builder: (_) => const CloudPage(null),

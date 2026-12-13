@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luna_studio/cloud.dart';
@@ -48,7 +49,11 @@ void main() {
   test('song round trip without internal metadata', () {
     final demo = examples().first;
     expect(
-      readSong({...demo.toJson(), 'rev': 1, 'updatedAt': null}).toJson(),
+      readSong({
+        ...demo.toJson(),
+        'rev': 1,
+        'updatedAt': Timestamp(42, 0),
+      }).toJson(),
       demo.toJson(),
     );
     expect(
