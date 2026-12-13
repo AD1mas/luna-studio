@@ -3,7 +3,7 @@ import 'package:luna_studio/music.dart';
 import 'package:luna_studio/book.dart';
 
 void main() {
-  test('96 shapes contain exactly chord tones', () {
+  test('Generated shapes contain exactly chord tones', () {
     for (final root in notes) {
       for (final suffix in intervals.keys) {
         final c = Chord.parse(root + suffix)!;

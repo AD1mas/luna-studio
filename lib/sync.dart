@@ -36,11 +36,15 @@ Future<SyncResult> reconcile(
   if (only != null && (only.trash || only.private))
     throw StateError('excluded');
   final full = only == null || only.legacy;
-  final docs = await store.fetch(full ? null : only.id);
+  final docs = (await store.fetch(full ? null : only.id))
+      .where(
+        (r) => !lib.removed.containsKey(r.id) || r.rev > lib.removed[r.id]!,
+      )
+      .toList();
   final byId = {for (final doc in docs) doc.id: doc};
   final known = lib.tracks.map((t) => t.id).toSet();
   // Adopt only exact matches without an established remote identity.
-  for (final t in targets.where((t) => t.legacy && t.rev == 0)) {
+  for (final t in targets.where((t) => t.rev == 0 && !byId.containsKey(t.id))) {
     for (final r in docs) {
       if (!known.contains(r.id) && signature(r.song) == signature(t.song)) {
         known.add(r.id);
@@ -51,6 +55,7 @@ Future<SyncResult> reconcile(
   }
   if (only == null) {
     for (final r in docs.where((r) => !known.contains(r.id))) {
+      if (lib.match(r.song) != null) continue;
       lib.tracks.add(Track(cloneSong(r.song), id: r.id)..accept(r.song, r.rev));
       result.received++;
     }

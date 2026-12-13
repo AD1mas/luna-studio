@@ -12,33 +12,92 @@ const intervals = {
   'sus4': [0, 5, 7],
   'sus2': [0, 2, 7],
   '5': [0, 7],
+  '6': [0, 4, 7, 9],
+  'm6': [0, 3, 7, 9],
+  'add9': [0, 4, 7, 2],
+  'madd9': [0, 3, 7, 2],
+  '9': [0, 4, 7, 10, 2],
+  'm9': [0, 3, 7, 10, 2],
+  'maj9': [0, 4, 7, 11, 2],
+  '11': [0, 4, 7, 10, 2, 5],
+  '13': [0, 4, 10, 2, 9],
+  'dim': [0, 3, 6],
+  'dim7': [0, 3, 6, 9],
+  'aug': [0, 4, 8],
+  'm7b5': [0, 3, 6, 10],
+  '7sus4': [0, 5, 7, 10],
+  '7#9': [0, 4, 7, 10, 3],
 };
 final token = RegExp(r'\[([^\]\n]*)\]');
+
+String readableNotes(String text) =>
+    text.replaceAll('♯', '#').replaceAll('♭', 'b');
 
 class Chord {
   final int root;
   final String kind;
-  Chord(this.root, this.kind);
+  final int? bass;
+  final String? spelling;
+  Chord(this.root, this.kind, [this.bass, this.spelling]);
   static Chord? parse(String name, [int shift = 0]) {
-    final m = RegExp(r'^([A-G])([#b]?)(.*)$').firstMatch(name.trim());
-    if (m == null || !intervals.containsKey(m[3])) return null;
+    final cleaned = readableNotes(name.trim());
+    final m = RegExp(
+      r'^([A-Ga-g][#b]?)([^/]*)(?:/([A-Ga-g][#b]?))?$',
+    ).firstMatch(cleaned);
+    if (m == null) return null;
+    final suffix = m[2]!;
+    final kind =
+        const {
+          'M7': 'maj7',
+          'min': 'm',
+          'sus': 'sus4',
+          '+': 'aug',
+          '°': 'dim',
+          '°7': 'dim7',
+          'maj': '',
+        }[suffix] ??
+        suffix;
+    if (!intervals.containsKey(kind)) return null;
+    int pitch(String v) =>
+        (notes.indexOf(v[0].toUpperCase()) +
+            (v.endsWith('#')
+                ? 1
+                : v.length > 1
+                ? -1
+                : 0) +
+            shift) %
+        12;
+    String spell(String v) => shift % 12 == 0
+        ? v[0].toUpperCase() + v.substring(1)
+        : (v.length > 1 && v.endsWith('b')
+              ? const [
+                  'C',
+                  'Db',
+                  'D',
+                  'Eb',
+                  'E',
+                  'F',
+                  'Gb',
+                  'G',
+                  'Ab',
+                  'A',
+                  'Bb',
+                  'B',
+                ]
+              : notes)[pitch(v)];
+    final top = m[1]!, low = m[3];
     return Chord(
-      (notes.indexOf(m[1]!) +
-              (m[2] == 'b'
-                  ? -1
-                  : m[2] == '#'
-                  ? 1
-                  : 0) +
-              shift) %
-          12,
-      m[3]!,
+      pitch(top),
+      kind,
+      low == null ? null : pitch(low),
+      spell(top) + kind + (low == null ? '' : '/${spell(low)}'),
     );
   }
 
-  String get label => notes[root] + kind;
+  String get label => spelling ?? notes[root] + kind;
   List<int> get tones => [for (final n in intervals[kind]!) (root + n) % 12];
   // Movable E and A shapes, lowest string first. -1 means muted.
-  List<int> get shape {
+  List<int>? get standard {
     final e = (root - 4) % 12, a = (root - 9) % 12;
     const shapes = {
       '': [
@@ -81,11 +140,50 @@ class Chord {
       'Dm': [-1, -1, 0, 2, 3, 1],
       'B7': [-1, 2, 1, 2, 0, 2],
     };
+    if (bass != null || !shapes.containsKey(kind)) return null;
     return open[label] ??
         [
           for (final f in shapes[kind]![e <= a ? 0 : 1])
             f < 0 ? -1 : f + min(e, a),
         ];
+  }
+
+  static final _cache = <String, List<List<int>>>{};
+  List<List<int>> get shapes => _cache.putIfAbsent(label, _generate);
+  List<int> get shape => shapes.first;
+  List<List<int>> _generate() {
+    final normal = standard;
+    final results = <List<int>>[if (normal != null) normal];
+    final required = {...tones, if (bass != null) bass!};
+    if (required.length > 6) required.remove((root + 7) % 12);
+    final frets = List.filled(6, -1);
+    void search(int string, Set<int> missing, int last, int start, int span) {
+      if (results.length >= 4 || missing.length > 6 - string) return;
+      if (string == 6) {
+        if (missing.isEmpty &&
+            !results.any((r) => r.join(',') == frets.join(',')))
+          results.add([...frets]);
+        return;
+      }
+      for (int f = start; f <= start + span && f <= 15; f++) {
+        final note = tuning[string] + f;
+        if (note <= last ||
+            !required.contains(note % 12) ||
+            (last == 0 && note % 12 != (bass ?? root)))
+          continue;
+        frets[string] = f;
+        search(string + 1, {...missing}..remove(note % 12), note, start, span);
+      }
+      frets[string] = -1;
+      search(string + 1, missing, last, start, span);
+    }
+
+    for (int width = 3; width <= 15 && results.length < 4; width++) {
+      for (int i = 0; i <= 12 && results.length < 4; i++)
+        search(0, required, 0, i, width);
+      if (results.isNotEmpty && width >= 4) break;
+    }
+    return results.isEmpty ? [List.filled(6, -1)] : results;
   }
 }
 

@@ -7,6 +7,7 @@ import 'library.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:file_picker/file_picker.dart';
 import 'music.dart';
+import 'score.dart';
 import 'book.dart';
 import 'cloud.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -189,14 +190,83 @@ class _StudioState extends State<Studio> {
     }
   }
 
+  Future<void> custom(Chord c) async {
+    if (playing) loop();
+    final track = selected;
+    final frets = [...fingering(c)];
+    final result = await showDialog<List<int>>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, update) => LunaDialog(
+          title: Text('Своя аплікатура · ${c.label}'),
+          content: Column(
+            children: [
+              const Text(
+                'Від басової струни до першої. × — заглушено, 0 — відкрита. Лади відносно капо.',
+              ),
+              for (int j = 0; j < 6; j++)
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('${6 - j} · ${notes[tuning[j] % 12]}'),
+                    ),
+                    IconButton(
+                      onPressed: frets[j] < 0
+                          ? null
+                          : () => update(() => frets[j]--),
+                      icon: const Icon(Icons.remove),
+                    ),
+                    SizedBox(
+                      width: 32,
+                      child: Text(
+                        frets[j] < 0 ? '×' : '${frets[j]}',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: frets[j] >= 15
+                          ? null
+                          : () => update(() => frets[j]++),
+                      icon: const Icon(Icons.add),
+                    ),
+                    Text(
+                      frets[j] < 0 ? '–' : notes[(tuning[j] + frets[j]) % 12],
+                    ),
+                  ],
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Назад'),
+            ),
+            FilledButton(
+              onPressed: frets.any((f) => f >= 0)
+                  ? () => Navigator.pop(ctx, frets)
+                  : null,
+              child: const Text('Для цієї пісні'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    track.fingers[c.label] = result;
+    hit(pos);
+    await save();
+  }
+
+  List<int> fingering(Chord c) => selected.fingers[c.label] ?? c.shape;
   void hit(int i) {
-    final f = song.chords[i].shape;
+    final f = fingering(song.chords[i]);
     setState(() => pos = i);
-    sound([
-      for (int j = 0; j < 6; j++)
-        if (f[j] >= 0) tuning[j] + f[j],
-    ]);
-    if (neck.hasClients) {
+    if (!lib.muted)
+      sound([
+        for (int j = 0; j < 6; j++)
+          if (f[j] >= 0) tuning[j] + f[j] + capoOf(song.body),
+      ]);
+    if (neck.hasClients && f.any((n) => n >= 0)) {
       final offset =
           (f.where((v) => v >= 0).reduce((a, b) => a < b ? a : b) - 1) * 49.0;
       neck.jumpTo(offset.clamp(0.0, neck.position.maxScrollExtent));
@@ -217,7 +287,12 @@ class _StudioState extends State<Studio> {
     );
   }
 
-  Future<void> edit(bool fresh, {Song? draft, String? draftId}) async {
+  Future<void> edit(
+    bool fresh, {
+    Song? draft,
+    String? draftId,
+    bool paste = false,
+  }) async {
     if (busy) return;
     if (playing) loop();
     final id = draftId ?? newId();
@@ -228,6 +303,8 @@ class _StudioState extends State<Studio> {
           draft ?? (fresh ? Song('', '', '') : song),
           id,
           fresh ? 'Нова пісня' : stateOf(selected),
+          paste: paste,
+          original: fresh ? null : selected,
         ),
       ),
     );
@@ -241,6 +318,7 @@ class _StudioState extends State<Studio> {
       if (fresh) {
         lib.tracks.add(Track(result));
         current = tracks.length - 1;
+        filter.clear();
       } else {
         selected.remember(song);
         selected.song = result;
@@ -289,9 +367,167 @@ class _StudioState extends State<Studio> {
     );
   }
 
+  Future<void> addSong() async {
+    final choice = await showModalBottomSheet<int>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => const ActionList('Додати пісню', [
+        (id: 0, icon: Icons.edit_outlined, label: 'Написати з нуля'),
+        (id: 1, icon: Icons.content_paste, label: 'Вставити текст з акордами'),
+        (id: 2, icon: Icons.file_upload_outlined, label: 'Імпортувати файл'),
+        (id: 3, icon: Icons.sync, label: 'Синхронізувати всю бібліотеку'),
+      ]),
+    );
+    if (!mounted || choice == null) return;
+    if (choice == 0) await edit(true);
+    if (choice == 1) await edit(true, paste: true);
+    if (choice == 2) await backup(false);
+    if (choice == 3) await sync(true);
+  }
+
+  Future<void> purge(List<Track> items) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => LunaDialog(
+        title: Text(
+          items.length == 1
+              ? 'Видалити «${items.first.song.title}»?'
+              : 'Очистити кошик?',
+        ),
+        content: Text(
+          'Пісень до видалення · ${items.length}. З пристрою також зникнуть їхні нотатки та історія. Скасувати дію не можна. Хмарні копії залишаться. Лише новіші версії можуть з’явитися знову.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Скасувати'),
+          ),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: ctx.colors.error,
+              foregroundColor: ctx.colors.onError,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            icon: const Icon(Icons.delete_forever),
+            label: const Text('Видалити назавжди'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || yes != true) return;
+    final old = [...lib.tracks], removed = {...lib.removed};
+    setState(() => busy = true);
+    for (final t in items) {
+      lib.purge(t);
+    }
+    final ok = await save();
+    if (!ok) {
+      lib.tracks
+        ..clear()
+        ..addAll(old);
+      lib.removed
+        ..clear()
+        ..addAll(removed);
+    }
+    if (!mounted) return;
+    setState(() => busy = false);
+    info(
+      ok
+          ? 'Видалено з пристрою · ${items.length}'
+          : 'Видалення скасовано. Не вдалося зберегти зміни.',
+    );
+  }
+
+  Future<void> importSongs(List<Song> batch) async {
+    final seen = lib.tracks.map((t) => signature(t.song)).toSet();
+    final names = lib.tracks
+        .map((t) => t.song.title.trim().toLowerCase())
+        .toSet();
+    final add = <Song>[];
+    int binMatches = 0, sameNames = 0;
+    for (final song in batch) {
+      if (!seen.add(signature(song))) {
+        if (lib.match(song)?.trash == true) binMatches++;
+        continue;
+      }
+      if (!names.add(song.title.trim().toLowerCase())) sameNames++;
+      add.add(song);
+    }
+    final choice = await showDialog<int>(
+      context: context,
+      builder: (ctx) => LunaDialog(
+        title: const Text('Імпорт пісень'),
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Нові · ${add.length}    Пропущено копій · ${batch.length - add.length}',
+            ),
+            if (binMatches > 0)
+              Text('У кошику · $binMatches. Віднови їх окремо.'),
+            if (sameNames > 0)
+              Text(
+                'Збігів назв · $sameNames. Різні версії збережуться окремо.',
+              ),
+            for (final s in add.take(10))
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.music_note),
+                title: Text(s.title),
+              ),
+            if (add.length > 10) Text('І ще ${add.length - 10}'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Закрити'),
+          ),
+          if (binMatches > 0)
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, 1),
+              child: const Text('До кошика'),
+            ),
+          if (add.isNotEmpty)
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, 2),
+              child: Text('Додати · ${add.length}'),
+            ),
+        ],
+      ),
+    );
+    if (!mounted || choice == null) return;
+    if (choice == 1) {
+      await bin();
+      return;
+    }
+    final before = current;
+    final added = add.map((s) => Track(s)).toList();
+    setState(() {
+      busy = true;
+      reset();
+      current = tracks.length;
+      lib.tracks.addAll(added);
+    });
+    final ok = await save();
+    if (!ok) {
+      lib.tracks.removeWhere(added.contains);
+      current = before;
+    }
+    if (!mounted) return;
+    setState(() => busy = false);
+    info(
+      ok
+          ? 'Додано пісень · ${add.length}'
+          : 'Імпорт скасовано. Не вдалося записати дані.',
+    );
+  }
+
   Future<void> bin() async {
     final items = lib.tracks.where((t) => t.trash).toList();
-    final restore = await showDialog<Track>(
+    final restore = await showDialog<Object>(
       context: context,
       builder: (ctx) => LunaDialog(
         title: Text('Кошик · ${items.length}'),
@@ -311,7 +547,7 @@ class _StudioState extends State<Studio> {
                 leading: Icon(Icons.music_note_outlined, color: ctx.violet),
                 title: Text(t.song.title),
                 subtitle: Text(
-                  t.song.body,
+                  readableNotes(t.song.body),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -322,10 +558,21 @@ class _StudioState extends State<Studio> {
                 label: const Text('Відновити'),
                 onPressed: () => Navigator.pop(ctx, t),
               ),
+              TextButton.icon(
+                onPressed: () => Navigator.pop(ctx, [t]),
+                icon: const Icon(Icons.delete_forever_outlined),
+                label: const Text('Видалити назавжди'),
+              ),
             ],
           ],
         ),
         actions: [
+          if (items.length > 1)
+            TextButton.icon(
+              icon: const Icon(Icons.delete_sweep),
+              onPressed: () => Navigator.pop(ctx, items),
+              label: const Text('Очистити кошик'),
+            ),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Закрити'),
@@ -333,11 +580,18 @@ class _StudioState extends State<Studio> {
         ],
       ),
     );
-    if (restore != null && mounted) await moveTrack(restore, false);
+    if (!mounted) return;
+    if (restore is List<Track>) await purge(restore);
+    if (restore is Track) await moveTrack(restore, false);
   }
 
   Future<void> moveTrack(Track track, bool trash) async {
-    if (busy || track.trash == trash) return;
+    if (busy || track.trash == trash || !lib.tracks.contains(track)) return;
+    if (!trash &&
+        tracks.any((t) => signature(t.song) == signature(track.song))) {
+      info('Така пісня вже є в бібліотеці. Копія залишилась у кошику.');
+      return;
+    }
     final previous = current;
     reset();
     setState(() {
@@ -462,25 +716,32 @@ class _StudioState extends State<Studio> {
         final file = await FilePicker.platform.pickFiles(
           withData: true,
           type: FileType.custom,
-          allowedExtensions: ['json'],
+          allowedExtensions: ['json', 'txt', 'cho', 'chordpro', 'crd', 'pro'],
         );
-        if (file == null) return;
-        final more = unpack(utf8.decode(file.files.single.bytes!));
-        if (!mounted) return;
-        final seen = songs.map(jsonEncode).toSet();
-        more.removeWhere((s) => !seen.add(jsonEncode(s)));
-        if (more.isNotEmpty) {
-          setState(() {
-            reset();
-            current = songs.length;
-            lib.tracks.addAll(more.map((s) => Track(s)));
-          });
-          save();
+        if (file == null || !mounted) return;
+        final src = file.files.single;
+        final text = utf8.decode(src.bytes!);
+        if (src.extension?.toLowerCase() == 'json') {
+          await importSongs(unpack(text));
+        } else {
+          final title = RegExp(
+            r'^\s*\{(?:title|t):\s*(.+?)\}\s*$',
+            multiLine: true,
+            caseSensitive: false,
+          );
+          final name = title.firstMatch(text)?[1] ?? src.name.split('.').first;
+          await edit(
+            true,
+            draft: Song(
+              name,
+              convertScore(text.replaceFirst(title, '').trim()),
+              '',
+            ),
+          );
         }
-        info('Додано пісень: ${more.length}');
       }
     } catch (_) {
-      info('Перевір доступ до файлів та формат копії Luna');
+      info('Перевір файл. Підтримуються TXT і ChordPro у UTF-8 або JSON Luna.');
     }
   }
 
@@ -524,10 +785,10 @@ class _StudioState extends State<Studio> {
                   child: FilledButton.icon(
                     onPressed: () {
                       if (drawer) Navigator.pop(context);
-                      edit(true);
+                      addSong();
                     },
                     icon: const Icon(Icons.add),
-                    label: const Text('Нова пісня'),
+                    label: const Text('Додати пісню'),
                   ),
                 ),
               ),
@@ -636,7 +897,7 @@ class _StudioState extends State<Studio> {
                     (
                       id: 2,
                       icon: Icons.file_upload_outlined,
-                      label: 'Імпортувати JSON',
+                      label: 'Імпорт · TXT, ChordPro, JSON',
                     ),
                   ],
                   (i) => backup(i != 2, single: i == 0),
@@ -655,12 +916,14 @@ class _StudioState extends State<Studio> {
     int ix = 0;
     final lines = <Widget>[];
     for (final line in song.body.split('\n')) {
-      if (line.startsWith('# ')) {
+      if (capoLine.hasMatch(line)) continue;
+      final heading = section.firstMatch(line);
+      if (heading != null) {
         lines.add(
           Padding(
             padding: const EdgeInsets.only(top: 12, bottom: 6),
             child: Text(
-              line.substring(2).toUpperCase(),
+              heading[1]!.trim().toUpperCase(),
               style: TextStyle(
                 color: context.soft,
                 fontSize: 12,
@@ -681,6 +944,7 @@ class _StudioState extends State<Studio> {
               .entries) {
         if (text.key.isOdd) {
           chord = Chord.parse(text.value, song.shift)?.label;
+          if (chord == null) words.add(Text('[${text.value}]'));
           continue;
         }
         final i = chord == null ? -1 : ix++;
@@ -764,7 +1028,7 @@ class _StudioState extends State<Studio> {
   }
 
   Widget lab(Chord c) {
-    final f = c.shape;
+    final f = fingering(c);
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -785,9 +1049,11 @@ class _StudioState extends State<Studio> {
                 ),
               ),
               IconButton(
-                tooltip: 'Зіграти',
+                tooltip: lib.muted ? 'Акорди заглушено' : 'Зіграти',
                 onPressed: () => hit(pos),
-                icon: const Icon(Icons.volume_up_outlined),
+                icon: Icon(
+                  lib.muted ? Icons.volume_off : Icons.volume_up_outlined,
+                ),
               ),
             ],
           ),
@@ -808,6 +1074,26 @@ class _StudioState extends State<Studio> {
               Text(
                 c.tones.map((v) => notes[v]).join('   ·   '),
                 style: TextStyle(color: context.soft),
+              ),
+            ],
+          ),
+          Wrap(
+            spacing: 6,
+            children: [
+              for (int i = 0; i < c.shapes.length; i++)
+                ChoiceChip(
+                  label: Text('Вар. ${i + 1}'),
+                  selected: f.join(",") == c.shapes[i].join(","),
+                  onSelected: (_) {
+                    selected.fingers[c.label] = [...c.shapes[i]];
+                    save();
+                    hit(pos);
+                  },
+                ),
+              ActionChip(
+                avatar: const Icon(Icons.tune),
+                label: const Text('Своя'),
+                onPressed: () => custom(c),
               ),
             ],
           ),
@@ -853,12 +1139,14 @@ class _StudioState extends State<Studio> {
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        for (int n = 0; n <= 12; n++)
+                        for (int n = 0; n <= 15; n++)
                           Column(
                             children: [
                               for (int j = 5; j >= 0; j--)
                                 InkWell(
-                                  onTap: () => sound([tuning[j] + n]),
+                                  onTap: () => sound([
+                                    tuning[j] + n + capoOf(song.body),
+                                  ]),
                                   child: Container(
                                     width: 49,
                                     height: 37,
@@ -1051,14 +1339,14 @@ class _StudioState extends State<Studio> {
                       label: Text(vault.uid.isEmpty ? 'Увійти' : 'Профіль'),
                     ),
                   OutlinedButton.icon(
-                    onPressed: () => edit(true),
+                    onPressed: addSong,
                     icon: const Icon(Icons.add),
-                    label: const Text('Нова пісня'),
+                    label: const Text('Додати пісню'),
                   ),
                   TextButton.icon(
                     onPressed: () => backup(false),
                     icon: const Icon(Icons.file_upload_outlined),
-                    label: const Text('Імпортувати JSON'),
+                    label: const Text('Імпортувати файл'),
                   ),
                 ] else
                   const Text('Дані збережено без змін. Перезавантаж сторінку.'),
@@ -1220,8 +1508,8 @@ class _StudioState extends State<Studio> {
                       if (!wide) ...[
                         const SizedBox(width: 6),
                         IconButton.filledTonal(
-                          tooltip: 'Нова пісня',
-                          onPressed: () => edit(true),
+                          tooltip: 'Додати пісню',
+                          onPressed: addSong,
                           icon: const Icon(Icons.add),
                         ),
                       ],
@@ -1248,6 +1536,25 @@ class _StudioState extends State<Studio> {
                           icon: Icon(playing ? Icons.stop : Icons.play_arrow),
                           label: Text(playing ? 'Стоп' : 'Грати'),
                         ),
+                        IconButton.filledTonal(
+                          tooltip: lib.muted
+                              ? 'Увімкнути акорди'
+                              : 'Заглушити акорди',
+                          icon: Icon(
+                            lib.muted ? Icons.volume_off : Icons.volume_up,
+                          ),
+                          onPressed: () async {
+                            setState(() => lib.muted = !lib.muted);
+                            if (lib.muted) {
+                              try {
+                                await player.stop();
+                              } catch (_) {}
+                            }
+                            await save();
+                          },
+                        ),
+                        if (capoOf(song.body) > 0)
+                          Chip(label: Text('Капо · ${capoOf(song.body)}')),
                         step('Тон', song.shift, -12, 12, (v) {
                           setState(() => song.shift = v);
                           save();
