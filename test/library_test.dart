@@ -1,0 +1,106 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:luna_studio/book.dart';
+import 'package:luna_studio/library.dart';
+
+void main() {
+  test('nested folders and assignments survive serialization', () {
+    final library = Library();
+    final collection = library.createFolder('Мої пісні');
+    final album = library.createFolder('Альбоми', parentId: collection.id);
+    library.createFolder('2026', parentId: album.id);
+    library.tracks.add(Track(Song('Пісня', '[Am]Текст', ''), folder: album.id));
+
+    final restored = Library.from(
+      jsonDecode(jsonEncode(library.toJson())) as Map<String, dynamic>,
+    );
+
+    expect(restored.folders.map((folder) => folder.name), [
+      'Мої пісні',
+      'Альбоми',
+      '2026',
+    ]);
+    expect(restored.folderById(album.id)?.parentId, collection.id);
+    expect(restored.tracks.single.folder, album.id);
+    expect(restored.folderPath(album.id), 'Мої пісні / Альбоми');
+  });
+
+  test('legacy folder names migrate to stable folder IDs', () {
+    final legacyTrack =
+        jsonDecode(
+              jsonEncode(
+                Track(
+                  Song('Стара пісня', '', ''),
+                  folder: 'Репертуар',
+                ).toJson(),
+              ),
+            )
+            as Map<String, dynamic>;
+    final restored = Library.from({
+      'folders': ['Репертуар'],
+      'tracks': [legacyTrack],
+      'removed': <String, int>{},
+      'muted': false,
+      'drafts': <String, dynamic>{},
+      'notes': <String, dynamic>{},
+    });
+
+    expect(restored.folders.single.name, 'Репертуар');
+    expect(restored.tracks.single.folder, restored.folders.single.id);
+  });
+
+  test('older track records without a folder remain in the root library', () {
+    final legacy =
+        jsonDecode(jsonEncode(Track(Song('Стара пісня', '', '')).toJson()))
+              as Map<String, dynamic>
+          ..remove('folder');
+
+    final restored = Track.from(legacy);
+
+    expect(restored.folder, isEmpty);
+    expect(restored.song.title, 'Стара пісня');
+  });
+
+  test('folder moves reject cycles', () {
+    final library = Library();
+    final parent = library.createFolder('Батьківська');
+    final child = library.createFolder('Дочірня', parentId: parent.id);
+
+    expect(() => library.moveFolder(parent.id, child.id), throwsStateError);
+    expect(library.folderById(child.id)?.parentId, parent.id);
+  });
+
+  test('folder moves reject duplicate sibling names', () {
+    final library = Library();
+    final destination = library.createFolder('Альбоми');
+    library.createFolder('2026', parentId: destination.id);
+    final source = library.createFolder('2026');
+
+    expect(library.canMoveFolder(source.id, destination.id), isFalse);
+    expect(
+      () => library.moveFolder(source.id, destination.id),
+      throwsStateError,
+    );
+  });
+
+  test('guest folder hierarchy and song assignments survive login', () {
+    final vault = Vault();
+    final guest = vault.accounts.putIfAbsent('', Library.new);
+    final parent = guest.createFolder('Репертуар');
+    final child = guest.createFolder('Альбом', parentId: parent.id);
+    guest.tracks.add(Track(Song('Моя пісня', '', ''), folder: child.id));
+
+    final account = vault.accounts.putIfAbsent('account', Library.new);
+    account.tracks.add(Track(Song('Моя пісня', '', '')));
+
+    vault.login('account', 'Мій профіль');
+
+    expect(account.folders.map((folder) => folder.name), [
+      'Репертуар',
+      'Альбом',
+    ]);
+    expect(account.folders.last.parentId, account.folders.first.id);
+    expect(account.tracks.single.folder, account.folders.last.id);
+  });
+}

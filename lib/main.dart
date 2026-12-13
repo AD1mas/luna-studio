@@ -77,7 +77,11 @@ class _StudioState extends State<Studio> {
   final filter = TextEditingController();
   int current = 0, pos = 0;
   bool playing = false, all = false, ready = false, blocked = false;
-  Timer? timer;
+  String activeFolder = '*';
+  String sortMode = 'manual';
+  Timer? timer, scrollTimer;
+  double textScale = 1.0, scrollSpeed = 28;
+  bool autoScroll = false;
   Song get song => songs[current];
   void info(String s) {
     if (mounted)
@@ -166,6 +170,7 @@ class _StudioState extends State<Studio> {
   @override
   void dispose() {
     timer?.cancel();
+    scrollTimer?.cancel();
     filter.dispose();
     player.dispose();
     page.dispose();
@@ -175,6 +180,8 @@ class _StudioState extends State<Studio> {
 
   void reset() {
     timer?.cancel();
+    scrollTimer?.cancel();
+    autoScroll = false;
     playing = false;
     pos = 0;
     if (page.hasClients) page.jumpTo(0);
@@ -273,11 +280,32 @@ class _StudioState extends State<Studio> {
     }
   }
 
+  void toggleAutoScroll() {
+    if (autoScroll) {
+      scrollTimer?.cancel();
+      setState(() => autoScroll = false);
+      return;
+    }
+    setState(() => autoScroll = true);
+    scrollTimer = Timer.periodic(const Duration(milliseconds: 80), (_) {
+      if (!mounted || !autoScroll || !page.hasClients) return;
+      final next = page.offset + scrollSpeed * .08;
+      if (next >= page.position.maxScrollExtent) {
+        scrollTimer?.cancel();
+        setState(() => autoScroll = false);
+      } else {
+        page.jumpTo(next);
+      }
+    });
+  }
+
   void loop() {
     timer?.cancel();
     setState(() => playing = !playing);
     if (!playing) {
       player.stop();
+      scrollTimer?.cancel();
+      autoScroll = false;
       return;
     }
     hit(pos);
@@ -316,7 +344,14 @@ class _StudioState extends State<Studio> {
     setState(() {
       reset();
       if (fresh) {
-        lib.tracks.add(Track(result));
+        lib.tracks.add(
+          Track(
+            result,
+            folder: activeFolder == '*' || activeFolder.isEmpty
+                ? ''
+                : activeFolder,
+          ),
+        );
         current = tracks.length - 1;
         filter.clear();
       } else {
@@ -504,7 +539,16 @@ class _StudioState extends State<Studio> {
       return;
     }
     final before = current;
-    final added = add.map((s) => Track(s)).toList();
+    final added = add
+        .map(
+          (s) => Track(
+            s,
+            folder: activeFolder == '*' || activeFolder.isEmpty
+                ? ''
+                : activeFolder,
+          ),
+        )
+        .toList();
     setState(() {
       busy = true;
       reset();
@@ -583,6 +627,324 @@ class _StudioState extends State<Studio> {
     if (!mounted) return;
     if (restore is List<Track>) await purge(restore);
     if (restore is Track) await moveTrack(restore, false);
+  }
+
+  List<Track> get visibleTracks {
+    final rows = tracks
+        .where(
+          (t) =>
+              (lib.flatView ||
+                  activeFolder == '*' ||
+                  t.folder == activeFolder) &&
+              matchesTitle(t.song.title, filter.text),
+        )
+        .toList();
+    switch (sortMode) {
+      case 'title':
+        rows.sort(
+          (a, b) =>
+              a.song.title.toLowerCase().compareTo(b.song.title.toLowerCase()),
+        );
+        break;
+      case 'title_desc':
+        rows.sort(
+          (a, b) =>
+              b.song.title.toLowerCase().compareTo(a.song.title.toLowerCase()),
+        );
+        break;
+      case 'recent':
+        rows.sort((a, b) => b.checked.compareTo(a.checked));
+        break;
+    }
+    return rows;
+  }
+
+  Future<void> createFolder() async {
+    final name = TextEditingController();
+    final parentId = activeFolder == '*' || activeFolder.isEmpty
+        ? null
+        : activeFolder;
+    final value = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Нова папка'),
+        content: TextField(
+          controller: name,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Назва папки'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Скасувати'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, name.text.trim()),
+            child: const Text('Створити'),
+          ),
+        ],
+      ),
+    );
+    name.dispose();
+    if (!mounted || value == null || value.isEmpty) return;
+    Folder folder;
+    try {
+      folder = lib.createFolder(value, parentId: parentId);
+    } catch (_) {
+      info('У цій папці вже є каталог із такою назвою.');
+      return;
+    }
+    if (!await save()) {
+      lib.folders.remove(folder);
+      info('Не вдалося зберегти папку.');
+      return;
+    }
+    setState(() => activeFolder = folder.id);
+  }
+
+  Future<void> manageFolder(Folder folder) async {
+    final name = TextEditingController(text: folder.name);
+    final action = await showDialog<Object>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Папка · ${folder.name}'),
+        content: TextField(
+          controller: name,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Назва'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Видалити папку…'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Скасувати'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, name.text.trim()),
+            child: const Text('Зберегти'),
+          ),
+        ],
+      ),
+    );
+    final renamed = name.text.trim();
+    name.dispose();
+    if (!mounted || action == null) return;
+    final previousFolder = activeFolder;
+    final oldFolders = [
+      for (final item in lib.folders) Folder.from(item.toJson()),
+    ];
+    final oldAssignments = {for (final t in lib.tracks) t: t.folder};
+    final oldTrash = {for (final t in lib.tracks) t: t.trash};
+    if (action == true) {
+      final choice = await showDialog<int>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('Що зробити з вмістом «${folder.name}»?'),
+          content: const Text('Дія охопить усі вкладені папки та пісні.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Скасувати'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, 0),
+              child: const Text('Перенести пісні до батьківської папки'),
+            ),
+            FilledButton.tonal(
+              onPressed: () => Navigator.pop(ctx, 1),
+              child: const Text('Перемістити пісні в кошик'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || choice == null) return;
+      final ids = {folder.id, ...lib.descendantsOf(folder.id).map((f) => f.id)};
+      if (choice == 0) {
+        for (final track in lib.tracks) {
+          if (ids.contains(track.folder)) track.folder = folder.parentId ?? '';
+        }
+      } else {
+        for (final track in lib.tracks) {
+          if (ids.contains(track.folder)) {
+            track.trash = true;
+            track.folder = '';
+          }
+        }
+      }
+      lib.folders.removeWhere((f) => ids.contains(f.id));
+      if (ids.contains(activeFolder)) activeFolder = folder.parentId ?? '*';
+    } else {
+      if (renamed.isEmpty) {
+        info('Назва папки не може бути порожньою.');
+        return;
+      }
+      try {
+        lib.renameFolder(folder.id, renamed);
+      } catch (_) {
+        info('У батьківській папці вже є каталог із такою назвою.');
+        return;
+      }
+    }
+    if (!await save()) {
+      lib.folders
+        ..clear()
+        ..addAll(oldFolders);
+      for (final entry in oldAssignments.entries) {
+        entry.key.folder = entry.value;
+      }
+      for (final entry in oldTrash.entries) {
+        entry.key.trash = entry.value;
+      }
+      activeFolder = previousFolder;
+      setState(() {});
+      info('Не вдалося зберегти зміни папки.');
+      return;
+    }
+    setState(() {});
+    info(action == true ? 'Папку видалено.' : 'Папку перейменовано.');
+  }
+
+  Future<void> moveToFolder(Track track, String folderId) async {
+    if (track.folder == folderId || busy) return;
+    final old = track.folder;
+    setState(() => track.folder = folderId);
+    if (!await save()) {
+      track.folder = old;
+      setState(() {});
+      info('Переміщення не збережено.');
+      return;
+    }
+    setState(() {});
+    info(
+      folderId.isEmpty
+          ? 'Пісню переміщено до кореня бібліотеки.'
+          : 'Пісню переміщено до «${lib.folderPath(folderId)}».',
+    );
+  }
+
+  Future<void> reorderFolderDialog() async {
+    final parentId = activeFolder == '*' || activeFolder.isEmpty
+        ? null
+        : activeFolder;
+    final original = lib
+        .childrenOf(parentId)
+        .map((folder) => folder.id)
+        .toList();
+    if (original.length < 2) {
+      info('Тут поки немає кількох папок для сортування.');
+      return;
+    }
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, update) => AlertDialog(
+          title: const Text('Порядок папок'),
+          content: SizedBox(
+            width: 420,
+            height: 420,
+            child: ReorderableListView(
+              onReorder: (oldIndex, newIndex) {
+                lib.reorderFolders(parentId, oldIndex, newIndex);
+                update(() {});
+              },
+              children: [
+                for (final folder in lib.childrenOf(parentId))
+                  ListTile(
+                    key: ValueKey(folder.id),
+                    leading: const Icon(Icons.drag_handle),
+                    title: Text(folder.name),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Скасувати'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Зберегти порядок'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (result != true) {
+      for (var index = 0; index < original.length; index++) {
+        lib.folderById(original[index])?.order = index;
+      }
+      setState(() {});
+      return;
+    }
+    if (!await save()) {
+      for (var index = 0; index < original.length; index++) {
+        lib.folderById(original[index])?.order = index;
+      }
+      setState(() {});
+      info('Не вдалося зберегти порядок папок.');
+      return;
+    }
+    setState(() {});
+  }
+
+  Future<void> moveFolderTo(Folder source, Folder destination) async {
+    if (!lib.canMoveFolder(source.id, destination.id)) {
+      info('Не можна створити цикл або дубльовану назву в цільовій папці.');
+      return;
+    }
+    final oldParent = source.parentId;
+    final oldOrder = source.order;
+    lib.moveFolder(source.id, destination.id);
+    if (!await save()) {
+      source.parentId = oldParent;
+      source.order = oldOrder;
+      setState(() {});
+      info('Переміщення папки не збережено.');
+      return;
+    }
+    setState(() {});
+    info('Папку переміщено до «${lib.folderPath(destination.id)}».');
+  }
+
+  Future<void> chooseTrackFolder(Track track) async {
+    final target = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Перемістити пісню'),
+        content: SizedBox(
+          width: 420,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.home_outlined),
+                title: const Text('Корінь бібліотеки'),
+                onTap: () => Navigator.pop(ctx, ''),
+              ),
+              for (final folder in lib.folders)
+                ListTile(
+                  leading: const Icon(Icons.folder_outlined),
+                  title: Text(lib.folderPath(folder.id)),
+                  selected: track.folder == folder.id,
+                  onTap: () => Navigator.pop(ctx, folder.id),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Скасувати'),
+          ),
+        ],
+      ),
+    );
+    if (target != null) await moveToFolder(track, target);
   }
 
   Future<void> moveTrack(Track track, bool trash) async {
@@ -759,7 +1121,7 @@ class _StudioState extends State<Studio> {
   }
 
   Widget library(bool drawer) {
-    final rows = tracks;
+    final rows = visibleTracks;
     return SafeArea(
       child: CustomScrollView(
         slivers: [
@@ -793,6 +1155,17 @@ class _StudioState extends State<Studio> {
                 ),
               ),
               ListTile(
+                leading: const Icon(Icons.create_new_folder_outlined),
+                title: const Text('Нова папка'),
+                onTap: createFolder,
+              ),
+              if (!lib.flatView)
+                ListTile(
+                  leading: const Icon(Icons.reorder),
+                  title: const Text('Упорядкувати папки'),
+                  onTap: reorderFolderDialog,
+                ),
+              ListTile(
                 leading: const Icon(Icons.delete_outline),
                 title: const Text('Кошик'),
                 trailing: Text(
@@ -824,61 +1197,251 @@ class _StudioState extends State<Studio> {
                   },
                 ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
                 child: TextField(
                   controller: filter,
                   onChanged: (_) => setState(() {}),
                   decoration: const InputDecoration(
                     isDense: true,
                     prefixIcon: Icon(Icons.search),
-                    hintText: 'Пошук',
+                    hintText: 'Пошук пісень',
                   ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: DropdownButtonFormField<String>(
+                  value: sortMode,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    labelText: 'Сортування',
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'manual',
+                      child: Text('Початковий порядок'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'title',
+                      child: Text('Назва · А—Я'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'title_desc',
+                      child: Text('Назва · Я—А'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'recent',
+                      child: Text('Нещодавно звірені'),
+                    ),
+                  ],
+                  onChanged: (v) => setState(() => sortMode = v ?? 'manual'),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SwitchListTile(
+                dense: true,
+                title: const Text('Перегляд без папок'),
+                subtitle: const Text('Показувати всі пісні одним списком'),
+                value: lib.flatView,
+                onChanged: (value) async {
+                  lib.flatView = value;
+                  if (value) activeFolder = '*';
+                  if (!await save()) lib.flatView = !value;
+                  if (mounted) setState(() {});
+                },
+              ),
+              if (!lib.flatView)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      ChoiceChip(
+                        label: Text('Усі · ${tracks.length}'),
+                        selected: activeFolder == '*',
+                        onSelected: (_) => setState(() => activeFolder = '*'),
+                      ),
+                      ChoiceChip(
+                        label: Text(
+                          'Без папки · ${tracks.where((t) => t.folder.isEmpty).length}',
+                        ),
+                        selected: activeFolder.isEmpty,
+                        onSelected: (_) => setState(() => activeFolder = ''),
+                      ),
+                      if (activeFolder.isNotEmpty && activeFolder != '*')
+                        ActionChip(
+                          avatar: const Icon(Icons.arrow_upward),
+                          label: Text(
+                            lib.folderById(activeFolder)?.parentId == null
+                                ? 'Усі папки'
+                                : lib.folderPath(
+                                    lib.folderById(activeFolder)!.parentId!,
+                                  ),
+                          ),
+                          onPressed: () => setState(
+                            () => activeFolder =
+                                lib.folderById(activeFolder)?.parentId ?? '*',
+                          ),
+                        ),
+                      for (final folder in lib.childrenOf(
+                        activeFolder == '*' || activeFolder.isEmpty
+                            ? null
+                            : activeFolder,
+                      ))
+                        DragTarget<Track>(
+                          onAcceptWithDetails: (details) =>
+                              moveToFolder(details.data, folder.id),
+                          builder: (context, candidates, rejected) =>
+                              DragTarget<Folder>(
+                                onAcceptWithDetails: (details) =>
+                                    moveFolderTo(details.data, folder),
+                                builder:
+                                    (
+                                      context,
+                                      folderCandidates,
+                                      folderRejected,
+                                    ) => LongPressDraggable<Folder>(
+                                      data: folder,
+                                      feedback: Material(
+                                        color: Colors.transparent,
+                                        child: Chip(
+                                          avatar: const Icon(Icons.folder),
+                                          label: Text(folder.name),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          ActionChip(
+                                            avatar: Icon(
+                                              candidates.isNotEmpty
+                                                  ? Icons.move_to_inbox
+                                                  : Icons.folder_outlined,
+                                            ),
+                                            label: Text(
+                                              '${folder.name} · ${tracks.where((t) => t.folder == folder.id).length}',
+                                            ),
+                                            onPressed: () => setState(
+                                              () => activeFolder = folder.id,
+                                            ),
+                                          ),
+                                          PopupMenuButton<String>(
+                                            tooltip: 'Керувати папкою',
+                                            icon: const Icon(
+                                              Icons.more_horiz,
+                                              size: 18,
+                                            ),
+                                            onSelected: (_) =>
+                                                manageFolder(folder),
+                                            itemBuilder: (_) => const [
+                                              PopupMenuItem(
+                                                value: 'manage',
+                                                child: Text(
+                                                  'Перейменувати або видалити',
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                              ),
+                        ),
+                    ],
+                  ),
+                ),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 14, 16, 4),
+                child: Text(
+                  'Відкрий папку, щоб побачити її вміст. Перетягни пісню на папку або скористайся ручним переміщенням.',
                 ),
               ),
             ],
           ),
           SliverList.builder(
             itemCount: rows.length,
-            itemBuilder: (_, i) =>
-                !matchesTitle(rows[i].song.title, filter.text)
-                ? const SizedBox.shrink()
-                : Padding(
+            itemBuilder: (_, i) {
+              final track = rows[i];
+              final originalIndex = tracks.indexOf(track);
+              return LongPressDraggable<Track>(
+                data: track,
+                feedback: Material(
+                  color: Colors.transparent,
+                  child: Chip(
+                    avatar: const Icon(Icons.music_note),
+                    label: Text(track.song.title),
+                  ),
+                ),
+                childWhenDragging: Opacity(
+                  opacity: .35,
+                  child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: 2,
                     ),
-                    child: ListTile(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      selected: current == i,
-                      selectedTileColor: context.colors.primaryContainer,
-                      leading: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: CustomPaint(
-                          size: const Size.square(42),
-                          painter: Dusk(i),
-                        ),
-                      ),
-                      title: Text(
-                        rows[i].song.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      subtitle: Text(
-                        stateOf(rows[i]),
-                        style: TextStyle(color: context.soft, fontSize: 12),
-                      ),
-                      onTap: () {
-                        setState(() {
-                          reset();
-                          current = i;
-                        });
-                        if (drawer) Navigator.pop(context);
-                      },
-                    ),
+                    child: ListTile(title: Text(track.song.title)),
                   ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 2,
+                  ),
+                  child: ListTile(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    selected: identical(selected, track),
+                    selectedTileColor: context.colors.primaryContainer,
+                    leading: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: CustomPaint(
+                        size: const Size.square(42),
+                        painter: Dusk(i),
+                      ),
+                    ),
+                    title: Text(
+                      track.song.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text(
+                      [
+                        if (track.folder.isNotEmpty)
+                          lib.folderPath(track.folder),
+                        stateOf(track),
+                      ].join(' · '),
+                      style: TextStyle(color: context.soft, fontSize: 12),
+                    ),
+                    trailing: IconButton(
+                      tooltip: 'Вибрати папку для переміщення',
+                      icon: const Icon(Icons.drive_file_move_outline),
+                      onPressed: () => chooseTrackFolder(track),
+                    ),
+                    onTap: () {
+                      setState(() {
+                        reset();
+                        current = originalIndex;
+                      });
+                      if (drawer) Navigator.pop(context);
+                    },
+                  ),
+                ),
+              );
+            },
           ),
+          if (rows.isEmpty)
+            const SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text('У цій папці поки немає пісень.'),
+                ),
+              ),
+            ),
           SliverFillRemaining(
             hasScrollBody: false,
             child: Column(
@@ -993,7 +1556,7 @@ class _StudioState extends State<Studio> {
                 if (parts[k].isNotEmpty || k < parts.length - 1)
                   Text(
                     parts[k] + (k < parts.length - 1 ? ' ' : ''),
-                    style: const TextStyle(fontSize: 18, height: 1.6),
+                    style: TextStyle(fontSize: 18 * textScale, height: 1.6),
                   ),
               ],
             ),
@@ -1020,7 +1583,11 @@ class _StudioState extends State<Studio> {
             ),
             child: Text(
               song.memo,
-              style: TextStyle(color: context.soft, height: 1.5),
+              style: TextStyle(
+                color: context.soft,
+                height: 1.5,
+                fontSize: 14 * textScale,
+              ),
             ),
           ),
       ],
@@ -1566,7 +2133,65 @@ class _StudioState extends State<Studio> {
                         }),
                       ],
                     ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      IconButton(
+                        tooltip: 'Зменшити текст',
+                        onPressed: textScale <= .75
+                            ? null
+                            : () => setState(
+                                () => textScale = (textScale - .1)
+                                    .clamp(.75, 1.8)
+                                    .toDouble(),
+                              ),
+                        icon: const Icon(Icons.text_decrease),
+                      ),
+                      Text('${(textScale * 100).round()}%'),
+                      IconButton(
+                        tooltip: 'Збільшити текст',
+                        onPressed: textScale >= 1.8
+                            ? null
+                            : () => setState(
+                                () => textScale = (textScale + .1)
+                                    .clamp(.75, 1.8)
+                                    .toDouble(),
+                              ),
+                        icon: const Icon(Icons.text_increase),
+                      ),
+                      const SizedBox(width: 8),
+                      FilterChip(
+                        selected: autoScroll,
+                        avatar: const Icon(Icons.vertical_align_bottom),
+                        label: Text(
+                          autoScroll
+                              ? 'Автопрокручування · увімкнено'
+                              : 'Автопрокручування',
+                        ),
+                        onSelected: (_) => toggleAutoScroll(),
+                      ),
+                    ],
+                  ),
+                  if (autoScroll)
+                    Row(
+                      children: [
+                        const Text('Швидкість'),
+                        Expanded(
+                          child: Slider(
+                            min: 8,
+                            max: 80,
+                            divisions: 18,
+                            value: scrollSpeed,
+                            onChanged: (value) =>
+                                setState(() => scrollSpeed = value),
+                          ),
+                        ),
+                      ],
+                    ),
+                  const SizedBox(height: 10),
                   if (split)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
