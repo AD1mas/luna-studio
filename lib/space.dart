@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'art.dart';
+import 'cloud.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'book.dart';
 
 const sections = {
@@ -63,20 +65,71 @@ class Space extends StatelessWidget {
                       ),
                     ),
                     Spacer(),
-                    Icon(Icons.devices_outlined, color: muted, size: 18),
-                    SizedBox(width: 8),
-                    Text('На цьому пристрої', style: TextStyle(color: muted)),
+                    Icon(Icons.auto_awesome_outlined, color: accent),
                   ],
                 ),
-                SizedBox(height: w < 650 ? 22 : 52),
-                Text(
-                  'Творчий простір',
-                  style: TextStyle(
-                    fontSize: w < 650 ? 28 : 40,
-                    fontWeight: FontWeight.w700,
+                SizedBox(height: w < 650 ? 18 : 30),
+                if (kIsWeb) ...[
+                  Material(
+                    color: const Color(0xff192e30),
+                    borderRadius: BorderRadius.circular(20),
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 10,
+                      ),
+                      leading: const CircleAvatar(
+                        backgroundColor: mint,
+                        foregroundColor: ink,
+                        child: Icon(Icons.cloud_outlined),
+                      ),
+                      title: const Text(
+                        'Моя хмара',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 19,
+                        ),
+                      ),
+                      subtitle: const Text(
+                        'Вхід і пісні з усіх пристроїв',
+                        style: TextStyle(color: mint),
+                      ),
+                      trailing: const Icon(Icons.arrow_forward, color: mint),
+                      onTap: () async {
+                        final copy = await Navigator.push<Song>(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const CloudPage(null),
+                          ),
+                        );
+                        if (context.mounted && copy != null)
+                          Navigator.pushNamed(
+                            context,
+                            '/music',
+                            arguments: copy,
+                          );
+                      },
+                    ),
                   ),
+                  const SizedBox(height: 26),
+                ],
+                const Row(
+                  children: [
+                    Icon(Icons.devices_outlined, color: muted, size: 20),
+                    SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        'На цьому пристрої',
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 14),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(22),
                   child: CustomPaint(

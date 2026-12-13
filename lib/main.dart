@@ -16,7 +16,7 @@ import 'space.dart';
 void main() => runApp(
   MaterialApp(
     debugShowCheckedModeBanner: false,
-    title: 'Luna • ADimas',
+    title: 'Luna Studio',
     theme: ThemeData(brightness: Brightness.dark, fontFamily: 'OpenSans')
         .copyWith(
           scaffoldBackgroundColor: ink,
@@ -31,7 +31,8 @@ void main() => runApp(
         ),
     home: const Space(),
     routes: {
-      '/music': (_) => const Studio(),
+      '/music': (ctx) =>
+          Studio(copy: ModalRoute.of(ctx)?.settings.arguments as Song?),
       for (final entry in sections.entries)
         '/${entry.key}': (_) => Notebook(entry.key),
     },
@@ -39,7 +40,8 @@ void main() => runApp(
 );
 
 class Studio extends StatefulWidget {
-  const Studio({super.key});
+  final Song? copy;
+  const Studio({this.copy, super.key});
   @override
   State<Studio> createState() => _StudioState();
 }
@@ -76,6 +78,8 @@ class _StudioState extends State<Studio> {
       songs = examples();
       blocked = true;
     }
+    if (!mounted) return;
+    if (widget.copy != null) await takeCopy(widget.copy!);
     if (mounted) setState(() => ready = true);
   }
 
@@ -209,6 +213,10 @@ class _StudioState extends State<Studio> {
       MaterialPageRoute(builder: (_) => CloudPage(song)),
     );
     if (!mounted || copy == null) return;
+    await takeCopy(copy);
+  }
+
+  Future<void> takeCopy(Song copy) async {
     final match = songs.indexWhere((s) => jsonEncode(s) == jsonEncode(copy));
     setState(() {
       reset();
@@ -216,6 +224,11 @@ class _StudioState extends State<Studio> {
       current = match < 0 ? songs.length - 1 : match;
     });
     if (match < 0) await save();
+    info(
+      blocked
+          ? 'Не вдалося записати на пристрій. Експортуй пісню перед виходом.'
+          : 'Відкрито локальну копію. Зміни залишаться на пристрої.',
+    );
   }
 
   Widget library(bool drawer) => SafeArea(
@@ -232,7 +245,7 @@ class _StudioState extends State<Studio> {
               style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
             ),
             Spacer(),
-            Text('ADimas', style: TextStyle(color: muted)),
+            Icon(Icons.devices_outlined, color: muted),
             SizedBox(width: 20),
           ],
         ),
@@ -258,7 +271,7 @@ class _StudioState extends State<Studio> {
           ),
         const ListTile(
           title: Text(
-            'ПІСЕННИК',
+            'ЛОКАЛЬНІ ПІСНІ',
             style: TextStyle(letterSpacing: 2, fontSize: 12, color: muted),
           ),
         ),
@@ -652,7 +665,7 @@ class _StudioState extends State<Studio> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'ADIMAS    /    ЧЕРНЕТКИ',
+                'НА ЦЬОМУ ПРИСТРОЇ',
                 style: TextStyle(
                   color: accent,
                   fontSize: 11,
