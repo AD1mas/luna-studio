@@ -304,6 +304,8 @@ class _StudioState extends State<Studio> {
     setState(() => playing = !playing);
     if (!playing) {
       player.stop();
+      scrollTimer?.cancel();
+      autoScroll = false;
       return;
     }
     hit(pos);
