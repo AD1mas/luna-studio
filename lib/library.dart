@@ -110,6 +110,8 @@ class Library {
   bool afterSave = false;
   bool muted = false;
   bool migratedFolders = false;
+  int folderRev = 0;
+  String folderBase = '';
   final removed = <String, int>{};
   final folders = <Folder>[];
 
@@ -189,9 +191,37 @@ class Library {
     }
   }
 
+  Json folderSnapshot() => {
+    'folders': folders,
+    'assignments': {
+      for (final track in tracks)
+        if (track.folder.isNotEmpty) track.id: track.folder,
+    },
+  };
+
+  void applyFolderSnapshot(Json snapshot) {
+    folders
+      ..clear()
+      ..addAll([
+        for (final raw in (snapshot['folders'] as List? ?? const []))
+          Folder.from(Map<String, dynamic>.from(raw)),
+      ]);
+    final assignments = Map<String, dynamic>.from(
+      snapshot['assignments'] ?? const {},
+    );
+    for (final track in tracks) {
+      final folderId = assignments[track.id] as String?;
+      track.folder = folderId != null && folderById(folderId) != null
+          ? folderId
+          : '';
+    }
+  }
+
   Json toJson() => {
     'removed': removed,
     'folders': folders,
+    'folderRev': folderRev,
+    'folderBase': folderBase,
     'muted': muted,
     'tracks': tracks,
     'name': name,
