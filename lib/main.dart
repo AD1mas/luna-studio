@@ -894,7 +894,7 @@ class _StudioState extends State<Studio> {
 
   Future<void> moveFolderTo(Folder source, Folder destination) async {
     if (!lib.canMoveFolder(source.id, destination.id)) {
-      info('Не можна перемістити папку всередину самої себе або її вкладення.');
+      info('Не можна створити цикл або дубльовану назву в цільовій папці.');
       return;
     }
     final oldParent = source.parentId;
