@@ -342,8 +342,8 @@ class Library {
     }
     muted = j['muted'] ?? false;
     flatView = j['flatView'] ?? false;
-    name = j['name'];
-    afterSave = j['afterSave'];
+    name = j['name'] ?? '';
+    afterSave = j['afterSave'] ?? false;
     for (final raw in j['tracks']) {
       final track = Track.from(raw);
       track.folder = legacyFolderIds[track.folder] ?? track.folder;
