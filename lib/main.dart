@@ -1062,51 +1062,40 @@ class _StudioState extends State<Studio> {
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    ChoiceChip(
-                      label: Text('Усі · ${tracks.length}'),
-                      selected: activeFolder == '*',
-                      onSelected: (_) => setState(() => activeFolder = '*'),
-                    ),
-                    ChoiceChip(
-                      label: Text(
-                        'Без папки · ${tracks.where((t) => t.folder.isEmpty).length}',
-                      ),
-                      selected: activeFolder == '',
-                      onSelected: (_) => setState(() => activeFolder = ''),
-                    ),
-                    for (final folder in lib.folders)
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ChoiceChip(
-                            label: Text(
-                              '$folder · ${tracks.where((t) => t.folder == folder).length}',
-                            ),
-                            selected: activeFolder == folder,
-                            onSelected: (_) =>
-                                setState(() => activeFolder = folder),
-                          ),
-                          PopupMenuButton<String>(
-                            tooltip: 'Керувати папкою',
-                            icon: const Icon(Icons.more_horiz, size: 18),
-                            onSelected: (_) => manageFolder(folder),
-                            itemBuilder: (_) => const [
-                              PopupMenuItem(
-                                value: 'manage',
-                                child: Text('Перейменувати або видалити'),
+                    ChoiceChip(label: Text('Усі · ${tracks.length}'), selected: activeFolder == '*', onSelected: (_) => setState(() => activeFolder = '*')),
+                    ChoiceChip(label: Text('Без папки · ${tracks.where((t) => t.folder.isEmpty).length}'), selected: activeFolder.isEmpty, onSelected: (_) => setState(() => activeFolder = '')),
+                    if (activeFolder.isNotEmpty && activeFolder != '*')
+                      ActionChip(avatar: const Icon(Icons.arrow_upward), label: Text(lib.folderById(activeFolder)?.parentId == null ? 'Усі папки' : lib.folderPath(lib.folderById(activeFolder)!.parentId!)), onPressed: () => setState(() => activeFolder = lib.folderById(activeFolder)?.parentId ?? '*')),
+                    for (final folder in lib.childrenOf(activeFolder == '*' || activeFolder.isEmpty ? null : activeFolder))
+                      DragTarget<Track>(
+                        onAcceptWithDetails: (details) => moveToFolder(details.data, folder.id),
+                        builder: (context, candidates, rejected) => LongPressDraggable<Folder>(
+                          data: folder,
+                          feedback: Material(color: Colors.transparent, child: Chip(avatar: const Icon(Icons.folder), label: Text(folder.name))),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              ActionChip(
+                                avatar: Icon(candidates.isNotEmpty ? Icons.move_to_inbox : Icons.folder_outlined),
+                                label: Text('${folder.name} · ${tracks.where((t) => t.folder == folder.id).length}'),
+                                onPressed: () => setState(() => activeFolder = folder.id),
+                              ),
+                              PopupMenuButton<String>(
+                                tooltip: 'Керувати папкою',
+                                icon: const Icon(Icons.more_horiz, size: 18),
+                                onSelected: (_) => manageFolder(folder),
+                                itemBuilder: (_) => const [PopupMenuItem(value: 'manage', child: Text('Перейменувати або видалити'))],
                               ),
                             ],
                           ),
-                        ],
+                        ),
                       ),
                   ],
                 ),
               ),
               const Padding(
                 padding: EdgeInsets.fromLTRB(16, 14, 16, 4),
-                child: Text(
-                  'Затисни папку або натисни ⋯, щоб перейменувати чи видалити її.',
-                ),
+                child: Text('Відкрий папку, щоб побачити її вміст. Перетягни пісню на папку або скористайся ручним переміщенням.'),
               ),
             ],
           ),
@@ -1140,24 +1129,15 @@ class _StudioState extends State<Studio> {
                   ),
                   subtitle: Text(
                     [
-                      if (track.folder.isNotEmpty) track.folder,
+                      if (track.folder.isNotEmpty) lib.folderPath(track.folder),
                       stateOf(track),
                     ].join(' · '),
                     style: TextStyle(color: context.soft, fontSize: 12),
                   ),
-                  trailing: PopupMenuButton<String>(
-                    tooltip: 'Перемістити до папки',
+                  trailing: IconButton(
+                    tooltip: 'Вибрати папку для переміщення',
                     icon: const Icon(Icons.drive_file_move_outline),
-                    onSelected: (folder) =>
-                        moveToFolder(track, folder == '__root__' ? '' : folder),
-                    itemBuilder: (_) => [
-                      const PopupMenuItem(
-                        value: '__root__',
-                        child: Text('Без папки'),
-                      ),
-                      for (final folder in lib.folders)
-                        PopupMenuItem(value: folder, child: Text(folder)),
-                    ],
+                    onPressed: () => chooseTrackFolder(track),
                   ),
                   onTap: () {
                     setState(() {
