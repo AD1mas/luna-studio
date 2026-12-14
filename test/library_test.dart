@@ -103,4 +103,36 @@ void main() {
     expect(account.folders.last.parentId, account.folders.first.id);
     expect(account.tracks.single.folder, account.folders.last.id);
   });
+  test('rhythm metadata survives local library serialization', () {
+    final library = Library();
+    library.tracks.add(
+      Track(
+        Song(
+          'Ритм',
+          '# Куплет\\n[Am]Текст',
+          '',
+          bpm: 96,
+          meterNumerator: 6,
+          meterDenominator: 8,
+          rhythmPattern: ['down', 'rest', 'down', 'down'],
+          sectionRhythms: {
+            'Куплет': {
+              'type': 'picking',
+              'pattern': ['5', '3', '2', '1'],
+            },
+          },
+        ),
+      ),
+    );
+
+    final restored = Library.from(
+      jsonDecode(jsonEncode(library.toJson())) as Map<String, dynamic>,
+    );
+    final song = restored.tracks.single.song;
+    expect(song.meterNumerator, 6);
+    expect(song.meterDenominator, 8);
+    expect(song.rhythmPattern, ['down', 'rest', 'down', 'down']);
+    expect(song.sectionRhythms['Куплет']['pattern'], ['5', '3', '2', '1']);
+  });
+
 }
