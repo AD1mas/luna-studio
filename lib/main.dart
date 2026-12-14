@@ -784,15 +784,11 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
       builder: (_) => const ActionList('Додати пісню', [
         (id: 0, icon: Icons.edit_outlined, label: 'Написати з нуля'),
         (id: 1, icon: Icons.content_paste, label: 'Вставити текст з акордами'),
-        (id: 2, icon: Icons.file_upload_outlined, label: 'Імпортувати файл'),
-        (id: 3, icon: Icons.sync, label: 'Синхронізувати всю бібліотеку'),
       ]),
     );
     if (!mounted || choice == null) return;
     if (choice == 0) await edit(true);
     if (choice == 1) await edit(true, paste: true);
-    if (choice == 2) await backup(false);
-    if (choice == 3) await sync(true);
   }
 
   Future<void> purge(List<Track> items) async {
