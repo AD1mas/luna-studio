@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' hide Fake;
 import 'package:luna_studio/appearance.dart';
 import 'package:luna_studio/book.dart';
-import 'package:luna_studio/editor.dart';
+import 'package:luna_studio/studio/editor.dart';
 import 'package:luna_studio/library.dart';
 import 'package:luna_studio/music.dart';
 import 'package:luna_studio/score.dart';
