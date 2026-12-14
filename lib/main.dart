@@ -349,7 +349,11 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
 
   Future<void> metronomeTick() async {
     if (!metronomeOn) return;
-    final midi = metronomeBeat == 0 ? 84 : 76;
+    final accented = metronomeBeat == 0 ||
+        (song.meterDenominator == 8 &&
+            song.meterNumerator >= 6 &&
+            metronomeBeat % 3 == 0);
+    final midi = accented ? 84 : 76;
     try {
       final data = cache.putIfAbsent('click-$midi', () => strum([midi]));
       await metronomePlayer.play(BytesSource(data, mimeType: 'audio/wav'));
@@ -510,8 +514,9 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                           selected: {type},
                           showSelectedIcon: false,
                           onSelectionChanged: (values) => update(() {
-                            type = values.first;
-                            if (pattern.isEmpty) {
+                            final nextType = values.first;
+                            if (nextType != type) {
+                              type = nextType;
                               pattern = type == 'strum'
                                   ? ['down', 'rest', 'down', 'down']
                                   : ['5', '3', '2', '1', '2', '3'];
