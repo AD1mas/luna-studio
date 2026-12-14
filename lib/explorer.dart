@@ -432,15 +432,14 @@ class _ExplorerPageState extends State<ExplorerPage> {
                     label: const Text('Перейменувати'),
                   ),
                 ),
-              if (!item.trash)
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () => Navigator.pop(ctx, 'move'),
-                    icon: const Icon(Icons.drive_file_move_outlined),
-                    label: const Text('Перемістити'),
-                  ),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => Navigator.pop(ctx, 'move'),
+                  icon: const Icon(Icons.drive_file_move_outlined),
+                  label: Text(item.trash ? 'Відновити до папки' : 'Перемістити'),
                 ),
+              ),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.tonalIcon(
@@ -549,6 +548,7 @@ class _ExplorerPageState extends State<ExplorerPage> {
     final track = trackById(item.id);
     if (track == null) return;
     final oldFolder = track.folder, oldTrash = track.trash;
+    final wasDeleted = track.trash || lib.isFolderTrashed(oldFolder);
     if (!toTrash && targetFolder != null && lib.isFolderTrashed(targetFolder)) {
       message('Спочатку віднови цю папку.');
       return;
@@ -560,7 +560,10 @@ class _ExplorerPageState extends State<ExplorerPage> {
       if (mounted) setState(() {});
       return;
     }
-    if (track.trash) {
+    if (wasDeleted) {
+      // Promote folder-level deletion to a track-level marker so the shared
+      // duplicate-aware restore flow can validate the destination.
+      track.trash = true;
       final ok = await widget.onMoveTrack(track, false);
       if (!ok) {
         track.folder = oldFolder;
@@ -578,6 +581,38 @@ class _ExplorerPageState extends State<ExplorerPage> {
       track.folder = oldFolder;
       message('Не вдалося перемістити композицію.');
     }
+  }
+
+  Future<void> moveTrackDialog(Track track) async {
+    final destinations = lib.folders.where((folder) => !folder.trash).toList();
+    final destination = await showModalBottomSheet<String?>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const ListTile(title: Text('Перемістити композицію до')),
+            ListTile(
+              leading: const Icon(Icons.home_outlined),
+              title: const Text('Моя бібліотека'),
+              onTap: () => Navigator.pop(ctx, ''),
+            ),
+            for (final folder in destinations)
+              ListTile(
+                leading: const Icon(Icons.folder_outlined),
+                title: Text(lib.folderPath(folder.id)),
+                onTap: () => Navigator.pop(ctx, folder.id),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (destination == null || !mounted) return;
+    await dropItem(
+      ExplorerItem(track.id, folder: false),
+      targetFolder: destination.isEmpty ? null : destination,
+    );
   }
 
   Widget dropTarget({
@@ -780,6 +815,7 @@ class _ExplorerPageState extends State<ExplorerPage> {
             if (value == 'trash') await widget.onMoveTrack(track, true);
             if (value == 'restore') await widget.onMoveTrack(track, false);
             if (value == 'purge') await purgeTrack(track);
+            if (value == 'move') await moveTrackDialog(track);
             if (mounted) setState(() {});
           },
           itemBuilder: (_) => [
@@ -790,6 +826,10 @@ class _ExplorerPageState extends State<ExplorerPage> {
               ),
             if (track.trash && !lib.isFolderTrashed(track.folder))
               const PopupMenuItem(value: 'restore', child: Text('Відновити')),
+            const PopupMenuItem(
+              value: 'move',
+              child: Text('Перемістити в папку'),
+            ),
             if (deleted)
               const PopupMenuItem(
                 value: 'purge',
