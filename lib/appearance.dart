@@ -155,6 +155,14 @@ ThemeData lunaTheme(Brightness brightness) {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(44, 46),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        shape: curve,
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(44, 46),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         shape: curve,
       ),
     ),
@@ -162,6 +170,14 @@ ThemeData lunaTheme(Brightness brightness) {
       style: TextButton.styleFrom(
         foregroundColor: key,
         minimumSize: const Size(44, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        shape: curve,
+      ),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(
+        minimumSize: const Size(44, 44),
+        padding: const EdgeInsets.all(10),
         shape: curve,
       ),
     ),
