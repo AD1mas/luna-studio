@@ -165,8 +165,8 @@ class _ExplorerPageState extends State<ExplorerPage> {
     for (final track in lib.tracks.where(
       (track) => ids.contains(track.folder) && !track.trash,
     )) {
-      final existing = lib.match(track.song, except: track);
-      if (existing != null && lib.active.contains(existing)) {
+      final key = signature(track.song);
+      if (lib.active.any((candidate) => signature(candidate.song) == key)) {
         duplicates.add(track);
       }
     }
@@ -633,6 +633,11 @@ class _ExplorerPageState extends State<ExplorerPage> {
           ..add(breadcrumb(item.name, target: item.id));
       }
     }
+    if (!inTrash) {
+      result
+        ..add(const Icon(Icons.chevron_right, size: 18))
+        ..add(breadcrumb('Кошик', trash: true));
+    }
     return result;
   }
 
@@ -720,7 +725,7 @@ class _ExplorerPageState extends State<ExplorerPage> {
                 value: 'trash',
                 child: Text('Перемістити в кошик'),
               ),
-            if (track.trash)
+            if (track.trash && !lib.isFolderTrashed(track.folder))
               const PopupMenuItem(value: 'restore', child: Text('Відновити')),
             if (deleted)
               const PopupMenuItem(
