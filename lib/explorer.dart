@@ -26,10 +26,12 @@ class _ExplorerPageState extends State<ExplorerPage> {
   bool busy = false;
 
   Folder? get folder => lib.folderById(folderId);
-  List<Track> get folderTracks => lib.active
-      .where((track) => track.folder == (folderId ?? ''))
-      .toList()
-    ..sort((a, b) => a.song.title.toLowerCase().compareTo(b.song.title.toLowerCase()));
+  List<Track> get folderTracks =>
+      lib.active.where((track) => track.folder == (folderId ?? '')).toList()
+        ..sort(
+          (a, b) =>
+              a.song.title.toLowerCase().compareTo(b.song.title.toLowerCase()),
+        );
 
   Future<bool> persist() async {
     if (busy) return false;
@@ -135,9 +137,9 @@ class _ExplorerPageState extends State<ExplorerPage> {
               ),
               for (final target in lib.folders)
                 if (target.id != item.id &&
-                    !lib.descendantsOf(item.id).any(
-                      (child) => child.id == target.id,
-                    ))
+                    !lib
+                        .descendantsOf(item.id)
+                        .any((child) => child.id == target.id))
                   ListTile(
                     leading: const Icon(Icons.folder_outlined),
                     title: Text(lib.folderPath(target.id)),
@@ -271,7 +273,9 @@ class _ExplorerPageState extends State<ExplorerPage> {
   Widget build(BuildContext context) {
     final children = lib.childrenOf(folderId);
     final songs = folderTracks;
-    final selectedTracks = lib.active.where((t) => selected.contains(t.id)).toList();
+    final selectedTracks = lib.active
+        .where((t) => selected.contains(t.id))
+        .toList();
     return Scaffold(
       appBar: AppBar(
         title: const Text('Провідник'),
@@ -327,7 +331,9 @@ class _ExplorerPageState extends State<ExplorerPage> {
                   ),
                   Expanded(
                     child: Text(
-                      folderId == null ? 'Моя бібліотека' : lib.folderPath(folderId!),
+                      folderId == null
+                          ? 'Моя бібліотека'
+                          : lib.folderPath(folderId!),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium,
@@ -342,7 +348,10 @@ class _ExplorerPageState extends State<ExplorerPage> {
             Material(
               color: Theme.of(context).colorScheme.secondaryContainer,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 child: Row(
                   children: [
                     Expanded(child: Text('Вибрано · ${selectedTracks.length}')),
@@ -426,7 +435,9 @@ class _ExplorerPageState extends State<ExplorerPage> {
                   const Padding(
                     padding: EdgeInsets.all(36),
                     child: Center(
-                      child: Text('Тут поки порожньо. Створи папку або імпортуй композицію.'),
+                      child: Text(
+                        'Тут поки порожньо. Створи папку або імпортуй композицію.',
+                      ),
                     ),
                   ),
               ],
