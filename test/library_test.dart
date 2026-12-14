@@ -86,10 +86,13 @@ void main() {
     parent.trash = true;
 
     expect(library.active, isEmpty);
-    expect(library.trashTracks.map((track) => track.song.title), ['Композиція']);
+    expect(library.trashTracks.map((track) => track.song.title), [
+      'Композиція',
+    ]);
     expect(
-      (library.folderSnapshot()['folders'] as List)
-          .every((raw) => !(raw as Map).containsKey('trash')),
+      (library.folderSnapshot()['folders'] as List).every(
+        (raw) => !(raw as Map).containsKey('trash'),
+      ),
       isTrue,
     );
 

@@ -297,9 +297,8 @@ class Library {
   final tracks = <Track>[];
   final drafts = <String, Song>{};
   final notes = <String, List<String>>{};
-  List<Track> get active => tracks
-      .where((t) => !t.trash && !isFolderTrashed(t.folder))
-      .toList();
+  List<Track> get active =>
+      tracks.where((t) => !t.trash && !isFolderTrashed(t.folder)).toList();
   List<Track> get trashTracks =>
       tracks.where((t) => t.trash || isFolderTrashed(t.folder)).toList();
   int get trashCount =>
@@ -314,7 +313,9 @@ class Library {
 
   Json folderSnapshot() => {
     // Recycle-bin state is local to this device and is never synchronized.
-    'folders': [for (final folder in folders) folder.toJson(includeTrash: false)],
+    'folders': [
+      for (final folder in folders) folder.toJson(includeTrash: false),
+    ],
     'assignments': {
       for (final track in tracks)
         if (track.folder.isNotEmpty) track.id: track.folder,

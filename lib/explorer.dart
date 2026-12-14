@@ -50,11 +50,15 @@ class _ExplorerPageState extends State<ExplorerPage> {
   List<Folder> get folderRows {
     final source = inTrash
         ? folderId == null
-            ? lib.folders.where((f) => f.trash && !lib.isFolderTrashed(f.parentId))
-            : lib.childrenOf(folderId).where((f) => f.trash)
+              ? lib.folders.where(
+                  (f) => f.trash && !lib.isFolderTrashed(f.parentId),
+                )
+              : lib.childrenOf(folderId).where((f) => f.trash)
         : lib.childrenOf(folderId).where((f) => !f.trash);
     final query = search.text.trim().toLowerCase();
-    final rows = source.where((f) => f.name.toLowerCase().contains(query)).toList();
+    final rows = source
+        .where((f) => f.name.toLowerCase().contains(query))
+        .toList();
     rows.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return rows;
   }
@@ -64,17 +68,24 @@ class _ExplorerPageState extends State<ExplorerPage> {
     if (!inTrash) {
       source = lib.active.where((t) => t.folder == (folderId ?? ''));
     } else if (folderId == null) {
-      source = lib.tracks.where((t) => t.trash && !lib.isFolderTrashed(t.folder));
+      source = lib.tracks.where(
+        (t) => t.trash && !lib.isFolderTrashed(t.folder),
+      );
     } else {
       source = lib.tracks.where(
-        (t) => t.folder == folderId && (t.trash || lib.isFolderTrashed(folderId)),
+        (t) =>
+            t.folder == folderId && (t.trash || lib.isFolderTrashed(folderId)),
       );
     }
     final query = search.text.trim().toLowerCase();
-    final rows = source.where((t) => t.song.title.toLowerCase().contains(query)).toList();
-    rows.sort((a, b) => sortMode == 'name'
-        ? a.song.title.toLowerCase().compareTo(b.song.title.toLowerCase())
-        : b.lastOpened.compareTo(a.lastOpened));
+    final rows = source
+        .where((t) => t.song.title.toLowerCase().contains(query))
+        .toList();
+    rows.sort(
+      (a, b) => sortMode == 'name'
+          ? a.song.title.toLowerCase().compareTo(b.song.title.toLowerCase())
+          : b.lastOpened.compareTo(a.lastOpened),
+    );
     return rows;
   }
 
@@ -105,7 +116,10 @@ class _ExplorerPageState extends State<ExplorerPage> {
           onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Скасувати')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Скасувати'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, controller.text.trim()),
             child: const Text('Створити'),
@@ -186,10 +200,13 @@ class _ExplorerPageState extends State<ExplorerPage> {
     final tree = lib.folderTree(item.id);
     final ids = tree.map((f) => f.id).toSet();
     final old = {for (final f in tree) f.id: f.trash};
-    final affectedTracks = lib.tracks.where((t) => ids.contains(t.folder)).toList();
+    final affectedTracks = lib.tracks
+        .where((t) => ids.contains(t.folder))
+        .toList();
     final oldTrackTrash = {for (final t in affectedTracks) t.id: t.trash};
     final oldParent = item.parentId;
-    if (oldParent != null && lib.isFolderTrashed(oldParent)) item.parentId = null;
+    if (oldParent != null && lib.isFolderTrashed(oldParent))
+      item.parentId = null;
     for (final f in tree) {
       f.trash = false;
     }
@@ -218,10 +235,18 @@ class _ExplorerPageState extends State<ExplorerPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('Видалити «${item.name}» назавжди?'),
-        content: const Text('Папка, вкладені папки та композиції всередині будуть видалені з цього пристрою. Хмарні копії залишаться.'),
+        content: const Text(
+          'Папка, вкладені папки та композиції всередині будуть видалені з цього пристрою. Хмарні копії залишаться.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Скасувати')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Видалити назавжди')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Скасувати'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Видалити назавжди'),
+          ),
         ],
       ),
     );
@@ -229,15 +254,22 @@ class _ExplorerPageState extends State<ExplorerPage> {
     final ids = {item.id, ...lib.descendantsOf(item.id).map((f) => f.id)};
     final oldFolders = [...lib.folders], oldTracks = [...lib.tracks];
     final oldRemoved = Map<String, int>.from(lib.removed);
-    for (final track in lib.tracks.where((t) => ids.contains(t.folder)).toList()) {
+    for (final track
+        in lib.tracks.where((t) => ids.contains(t.folder)).toList()) {
       track.trash = true;
       lib.purge(track);
     }
     lib.folders.removeWhere((f) => ids.contains(f.id));
     if (!await persist()) {
-      lib.folders..clear()..addAll(oldFolders);
-      lib.tracks..clear()..addAll(oldTracks);
-      lib.removed..clear()..addAll(oldRemoved);
+      lib.folders
+        ..clear()
+        ..addAll(oldFolders);
+      lib.tracks
+        ..clear()
+        ..addAll(oldTracks);
+      lib.removed
+        ..clear()
+        ..addAll(oldRemoved);
       message('Не вдалося остаточно видалити папку.');
       return;
     }
@@ -252,20 +284,33 @@ class _ExplorerPageState extends State<ExplorerPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('Видалити «${track.song.title}» назавжди?'),
-        content: const Text('Композиція, нотатки та історія зникнуть із цього пристрою. Хмарні копії залишаться.'),
+        content: const Text(
+          'Композиція, нотатки та історія зникнуть із цього пристрою. Хмарні копії залишаться.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Скасувати')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Видалити назавжди')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Скасувати'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Видалити назавжди'),
+          ),
         ],
       ),
     );
     if (yes != true || !mounted) return;
-    final oldTracks = [...lib.tracks], oldRemoved = Map<String, int>.from(lib.removed);
+    final oldTracks = [...lib.tracks],
+        oldRemoved = Map<String, int>.from(lib.removed);
     track.trash = true;
     lib.purge(track);
     if (!await persist()) {
-      lib.tracks..clear()..addAll(oldTracks);
-      lib.removed..clear()..addAll(oldRemoved);
+      lib.tracks
+        ..clear()
+        ..addAll(oldTracks);
+      lib.removed
+        ..clear()
+        ..addAll(oldRemoved);
       message('Не вдалося остаточно видалити композицію.');
     }
     if (mounted) setState(() {});
@@ -284,7 +329,10 @@ class _ExplorerPageState extends State<ExplorerPage> {
           onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Скасувати')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Скасувати'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, controller.text.trim()),
             child: const Text('Зберегти'),
@@ -331,9 +379,12 @@ class _ExplorerPageState extends State<ExplorerPage> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.tonalIcon(
-                  onPressed: () => Navigator.pop(ctx, item.trash ? 'restore' : 'trash'),
+                  onPressed: () =>
+                      Navigator.pop(ctx, item.trash ? 'restore' : 'trash'),
                   icon: Icon(item.trash ? Icons.restore : Icons.delete_outline),
-                  label: Text(item.trash ? 'Відновити папку' : 'Перемістити в кошик'),
+                  label: Text(
+                    item.trash ? 'Відновити папку' : 'Перемістити в кошик',
+                  ),
                 ),
               ),
               if (item.trash)
@@ -377,7 +428,9 @@ class _ExplorerPageState extends State<ExplorerPage> {
       final tree = lib.folderTree(folder.id);
       final ids = tree.map((f) => f.id).toSet();
       final oldTrash = {for (final f in tree) f.id: f.trash};
-      final affectedTracks = lib.tracks.where((t) => ids.contains(t.folder)).toList();
+      final affectedTracks = lib.tracks
+          .where((t) => ids.contains(t.folder))
+          .toList();
       final oldTrackTrash = {for (final t in affectedTracks) t.id: t.trash};
       final oldParent = folder.parentId, oldOrder = folder.order;
       if (folder.trash) {
@@ -447,10 +500,11 @@ class _ExplorerPageState extends State<ExplorerPage> {
         track.folder = oldFolder;
         track.trash = oldTrash;
       }
-      if (mounted) setState(() {
-        inTrash = false;
-        folderId = null;
-      });
+      if (mounted)
+        setState(() {
+          inTrash = false;
+          folderId = null;
+        });
       return;
     }
     if (oldFolder == track.folder) return;
@@ -470,7 +524,8 @@ class _ExplorerPageState extends State<ExplorerPage> {
     return DragTarget<ExplorerItem>(
       onWillAcceptWithDetails: (details) {
         if (trashTarget) return true;
-        if (folderTarget != null && lib.isFolderTrashed(folderTarget)) return false;
+        if (folderTarget != null && lib.isFolderTrashed(folderTarget))
+          return false;
         if (details.data.folder && folderTarget != null) {
           return lib.canMoveFolder(details.data.id, folderTarget);
         }
@@ -486,10 +541,15 @@ class _ExplorerPageState extends State<ExplorerPage> {
         return AnimatedContainer(
           duration: const Duration(milliseconds: 120),
           decoration: BoxDecoration(
-            color: hovering ? Theme.of(context).colorScheme.primaryContainer : null,
+            color: hovering
+                ? Theme.of(context).colorScheme.primaryContainer
+                : null,
             borderRadius: BorderRadius.circular(10),
             border: hovering
-                ? Border.all(color: Theme.of(context).colorScheme.primary, width: 2)
+                ? Border.all(
+                    color: Theme.of(context).colorScheme.primary,
+                    width: 2,
+                  )
                 : null,
           ),
           child: Tooltip(message: tooltip, child: child),
@@ -530,7 +590,12 @@ class _ExplorerPageState extends State<ExplorerPage> {
     );
   }
 
-  Widget breadcrumb(String label, {String? target, bool trash = false, bool root = false}) {
+  Widget breadcrumb(
+    String label, {
+    String? target,
+    bool trash = false,
+    bool root = false,
+  }) {
     return dropTarget(
       tooltip: trash ? 'Перемістити в кошик' : 'Перемістити сюди',
       folderTarget: target,
@@ -572,14 +637,23 @@ class _ExplorerPageState extends State<ExplorerPage> {
   }
 
   Widget folderTile(Folder item) {
-    final childFolders = lib.childrenOf(item.id).where((f) => inTrash ? f.trash : !f.trash).length;
-    final childTracks = lib.tracks.where((t) =>
-      t.folder == item.id && (inTrash ? (t.trash || lib.isFolderTrashed(item.id)) : !t.trash)
-    ).length;
+    final childFolders = lib
+        .childrenOf(item.id)
+        .where((f) => inTrash ? f.trash : !f.trash)
+        .length;
+    final childTracks = lib.tracks
+        .where(
+          (t) =>
+              t.folder == item.id &&
+              (inTrash ? (t.trash || lib.isFolderTrashed(item.id)) : !t.trash),
+        )
+        .length;
     final tile = Card(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: ListTile(
-        leading: Icon(item.trash ? Icons.folder_delete_outlined : Icons.folder_outlined),
+        leading: Icon(
+          item.trash ? Icons.folder_delete_outlined : Icons.folder_outlined,
+        ),
         title: Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: Text('$childFolders папок · $childTracks композицій'),
         trailing: IconButton(
@@ -618,13 +692,17 @@ class _ExplorerPageState extends State<ExplorerPage> {
             }
           }),
         ),
-        title: Text(track.song.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(
+          track.song.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         subtitle: Text(
           deleted
               ? 'У кошику · ${lib.folderPath(track.folder)}'
               : track.lastOpened == 0
-                  ? 'Ще не відкривалася'
-                  : 'Відкрито ${DateTime.fromMillisecondsSinceEpoch(track.lastOpened).toLocal()}',
+              ? 'Ще не відкривалася'
+              : 'Відкрито ${DateTime.fromMillisecondsSinceEpoch(track.lastOpened).toLocal()}',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -638,11 +716,17 @@ class _ExplorerPageState extends State<ExplorerPage> {
           },
           itemBuilder: (_) => [
             if (!deleted)
-              const PopupMenuItem(value: 'trash', child: Text('Перемістити в кошик')),
+              const PopupMenuItem(
+                value: 'trash',
+                child: Text('Перемістити в кошик'),
+              ),
             if (track.trash)
               const PopupMenuItem(value: 'restore', child: Text('Відновити')),
             if (deleted)
-              const PopupMenuItem(value: 'purge', child: Text('Видалити назавжди')),
+              const PopupMenuItem(
+                value: 'purge',
+                child: Text('Видалити назавжди'),
+              ),
           ],
         ),
         onTap: deleted
@@ -664,17 +748,29 @@ class _ExplorerPageState extends State<ExplorerPage> {
   }
 
   Future<void> clearTrash() async {
-    final roots = lib.folders.where((f) => f.trash && !lib.isFolderTrashed(f.parentId)).toList();
-    final separateTracks = lib.tracks.where((t) => t.trash && !lib.isFolderTrashed(t.folder)).toList();
+    final roots = lib.folders
+        .where((f) => f.trash && !lib.isFolderTrashed(f.parentId))
+        .toList();
+    final separateTracks = lib.tracks
+        .where((t) => t.trash && !lib.isFolderTrashed(t.folder))
+        .toList();
     if (roots.isEmpty && separateTracks.isEmpty) return;
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Очистити кошик?'),
-        content: const Text('Усі папки, композиції та історії буде видалено з цього пристрою назавжди. Хмарні копії залишаться.'),
+        content: const Text(
+          'Усі папки, композиції та історії буде видалено з цього пристрою назавжди. Хмарні копії залишаться.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Скасувати')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Очистити')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Скасувати'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Очистити'),
+          ),
         ],
       ),
     );
@@ -685,16 +781,24 @@ class _ExplorerPageState extends State<ExplorerPage> {
     for (final root in roots) {
       ids.addAll([root.id, ...lib.descendantsOf(root.id).map((f) => f.id)]);
     }
-    final affected = lib.tracks.where((t) => separateTracks.contains(t) || ids.contains(t.folder)).toList();
+    final affected = lib.tracks
+        .where((t) => separateTracks.contains(t) || ids.contains(t.folder))
+        .toList();
     for (final track in affected) {
       track.trash = true;
       lib.purge(track);
     }
     lib.folders.removeWhere((f) => ids.contains(f.id));
     if (!await persist()) {
-      lib.folders..clear()..addAll(oldFolders);
-      lib.tracks..clear()..addAll(oldTracks);
-      lib.removed..clear()..addAll(oldRemoved);
+      lib.folders
+        ..clear()
+        ..addAll(oldFolders);
+      lib.tracks
+        ..clear()
+        ..addAll(oldTracks);
+      lib.removed
+        ..clear()
+        ..addAll(oldRemoved);
       message('Не вдалося очистити кошик.');
       return;
     }
@@ -806,9 +910,13 @@ class _ExplorerPageState extends State<ExplorerPage> {
                       isDense: true,
                       items: const [
                         DropdownMenuItem(value: 'name', child: Text('А—Я')),
-                        DropdownMenuItem(value: 'recent', child: Text('Останні')),
+                        DropdownMenuItem(
+                          value: 'recent',
+                          child: Text('Останні'),
+                        ),
                       ],
-                      onChanged: (value) => setState(() => sortMode = value ?? 'name'),
+                      onChanged: (value) =>
+                          setState(() => sortMode = value ?? 'name'),
                     ),
                   ),
                 ],
@@ -819,7 +927,10 @@ class _ExplorerPageState extends State<ExplorerPage> {
             Material(
               color: Theme.of(context).colorScheme.secondaryContainer,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
                 child: Row(
                   children: [
                     Expanded(child: Text('Вибрано · ${selected.length}')),
@@ -880,13 +991,19 @@ class _ExplorerPageState extends State<ExplorerPage> {
                 if (folders.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(6, 10, 6, 4),
-                    child: Text('Папки', style: Theme.of(context).textTheme.titleSmall),
+                    child: Text(
+                      'Папки',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
                   ),
                 for (final item in folders) folderTile(item),
                 if (tracks.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(6, 18, 6, 4),
-                    child: Text('Композиції', style: Theme.of(context).textTheme.titleSmall),
+                    child: Text(
+                      'Композиції',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
                   ),
                 for (final item in tracks) trackTile(item),
                 if (folders.isEmpty && tracks.isEmpty)
@@ -894,7 +1011,9 @@ class _ExplorerPageState extends State<ExplorerPage> {
                     padding: const EdgeInsets.all(32),
                     child: Center(
                       child: Text(
-                        inTrash ? 'Кошик порожній.' : 'Тут поки порожньо. Створи папку або імпортуй композицію.',
+                        inTrash
+                            ? 'Кошик порожній.'
+                            : 'Тут поки порожньо. Створи папку або імпортуй композицію.',
                         textAlign: TextAlign.center,
                       ),
                     ),
