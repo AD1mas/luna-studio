@@ -1,0 +1,1 @@
+export 'music/score.dart';
