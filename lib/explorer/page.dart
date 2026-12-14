@@ -806,6 +806,10 @@ class _ExplorerPageState extends State<ExplorerPage> {
   @override
   Widget build(BuildContext context) {
     final folders = folderRows, tracks = trackRows;
+    final trackHeaderIndex = folders.isNotEmpty ? folders.length + 1 : 0;
+    final listItemCount =
+        (folders.isNotEmpty ? folders.length + 1 : 0) +
+        (tracks.isNotEmpty ? tracks.length + 1 : 0);
     return Scaffold(
       appBar: AppBar(
         title: Text(inTrash ? 'Кошик' : 'Файли'),
@@ -966,73 +970,53 @@ class _ExplorerPageState extends State<ExplorerPage> {
               ),
             ),
           Expanded(
-            child: ListView(
+            child: ListView.builder(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
-              children: [
-                // if (!inTrash && folderId == null)
-                //   dropTarget(
-                //     tooltip: 'Перемістити сюди',
-                //     trashTarget: true,
-                //     child: Card(
-                //       child: ListTile(
-                //         leading: const Icon(Icons.delete_outline),
-                //         title: const Text('Кошик'),
-                //         subtitle: const Text('Видалені композиції та папки'),
-                //         trailing: Text('${lib.trashCount}'),
-                //         onTap: () => setState(() {
-                //           inTrash = true;
-                //           folderId = null;
-                //           selected.clear();
-                //         }),
-                //       ),
-                //     ),
-                //   ),
-                // if (inTrash && folderId == null)
-                //   dropTarget(
-                //     tooltip: 'Відновити в корінь бібліотеки',
-                //     rootTarget: true,
-                //     child: Card(
-                //       child: ListTile(
-                //         leading: const Icon(Icons.home_outlined),
-                //         title: const Text('Моя бібліотека'),
-                //         onTap: () => setState(() {
-                //           inTrash = false;
-                //           folderId = null;
-                //         }),
-                //       ),
-                //     ),
-                //   ),
-                if (folders.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(6, 10, 6, 4),
-                    child: Text(
-                      'Папки (${folders.length})',
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                  ),
-                for (final item in folders) folderTile(item),
-                if (tracks.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(6, 18, 6, 4),
-                    child: Text(
-                      'Композиції (${tracks.length})',
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                  ),
-                for (final item in tracks) trackTile(item),
-                if (folders.isEmpty && tracks.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Center(
+              itemCount: listItemCount == 0 ? 1 : listItemCount,
+              itemBuilder: (context, index) {
+                if (folders.isNotEmpty) {
+                  if (index == 0) {
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 10, 6, 4),
                       child: Text(
-                        inTrash
-                            ? 'Кошик порожній.'
-                            : 'Тут поки порожньо. Створи папку або імпортуй композицію.',
-                        textAlign: TextAlign.center,
+                        'Папки (${folders.length})',
+                        style: Theme.of(context).textTheme.titleSmall,
                       ),
+                    );
+                  }
+                  if (index <= folders.length) {
+                    return folderTile(folders[index - 1]);
+                  }
+                }
+
+                final trackIndex = index - trackHeaderIndex;
+                if (tracks.isNotEmpty) {
+                  if (trackIndex == 0) {
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 18, 6, 4),
+                      child: Text(
+                        'Композиції (${tracks.length})',
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                    );
+                  }
+                  if (trackIndex > 0) {
+                    return trackTile(tracks[trackIndex - 1]);
+                  }
+                }
+
+                return Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Center(
+                    child: Text(
+                      inTrash
+                          ? 'Кошик порожній.'
+                          : 'Тут поки порожньо. Створи папку або імпортуй композицію.',
+                      textAlign: TextAlign.center,
                     ),
                   ),
-              ],
+                );
+              },
             ),
           ),
         ],
