@@ -57,6 +57,31 @@ void main() {
       expect(child.parentId, source.id);
     });
 
+    test('detects exact content duplicates, not title-only matches', () {
+      final library = Library();
+      final folder = library.createFolder('Archive')..trash = true;
+      final active = Track(Song('Same title', '[C]Original', ''));
+      final exactCopy = Track(
+        Song('Same title', '[C]Original', ''),
+        folder: folder.id,
+      );
+      final titleOnlyMatch = Track(
+        Song('Same title', '[G]Different body', ''),
+        folder: folder.id,
+      );
+      library.tracks.addAll([active, exactCopy, titleOnlyMatch]);
+      final operations = ExplorerOperations(
+        library: library,
+        persist: () async => true,
+        onMoveTrack: (track, toTrash) async => true,
+      );
+
+      final duplicates = operations.findFolderDuplicates(folder);
+
+      expect(duplicates, contains(same(exactCopy)));
+      expect(duplicates, isNot(contains(same(titleOnlyMatch))));
+    });
+
     test('rolls a folder move back when persistence fails', () async {
       final library = Library();
       final source = library.createFolder('Source');
