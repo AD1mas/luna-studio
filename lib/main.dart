@@ -1586,7 +1586,6 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                 label: const Text('Додати пісню'),
               ),
             ),
-            ),
           ),
           ListTile(
             leading: const Icon(Icons.folder_open_outlined),
