@@ -368,7 +368,9 @@ class _ExplorerPageState extends State<ExplorerPage> {
                         if (mounted) Navigator.pop(context);
                       },
                       icon: const Icon(Icons.play_arrow),
-                      label: Text(selectedTracks.length == 1 ? 'Відкрити' : 'Відкрити першу'),
+                      label: Text(
+                        selectedTracks.length == 1 ? 'Відкрити' : 'Відкрити першу',
+                      ),
                     ),
                   ],
                 ),
