@@ -421,6 +421,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
     String symbol(String value) => switch (value) {
       'down' => '↓',
       'up' => '↑',
+      'mute' => '×',
       'rest' => '—',
       _ => value,
     };
