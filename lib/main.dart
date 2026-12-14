@@ -2109,12 +2109,12 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                           icon: Icon(playing ? Icons.stop : Icons.play_arrow),
                           label: Text(playing ? 'Стоп' : 'Грати'),
                         ),
-                        IconButton.filledTonal(
-                          tooltip: lib.muted
-                              ? 'Увімкнути акорди'
-                              : 'Заглушити акорди',
+                        FilledButton.tonalIcon(
                           icon: Icon(
                             lib.muted ? Icons.volume_off : Icons.volume_up,
+                          ),
+                          label: Text(
+                            lib.muted ? 'Звук акордів вимкнено' : 'Звук акордів',
                           ),
                           onPressed: () async {
                             setState(() => lib.muted = !lib.muted);
