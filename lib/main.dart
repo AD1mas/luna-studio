@@ -402,14 +402,13 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
     var customSection = false;
     var numerator = song.meterNumerator;
     var denominator = song.meterDenominator;
-    const strumOptions = ['down', 'rest', 'up', 'mute'];
+    const strumOptions = ['down', 'rest', 'up'];
     const pickOptions = ['6', '5', '4', '3', '2', '1'];
 
     String symbol(String value) => switch (value) {
       'down' => '↓',
       'up' => '↑',
       'rest' => '—',
-      'mute' => '×',
       _ => value,
     };
 
@@ -1821,7 +1820,6 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
       'down': '↓',
       'up': '↑',
       'rest': '—',
-      'mute': '×',
     };
     final values = pattern.map((value) {
       if (type == 'strum') return symbols[value] ?? value;
@@ -2037,7 +2035,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
             ],
           ),
           Text(
-            '6 до 1    ${f.map((v) => v < 0 ? '×' : v).join('   ')}',
+            'Аплікатура · ${f.map((v) => v < 0 ? '×' : v).join('   ')}',
             style: TextStyle(color: context.sea),
           ),
           const SizedBox(height: 16),
