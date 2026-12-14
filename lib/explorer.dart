@@ -543,9 +543,8 @@ class _ExplorerPageState extends State<ExplorerPage> {
         message('Не вдалося перемістити папку.');
         return;
       }
-      // Moving a folder must not navigate the explorer away from its
-      // current location. Keep both the current folder and trash view intact.
-      setState(() {});
+      // Keep the current explorer location; persist() already rebuilds
+      // after the save completes, so do not reset folderId or inTrash.
       return;
     }
     final track = trackById(item.id);
