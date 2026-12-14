@@ -473,7 +473,7 @@ class _ExplorerPageState extends State<ExplorerPage> {
       rootTarget: root,
       child: TextButton(
         onPressed: () => setState(() {
-          inTrash = trash;
+          inTrash = trash || (target != null && lib.isFolderTrashed(target));
           folderId = target;
           selected.clear();
         }),
