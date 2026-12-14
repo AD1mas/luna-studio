@@ -183,10 +183,9 @@ extension _StudioPageView on _StudioState {
         child: Row(
           children: [
             if (wide)
-              Container(
-                width: 280,
+              Material(
                 color: context.paper,
-                child: library(false),
+                child: SizedBox(width: 280, child: library(false)),
               ),
             Expanded(
               child: NotificationListener<UserScrollNotification>(
