@@ -49,6 +49,28 @@ class Song {
   };
 }
 
+bool validRhythm(String type, List<String> pattern) {
+  if (pattern.length > 32) return false;
+  final allowed = switch (type) {
+    'strum' => const {'down', 'up', 'rest'},
+    'picking' => const {'1', '2', '3', '4', '5', '6'},
+    _ => const <String>{},
+  };
+  return pattern.every(allowed.contains);
+}
+
+bool validSectionRhythms(Map<String, dynamic> sections) {
+  if (sections.length > 100) return false;
+  for (final value in sections.values) {
+    if (value is! Map) return false;
+    final type = value['type'];
+    final rawPattern = value['pattern'];
+    if (type is! String || rawPattern is! List) return false;
+    if (!validRhythm(type, List<String>.from(rawPattern))) return false;
+  }
+  return true;
+}
+
 String pack(List<Song> songs) => jsonEncode({'version': 1, 'songs': songs});
 
 List<Song> unpack(String raw) {
@@ -81,7 +103,8 @@ List<Song> unpack(String raw) {
             s.meterNumerator < 2 ||
             s.meterNumerator > 12 ||
             !const [2, 4, 8, 16].contains(s.meterDenominator) ||
-            !const ['strum', 'picking'].contains(s.rhythmType),
+            !validRhythm(s.rhythmType, s.rhythmPattern) ||
+            !validSectionRhythms(s.sectionRhythms),
       )) {
     throw const FormatException();
   }
