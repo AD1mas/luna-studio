@@ -437,4 +437,3 @@ extension _StudioPageView on _StudioState {
     );
   }
 }
-}
