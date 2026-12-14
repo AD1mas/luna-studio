@@ -1801,6 +1801,20 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
     );
   }
 
+  String rhythmLabel(String type, List<String> pattern) {
+    const symbols = {
+      'down': '↓',
+      'up': '↑',
+      'rest': '—',
+      'mute': '×',
+    };
+    final values = pattern.map((value) {
+      if (type == 'strum') return symbols[value] ?? value;
+      return value;
+    }).join('   ');
+    return '${type == 'strum' ? 'Бій' : 'Перебір'} · $values';
+  }
+
   Widget sheet() {
     int ix = 0;
     final lines = <Widget>[];
@@ -1808,6 +1822,23 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
       if (capoLine.hasMatch(line)) continue;
       final heading = section.firstMatch(line);
       if (heading != null) {
+        final sectionName = heading[1]!.trim();
+        final override = song.sectionRhythms[sectionName];
+        if (override is Map) {
+          final type = override['type'] as String? ?? song.rhythmType;
+          final pattern = List<String>.from(override['pattern'] ?? const []);
+          if (pattern.isNotEmpty) {
+            lines.add(
+              Padding(
+                padding: const EdgeInsets.only(top: 10, bottom: 2),
+                child: Text(
+                  rhythmLabel(type, pattern),
+                  style: TextStyle(color: context.sea, fontSize: 12),
+                ),
+              ),
+            );
+          }
+        }
         lines.add(
           Padding(
             padding: const EdgeInsets.only(top: 12, bottom: 6),
@@ -2331,6 +2362,18 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                   shadows: [Shadow(color: ink, blurRadius: 6)],
                 ),
               ),
+              if (song.rhythmPattern.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(
+                    rhythmLabel(song.rhythmType, song.rhythmPattern),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      shadows: [Shadow(color: ink, blurRadius: 6)],
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
