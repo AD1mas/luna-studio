@@ -45,9 +45,11 @@ void main() {
         await tester.tap(find.byTooltip('Пісенник'));
         await tester.pumpAndSettle();
       }
+      await tester.tap(find.text('Провідник'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Кошик').first);
       await tester.pumpAndSettle();
-      expect(find.text('Кошик · 0'), findsOneWidget);
+      expect(find.text('Кошик порожній.'), findsOneWidget);
       await tester.pump();
     });
   }
