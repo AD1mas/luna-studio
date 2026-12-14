@@ -1624,11 +1624,10 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      for (final folder in lib.childrenOf(
-                        activeFolder == '*' || activeFolder == '@all' || activeFolder.isEmpty
-                            ? null
-                            : activeFolder,
-                      ))
+                      if (activeFolder != '' && activeFolder != '@all')
+                        for (final folder in lib.childrenOf(
+                          activeFolder == '*' ? null : activeFolder,
+                        ))
                         DragTarget<Track>(
                           onAcceptWithDetails: (details) =>
                               moveToFolder(details.data, folder.id),
