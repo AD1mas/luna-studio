@@ -109,7 +109,7 @@ void main() {
       Track(
         Song(
           'Ритм',
-          '# Куплет\\n[Am]Текст',
+          '# Куплет\n[Am]Текст',
           '',
           bpm: 96,
           meterNumerator: 6,
