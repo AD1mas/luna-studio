@@ -47,7 +47,7 @@ void main() {
       }
       await tester.tap(find.text('Провідник'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Кошик').first);
+      await tester.tap(find.widgetWithText(ListTile, 'Кошик'));
       await tester.pumpAndSettle();
       expect(find.text('Кошик порожній.'), findsOneWidget);
       await tester.pump();
