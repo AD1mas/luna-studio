@@ -2,6 +2,7 @@ import 'appearance.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/material.dart';
 import 'library.dart';
 import 'package:audioplayers/audioplayers.dart';
@@ -64,10 +65,16 @@ class Studio extends StatefulWidget {
   State<Studio> createState() => _StudioState();
 }
 
-class _StudioState extends State<Studio> {
+class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
   final player = AudioPlayer(),
+      metronomePlayer = AudioPlayer(),
       page = ScrollController(),
       neck = ScrollController();
+  Ticker? scrollTicker;
+  Duration? lastScrollTick;
+  Timer? metronomeTimer;
+  bool metronomeOn = false;
+  int metronomeBeat = 0;
   final cache = <String, Uint8List>{};
   final lib = libraryData;
   List<Track> get tracks => lib.active;
@@ -93,6 +100,7 @@ class _StudioState extends State<Studio> {
   @override
   void initState() {
     super.initState();
+    scrollTicker = createTicker(scrollFrame);
     load();
   }
 
@@ -171,8 +179,11 @@ class _StudioState extends State<Studio> {
   void dispose() {
     timer?.cancel();
     scrollTimer?.cancel();
+    metronomeTimer?.cancel();
+    scrollTicker?.dispose();
     filter.dispose();
     player.dispose();
+    metronomePlayer.dispose();
     page.dispose();
     neck.dispose();
     super.dispose();
@@ -280,23 +291,76 @@ class _StudioState extends State<Studio> {
     }
   }
 
+  void scrollFrame(Duration elapsed) {
+    if (!mounted || !autoScroll || !page.hasClients) return;
+    final previous = lastScrollTick;
+    lastScrollTick = elapsed;
+    if (previous == null) return;
+    final seconds = (elapsed - previous).inMicroseconds / 1000000;
+    final next = page.offset + scrollSpeed * seconds;
+    if (next >= page.position.maxScrollExtent) {
+      stopAutoScroll();
+    } else if (seconds > 0) {
+      page.jumpTo(next);
+    }
+  }
+
+  void stopAutoScroll() {
+    scrollTicker?.stop();
+    lastScrollTick = null;
+    if (mounted && autoScroll) {
+      setState(() => autoScroll = false);
+    } else {
+      autoScroll = false;
+    }
+  }
+
   void toggleAutoScroll() {
     if (autoScroll) {
-      scrollTimer?.cancel();
-      setState(() => autoScroll = false);
+      stopAutoScroll();
       return;
     }
+    if (!page.hasClients || page.position.maxScrollExtent <= 0) {
+      info('Пісня ще не потребує прокручування.');
+      return;
+    }
+    lastScrollTick = null;
     setState(() => autoScroll = true);
-    scrollTimer = Timer.periodic(const Duration(milliseconds: 80), (_) {
-      if (!mounted || !autoScroll || !page.hasClients) return;
-      final next = page.offset + scrollSpeed * .08;
-      if (next >= page.position.maxScrollExtent) {
-        scrollTimer?.cancel();
-        setState(() => autoScroll = false);
-      } else {
-        page.jumpTo(next);
-      }
-    });
+    scrollTicker?.start();
+  }
+
+  void startMetronome() {
+    metronomeTimer?.cancel();
+    metronomeBeat = 0;
+    final interval = Duration(
+      milliseconds: (60000 / song.bpm * 4 / song.meterDenominator)
+          .round()
+          .clamp(1, 60000)
+          .toInt(),
+    );
+    metronomeTick();
+    metronomeTimer = Timer.periodic(interval, (_) => metronomeTick());
+  }
+
+  Future<void> metronomeTick() async {
+    if (!metronomeOn) return;
+    final midi = metronomeBeat == 0 ? 84 : 76;
+    try {
+      final data = cache.putIfAbsent('click-$midi', () => strum([midi]));
+      await metronomePlayer.play(BytesSource(data, mimeType: 'audio/wav'));
+    } catch (_) {}
+    metronomeBeat = (metronomeBeat + 1) % song.meterNumerator;
+  }
+
+  void toggleMetronome() {
+    if (metronomeOn) {
+      metronomeTimer?.cancel();
+      metronomePlayer.stop();
+      setState(() => metronomeOn = false);
+      return;
+    }
+    setState(() => metronomeOn = true);
+    startMetronome();
   }
 
   void loop() {
@@ -1976,7 +2040,7 @@ class _StudioState extends State<Studio> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${song.bpm} BPM   /   ${song.chords.length} акордів',
+                '${song.bpm} BPM   /   ${song.meterNumerator}/${song.meterDenominator}   /   ${song.uniqueChordCount} акорди',
                 style: TextStyle(
                   color: accent,
                   fontSize: 11,
@@ -2022,9 +2086,14 @@ class _StudioState extends State<Studio> {
                 child: library(false),
               ),
             Expanded(
-              child: ListView(
-                controller: page,
-                padding: EdgeInsets.all(wide ? 30 : 14),
+              child: Listener(
+                onPointerDown: (_) {
+                  if (autoScroll) stopAutoScroll();
+                },
+                child: ListView(
+                  controller: page,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.all(wide ? 30 : 14),
                 children: [
                   Row(
                     children: [
@@ -2129,8 +2198,19 @@ class _StudioState extends State<Studio> {
                         step('BPM', song.bpm, 40, 200, (v) {
                           if (playing) loop();
                           setState(() => song.bpm = v);
+                          if (metronomeOn) startMetronome();
                           save();
                         }),
+                        OutlinedButton.icon(
+                          onPressed: editRhythm,
+                          icon: const Icon(Icons.tune),
+                          label: const Text('Ритм'),
+                        ),
+                        FilledButton.tonalIcon(
+                          onPressed: toggleMetronome,
+                          icon: Icon(metronomeOn ? Icons.stop : Icons.timer),
+                          label: Text(metronomeOn ? 'Стоп метроном' : 'Метроном'),
+                        ),
                       ],
                     ),
                   const SizedBox(height: 12),
@@ -2208,6 +2288,7 @@ class _StudioState extends State<Studio> {
                   ],
                   const SizedBox(height: 40),
                 ],
+              ),
               ),
             ),
           ],
