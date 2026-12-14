@@ -145,18 +145,64 @@ class _ExplorerPageState extends State<ExplorerPage> {
     });
   }
 
+  Future<Set<String>?> resolveFolderDuplicates(Folder item) async {
+    final ids = {item.id, ...lib.descendantsOf(item.id).map((f) => f.id)};
+    final duplicates = <Track>[];
+    for (final track in lib.tracks.where(
+      (track) => ids.contains(track.folder) && !track.trash,
+    )) {
+      final existing = lib.match(track.song, except: track);
+      if (existing != null && lib.active.contains(existing)) {
+        duplicates.add(track);
+      }
+    }
+    if (duplicates.isEmpty) return <String>{};
+    final restoreBoth = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Знайдено точні копії'),
+        content: Text(
+          'У бібліотеці вже є композиції з таким самим вмістом: ${duplicates.map((t) => t.song.title).toSet().join(', ')}. Можна відновити обидві копії або залишити ці файли в кошику.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Залишити в кошику'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Відновити обидві'),
+          ),
+        ],
+      ),
+    );
+    if (restoreBoth == null) return null;
+    return restoreBoth ? <String>{} : duplicates.map((t) => t.id).toSet();
+  }
+
   Future<void> restoreFolder(Folder item) async {
+    final keepInBin = await resolveFolderDuplicates(item);
+    if (keepInBin == null) return;
     final tree = lib.folderTree(item.id);
+    final ids = tree.map((f) => f.id).toSet();
     final old = {for (final f in tree) f.id: f.trash};
+    final affectedTracks = lib.tracks.where((t) => ids.contains(t.folder)).toList();
+    final oldTrackTrash = {for (final t in affectedTracks) t.id: t.trash};
     final oldParent = item.parentId;
     if (oldParent != null && lib.isFolderTrashed(oldParent)) item.parentId = null;
     for (final f in tree) {
       f.trash = false;
     }
+    for (final track in affectedTracks) {
+      if (keepInBin.contains(track.id)) track.trash = true;
+    }
     if (!await persist()) {
       item.parentId = oldParent;
       for (final f in tree) {
         f.trash = old[f.id] ?? true;
+      }
+      for (final track in affectedTracks) {
+        track.trash = oldTrackTrash[track.id] ?? false;
       }
       message('Не вдалося відновити папку.');
       return;
@@ -324,17 +370,30 @@ class _ExplorerPageState extends State<ExplorerPage> {
         if (!folder.trash) await setFolderTrash(folder, true);
         return;
       }
+      final keepInBin = folder.trash
+          ? await resolveFolderDuplicates(folder)
+          : <String>{};
+      if (keepInBin == null) return;
       final tree = lib.folderTree(folder.id);
+      final ids = tree.map((f) => f.id).toSet();
       final oldTrash = {for (final f in tree) f.id: f.trash};
+      final affectedTracks = lib.tracks.where((t) => ids.contains(t.folder)).toList();
+      final oldTrackTrash = {for (final t in affectedTracks) t.id: t.trash};
       final oldParent = folder.parentId, oldOrder = folder.order;
       if (folder.trash) {
         for (final f in tree) {
           f.trash = false;
         }
+        for (final track in affectedTracks) {
+          if (keepInBin.contains(track.id)) track.trash = true;
+        }
       }
       if (targetFolder != null && lib.isFolderTrashed(targetFolder)) {
         for (final f in tree) {
           f.trash = oldTrash[f.id] ?? false;
+        }
+        for (final track in affectedTracks) {
+          track.trash = oldTrackTrash[track.id] ?? false;
         }
         message('Спочатку віднови папку-призначення.');
         return;
@@ -342,6 +401,9 @@ class _ExplorerPageState extends State<ExplorerPage> {
       if (!lib.canMoveFolder(folder.id, targetFolder)) {
         for (final f in tree) {
           f.trash = oldTrash[f.id] ?? false;
+        }
+        for (final track in affectedTracks) {
+          track.trash = oldTrackTrash[track.id] ?? false;
         }
         message('Не можна перемістити папку сюди.');
         return;
@@ -352,6 +414,9 @@ class _ExplorerPageState extends State<ExplorerPage> {
         folder.order = oldOrder;
         for (final f in tree) {
           f.trash = oldTrash[f.id] ?? false;
+        }
+        for (final track in affectedTracks) {
+          track.trash = oldTrackTrash[track.id] ?? false;
         }
         message('Не вдалося перемістити папку.');
         return;
