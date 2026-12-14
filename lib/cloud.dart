@@ -1,6 +1,7 @@
 import 'appearance.dart';
 import 'dart:async';
 import 'library.dart';
+import 'version.dart';
 import 'sync.dart';
 import 'session_native.dart' if (dart.library.js_interop) 'session_web.dart';
 
@@ -742,7 +743,7 @@ class _CloudState extends State<CloudPage> {
                 Padding(
                   padding: EdgeInsets.all(12),
                   child: Text(
-                    'Luna Studio · v${const String.fromEnvironment("LUNA_VERSION", defaultValue: "0.4.0")} · code ${const String.fromEnvironment("LUNA_VERSION_CODE", defaultValue: "40")} · build #${const String.fromEnvironment("LUNA_BUILD", defaultValue: "dev")}',
+                    'Luna Studio · v$lunaVersion · code $lunaVersionCode · build #$lunaBuild',
                     style: TextStyle(color: context.soft),
                   ),
                 ),
