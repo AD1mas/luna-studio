@@ -985,7 +985,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
     );
     if (mounted) {
       setState(() {
-        current = tracks.isEmpty ? 0 : current.clamp(0, tracks.length - 1);
+        current = tracks.isEmpty ? 0 : current.clamp(0, tracks.length - 1).toInt();
       });
     }
   }
