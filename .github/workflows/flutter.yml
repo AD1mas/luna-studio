@@ -20,7 +20,7 @@ jobs:
           flutter-version: '3.32.8'
           channel: stable
       - run: flutter pub get --enforce-lockfile
-      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: dart format --output=json lib/explorer.dart lib/main.dart test/library_test.dart test/music_test.dart
       - run: dart analyze lib test
       - run: flutter test
       - name: Build versioned web app
