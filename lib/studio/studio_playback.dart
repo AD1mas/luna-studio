@@ -80,7 +80,7 @@ extension _StudioPlayback on _StudioState {
   List<int> fingering(Chord c) => selected.fingers[c.label] ?? c.shape;
   void hit(int i) {
     final f = fingering(song.chords[i]);
-    setState(() => pos = i);
+    updateState(() => pos = i);
     if (!lib.muted)
       sound([
         for (int j = 0; j < 6; j++)
@@ -111,7 +111,7 @@ extension _StudioPlayback on _StudioState {
     scrollTicker?.stop();
     lastScrollTick = null;
     if (mounted && autoScroll) {
-      setState(() => autoScroll = false);
+      updateState(() => autoScroll = false);
     } else {
       autoScroll = false;
     }
@@ -127,7 +127,7 @@ extension _StudioPlayback on _StudioState {
       return;
     }
     lastScrollTick = null;
-    setState(() => autoScroll = true);
+    updateState(() => autoScroll = true);
     scrollTicker?.start();
   }
 
@@ -174,16 +174,16 @@ extension _StudioPlayback on _StudioState {
     if (metronomeOn) {
       metronomeTimer?.cancel();
       metronomePlayer.stop();
-      setState(() => metronomeOn = false);
+      updateState(() => metronomeOn = false);
       return;
     }
-    setState(() => metronomeOn = true);
+    updateState(() => metronomeOn = true);
     startMetronome();
   }
 
   void loop() {
     timer?.cancel();
-    setState(() => playing = !playing);
+    updateState(() => playing = !playing);
     if (!playing) {
       player.stop();
       stopAutoScroll();
