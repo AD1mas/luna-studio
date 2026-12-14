@@ -826,9 +826,9 @@ class _ExplorerPageState extends State<ExplorerPage> {
               ),
             if (track.trash && !lib.isFolderTrashed(track.folder))
               const PopupMenuItem(value: 'restore', child: Text('Відновити')),
-            const PopupMenuItem(
+            PopupMenuItem(
               value: 'move',
-              child: Text('Перемістити в папку'),
+              child: Text(deleted ? 'Відновити до папки' : 'Перемістити в папку'),
             ),
             if (deleted)
               const PopupMenuItem(
