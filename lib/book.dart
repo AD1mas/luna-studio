@@ -50,7 +50,9 @@ class Song {
 }
 
 bool validRhythm(String type, List<String> pattern) {
-  if (pattern.length > 32) return false;
+  if (!const ['strum', 'picking'].contains(type) || pattern.length > 32) {
+    return false;
+  }
   final allowed = switch (type) {
     'strum' => const {'down', 'up', 'rest'},
     'picking' => const {'1', '2', '3', '4', '5', '6'},
