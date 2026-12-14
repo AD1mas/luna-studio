@@ -2404,7 +2404,6 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                           ),
                         if (wide) ...[
                           const SizedBox(width: 10),
-                          binButton(),
                           menu,
                         ],
                         if (!wide) ...[
