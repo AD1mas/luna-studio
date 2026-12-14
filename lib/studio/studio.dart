@@ -14,7 +14,7 @@ import '../book.dart';
 import '../cloud.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../art.dart';
-import '../editor.dart';
+import 'editor.dart';
 import '../explorer/page.dart';
 
 part 'studio_state.dart';
