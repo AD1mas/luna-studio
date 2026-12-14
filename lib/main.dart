@@ -415,7 +415,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
     var customSection = false;
     var numerator = song.meterNumerator;
     var denominator = song.meterDenominator;
-    const strumOptions = ['down', 'rest', 'up'];
+    const strumOptions = ['down', 'up', 'mute', 'rest'];
     const pickOptions = ['6', '5', '4', '3', '2', '1'];
 
     String symbol(String value) => switch (value) {
@@ -1773,7 +1773,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
   }
 
   String rhythmLabel(String type, List<String> pattern) {
-    const symbols = {'down': '↓', 'up': '↑', 'rest': '—'};
+    const symbols = {'down': '↓', 'up': '↑', 'mute': '×', 'rest': '—'};
     final values = pattern
         .map((value) {
           if (type == 'strum') return symbols[value] ?? value;
@@ -2263,31 +2263,33 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
         (id: 4, icon: Icons.edit_note, label: 'Чернетки'),
       (id: 2, icon: Icons.delete_outline, label: 'У кошик цього пристрою'),
     ], action);
-    final status = <Widget>[
-      Flexible(
-        fit: wide ? FlexFit.loose : FlexFit.tight,
-        child: TextButton.icon(
-          style: TextButton.styleFrom(
-            backgroundColor: context.paper,
-            alignment: Alignment.centerLeft,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
+    final status = SizedBox(
+      width: 360,
+      child: TextButton.icon(
+        style: TextButton.styleFrom(
+          backgroundColor: context.paper,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
           ),
-          onPressed: selected.private ? null : () => sync(false),
-          icon: Icon(
-            selected.issue.isNotEmpty ? Icons.sync_problem : Icons.sync,
-            color: selected.issue.isNotEmpty
-                ? context.colors.error
-                : context.sea,
+        ),
+        onPressed: selected.private ? null : () => sync(false),
+        icon: Icon(
+          selected.issue.isNotEmpty ? Icons.sync_problem : Icons.sync,
+          color: selected.issue.isNotEmpty
+              ? context.colors.error
+              : context.sea,
+        ),
+        label: Flexible(
+          child: Text(
+            stateOf(selected),
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
           ),
-          label: Text(stateOf(selected), overflow: TextOverflow.ellipsis),
         ),
       ),
-
-      const SizedBox(width: 8),
-    ];
+    );
     final list = song.chords;
     final tools = list.isEmpty ? const SizedBox() : lab(list[pos]);
     final header = ClipRRect(
@@ -2359,11 +2361,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                 child: library(false),
               ),
             Expanded(
-              child: Listener(
-                onPointerDown: (_) {
-                  if (autoScroll) stopAutoScroll();
-                },
-                child: ListView(
+              child: ListView(
                   controller: page,
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: EdgeInsets.all(wide ? 30 : 14),
@@ -2426,13 +2424,15 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                       ],
                     ),
                     if (!wide) const SizedBox(height: 8),
-                    if (!wide) Row(children: [...status, menu]),
+                    if (!wide) Row(children: [menu]),
                     if (blocked)
                       Text(
                         'Локальне сховище недоступне. Збережи копію перед виходом.',
                         style: TextStyle(color: context.colors.error),
                       ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 10),
+                    Center(child: status),
+                    const SizedBox(height: 14),
                     header,
                     const SizedBox(height: 18),
                     if (list.isNotEmpty)
@@ -2552,13 +2552,25 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(child: sheet()),
+                          Expanded(
+                            child: Listener(
+                              onPointerDown: (_) {
+                                if (autoScroll) stopAutoScroll();
+                              },
+                              child: sheet(),
+                            ),
+                          ),
                           const SizedBox(width: 20),
                           SizedBox(width: 410, child: tools),
                         ],
                       )
                     else ...[
-                      sheet(),
+                      Listener(
+                        onPointerDown: (_) {
+                          if (autoScroll) stopAutoScroll();
+                        },
+                        child: sheet(),
+                      ),
                       const SizedBox(height: 20),
                       tools,
                     ],
