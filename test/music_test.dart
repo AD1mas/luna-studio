@@ -36,7 +36,7 @@ void main() {
   test('counts unique chords and preserves rhythm metadata', () {
     final song = Song(
       'Ритм',
-      '# Куплет\\n[Am]Один [F]ряд\\n# Приспів\\n[Am]Знову [F]тут',
+      '# Куплет\n[Am]Один [F]ряд\n# Приспів\n[Am]Знову [F]тут',
       'Приватна нотатка',
       bpm: 92,
       meterNumerator: 6,
@@ -83,5 +83,4 @@ void main() {
     expect(restored.rhythmPattern, isEmpty);
     expect(restored.uniqueChordCount, 1);
   });
-
 }
