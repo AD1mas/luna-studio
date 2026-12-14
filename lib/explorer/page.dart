@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'library.dart';
-import 'explorer/operations.dart';
+import '../library.dart';
+import 'operations.dart';
 
 class ExplorerItem {
   final String id;
