@@ -10,10 +10,7 @@ void main() {
       final source = library.createFolder('Source');
       final child = library.createFolder('Child', parentId: source.id);
       final destination = library.createFolder('Destination');
-      final track = Track(
-        Song('Song', '[C]Text', ''),
-        folder: child.id,
-      );
+      final track = Track(Song('Song', '[C]Text', ''), folder: child.id);
       library.tracks.add(track);
       final operations = ExplorerOperations(
         library: library,
@@ -49,10 +46,7 @@ void main() {
         keepInBin: {},
       );
 
-      expect(
-        result.failure,
-        ExplorerOperationFailure.invalidFolderMove,
-      );
+      expect(result.failure, ExplorerOperationFailure.invalidFolderMove);
       expect(source.parentId, isNull);
       expect(child.parentId, source.id);
     });
@@ -108,70 +102,64 @@ void main() {
       expect(track.trash, isFalse);
     });
 
-    test('restores a folder tree while keeping selected duplicates in trash',
-        () async {
-      final library = Library();
-      final parent = library.createFolder('Deleted parent')..trash = true;
-      final folder = library.createFolder(
-        'Folder',
-        parentId: parent.id,
-      )..trash = true;
-      final child = library.createFolder(
-        'Child',
-        parentId: folder.id,
-      )..trash = true;
-      final duplicate = Track(
-        Song('Duplicate', '[C]Text', ''),
-        folder: child.id,
-      );
-      library.tracks.add(duplicate);
-      final operations = ExplorerOperations(
-        library: library,
-        persist: () async => true,
-        onMoveTrack: (track, toTrash) async => true,
-      );
+    test(
+      'restores a folder tree while keeping selected duplicates in trash',
+      () async {
+        final library = Library();
+        final parent = library.createFolder('Deleted parent')..trash = true;
+        final folder = library.createFolder('Folder', parentId: parent.id)
+          ..trash = true;
+        final child = library.createFolder('Child', parentId: folder.id)
+          ..trash = true;
+        final duplicate = Track(
+          Song('Duplicate', '[C]Text', ''),
+          folder: child.id,
+        );
+        library.tracks.add(duplicate);
+        final operations = ExplorerOperations(
+          library: library,
+          persist: () async => true,
+          onMoveTrack: (track, toTrash) async => true,
+        );
 
-      final saved = await operations.restoreFolder(
-        folder,
-        keepInBin: {duplicate.id},
-      );
+        final saved = await operations.restoreFolder(
+          folder,
+          keepInBin: {duplicate.id},
+        );
 
-      expect(saved, isTrue);
-      expect(folder.parentId, isNull);
-      expect(folder.trash, isFalse);
-      expect(child.trash, isFalse);
-      expect(duplicate.trash, isTrue);
-    });
+        expect(saved, isTrue);
+        expect(folder.parentId, isNull);
+        expect(folder.trash, isFalse);
+        expect(child.trash, isFalse);
+        expect(duplicate.trash, isTrue);
+      },
+    );
 
-    test('rolls back permanent folder deletion when persistence fails',
-        () async {
-      final library = Library();
-      final folder = library.createFolder('Folder')..trash = true;
-      final child = library.createFolder(
-        'Child',
-        parentId: folder.id,
-      )..trash = true;
-      final track = Track(
-        Song('Song', 'Text', ''),
-        folder: child.id,
-        rev: 4,
-      );
-      library.tracks.add(track);
-      final operations = ExplorerOperations(
-        library: library,
-        persist: () async => false,
-        onMoveTrack: (track, toTrash) async => true,
-      );
+    test(
+      'rolls back permanent folder deletion when persistence fails',
+      () async {
+        final library = Library();
+        final folder = library.createFolder('Folder')..trash = true;
+        final child = library.createFolder('Child', parentId: folder.id)
+          ..trash = true;
+        final track = Track(Song('Song', 'Text', ''), folder: child.id, rev: 4);
+        library.tracks.add(track);
+        final operations = ExplorerOperations(
+          library: library,
+          persist: () async => false,
+          onMoveTrack: (track, toTrash) async => true,
+        );
 
-      final saved = await operations.purgeFolder(folder);
+        final saved = await operations.purgeFolder(folder);
 
-      expect(saved, isFalse);
-      expect(library.folderById(folder.id), same(folder));
-      expect(library.folderById(child.id), same(child));
-      expect(library.tracks, contains(same(track)));
-      expect(track.trash, isFalse);
-      expect(library.removed, isEmpty);
-    });
+        expect(saved, isFalse);
+        expect(library.folderById(folder.id), same(folder));
+        expect(library.folderById(child.id), same(child));
+        expect(library.tracks, contains(same(track)));
+        expect(track.trash, isFalse);
+        expect(library.removed, isEmpty);
+      },
+    );
 
     test('restores a track after a failed trash callback', () async {
       final library = Library();
@@ -197,38 +185,41 @@ void main() {
       expect(track.trash, isFalse);
     });
 
-    test('clears trashed folders and tracks as one persisted operation', () async {
-      final library = Library();
-      final folder = library.createFolder('Folder')..trash = true;
-      final child = library.createFolder(
-        'Child',
-        parentId: folder.id,
-      );
-      final nestedTrack = Track(
-        Song('Nested', 'Text', ''),
-        folder: child.id,
-        rev: 2,
-      );
-      final looseTrack = Track(
-        Song('Loose', 'Text', ''),
-        rev: 3,
-        trash: true,
-      );
-      library.tracks.addAll([nestedTrack, looseTrack]);
-      final operations = ExplorerOperations(
-        library: library,
-        persist: () async => true,
-        onMoveTrack: (track, toTrash) async => true,
-      );
+    test(
+      'clears trashed folders and tracks as one persisted operation',
+      () async {
+        final library = Library();
+        final folder = library.createFolder('Folder')..trash = true;
+        final child = library.createFolder('Child', parentId: folder.id);
+        final nestedTrack = Track(
+          Song('Nested', 'Text', ''),
+          folder: child.id,
+          rev: 2,
+        );
+        final looseTrack = Track(
+          Song('Loose', 'Text', ''),
+          rev: 3,
+          trash: true,
+        );
+        library.tracks.addAll([nestedTrack, looseTrack]);
+        final operations = ExplorerOperations(
+          library: library,
+          persist: () async => true,
+          onMoveTrack: (track, toTrash) async => true,
+        );
 
-      expect(operations.hasTrash, isTrue);
-      final saved = await operations.clearTrash();
+        expect(operations.hasTrash, isTrue);
+        final saved = await operations.clearTrash();
 
-      expect(saved, isTrue);
-      expect(library.folders, isEmpty);
-      expect(library.tracks, isEmpty);
-      expect(library.removed, {'${nestedTrack.id}': 2, '${looseTrack.id}': 3});
-      expect(operations.hasTrash, isFalse);
-    });
+        expect(saved, isTrue);
+        expect(library.folders, isEmpty);
+        expect(library.tracks, isEmpty);
+        expect(library.removed, {
+          '${nestedTrack.id}': 2,
+          '${looseTrack.id}': 3,
+        });
+        expect(operations.hasTrash, isFalse);
+      },
+    );
   });
 }

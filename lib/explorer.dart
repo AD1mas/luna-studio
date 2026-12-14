@@ -191,7 +191,9 @@ class _ExplorerPageState extends State<ExplorerPage> {
       ),
     );
     if (!mounted || restoreBoth == null) return null;
-    return restoreBoth ? <String>{} : duplicates.map((track) => track.id).toSet();
+    return restoreBoth
+        ? <String>{}
+        : duplicates.map((track) => track.id).toSet();
   }
 
   Future<void> restoreFolder(Folder item) async {
@@ -432,8 +434,7 @@ class _ExplorerPageState extends State<ExplorerPage> {
       );
       if (result.failure == ExplorerOperationFailure.destinationTrashed) {
         message('Спочатку віднови папку-призначення.');
-      } else if (result.failure ==
-          ExplorerOperationFailure.invalidFolderMove) {
+      } else if (result.failure == ExplorerOperationFailure.invalidFolderMove) {
         message('Не можна перемістити папку сюди.');
       } else if (result.failure == ExplorerOperationFailure.saveFailed) {
         message('Не вдалося перемістити папку.');

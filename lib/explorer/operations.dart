@@ -111,7 +111,9 @@ class ExplorerOperations {
     final oldRemoved = Map<String, int>.from(library.removed);
 
     for (final track
-        in library.tracks.where((track) => ids.contains(track.folder)).toList()) {
+        in library.tracks
+            .where((track) => ids.contains(track.folder))
+            .toList()) {
       track.trash = true;
       library.purge(track);
     }
@@ -260,7 +262,9 @@ class ExplorerOperations {
 
   Future<bool> clearTrash() async {
     final roots = library.folders
-        .where((folder) => folder.trash && !library.isFolderTrashed(folder.parentId))
+        .where(
+          (folder) => folder.trash && !library.isFolderTrashed(folder.parentId),
+        )
         .toList();
     final separateTracks = library.tracks
         .where((track) => track.trash && !library.isFolderTrashed(track.folder))
@@ -278,7 +282,10 @@ class ExplorerOperations {
       ids.addAll([root.id, ...library.descendantsOf(root.id).map((f) => f.id)]);
     }
     final affected = library.tracks
-        .where((track) => separateTracks.contains(track) || ids.contains(track.folder))
+        .where(
+          (track) =>
+              separateTracks.contains(track) || ids.contains(track.folder),
+        )
         .toList();
     for (final track in affected) {
       track.trash = true;
