@@ -92,9 +92,14 @@ class _ExplorerPageState extends State<ExplorerPage> {
   Future<bool> persist() async {
     if (busy) return false;
     setState(() => busy = true);
-    final ok = await widget.onSave();
-    if (mounted) setState(() => busy = false);
-    return ok;
+    try {
+      return await widget.onSave();
+    } catch (error, stackTrace) {
+      debugPrint('Explorer save failed: $error\n$stackTrace');
+      return false;
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
 
   void message(String value) {
@@ -200,7 +205,7 @@ class _ExplorerPageState extends State<ExplorerPage> {
         ],
       ),
     );
-    if (restoreBoth == null) return null;
+    if (!mounted || restoreBoth == null) return null;
     return restoreBoth ? <String>{} : duplicates.map((t) => t.id).toSet();
   }
 
