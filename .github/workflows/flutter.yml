@@ -25,13 +25,9 @@ jobs:
       - run: flutter test
       - name: Build versioned web app
         run: |
-          APP_VERSION=$(sed -n 's/^version: \\([^+]*\\)+.*/\\1/p' pubspec.yaml)
-          APP_VERSION_CODE=$(sed -n 's/^version: .*+\\([0-9]*\\)$/\\1/p' pubspec.yaml)
-          flutter build web --no-web-resources-cdn \\
-            --dart-define="LUNA_WEB_APP_ID=$LUNA_WEB_APP_ID" \\
-            --dart-define="LUNA_VERSION=$APP_VERSION" \\
-            --dart-define="LUNA_VERSION_CODE=$APP_VERSION_CODE" \\
-            --dart-define="LUNA_BUILD=$GITHUB_RUN_NUMBER"
+          APP_VERSION=$(grep '^version:' pubspec.yaml | cut -d' ' -f2 | cut -d+ -f1)
+          APP_VERSION_CODE=$(grep '^version:' pubspec.yaml | cut -d+ -f2)
+          flutter build web --no-web-resources-cdn --dart-define="LUNA_WEB_APP_ID=$LUNA_WEB_APP_ID" --dart-define="LUNA_VERSION=$APP_VERSION" --dart-define="LUNA_VERSION_CODE=$APP_VERSION_CODE" --dart-define="LUNA_BUILD=$GITHUB_RUN_NUMBER"
         env:
           LUNA_WEB_APP_ID: ${{ vars.LUNA_WEB_APP_ID }}
       - name: Package Firebase Hosting site
