@@ -3,6 +3,11 @@ import 'package:luna_studio/music.dart';
 import 'package:luna_studio/book.dart';
 
 void main() {
+  test('strumming distinguishes muted hits from rests', () {
+    expect(validRhythm('strum', ['down', 'mute', 'rest', 'up']), isTrue);
+    expect(validRhythm('strum', ['down', 'silence']), isFalse);
+  });
+
   test('Generated shapes contain exactly chord tones', () {
     for (final root in notes) {
       for (final suffix in intervals.keys) {

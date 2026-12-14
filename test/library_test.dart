@@ -5,6 +5,22 @@ import 'package:luna_studio/book.dart';
 import 'package:luna_studio/library.dart';
 
 void main() {
+  test(
+    'last-opened timestamp survives storage and old records default safely',
+    () {
+      final track = Track(
+        Song('Нещодавно відкрита', '', ''),
+        lastOpened: 1730000000000,
+      );
+      final encoded =
+          jsonDecode(jsonEncode(track.toJson())) as Map<String, dynamic>;
+      expect(Track.from(encoded).lastOpened, 1730000000000);
+
+      encoded.remove('lastOpened');
+      expect(Track.from(encoded).lastOpened, 0);
+    },
+  );
+
   test('nested folders and assignments survive serialization', () {
     final library = Library();
     final collection = library.createFolder('Мої пісні');

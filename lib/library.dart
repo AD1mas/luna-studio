@@ -50,7 +50,7 @@ class Track {
   String id;
   Song song;
   Song? base;
-  int rev, checked;
+  int rev, checked, lastOpened;
   bool trash, private, legacy;
   String folder;
   String issue = '';
@@ -61,6 +61,7 @@ class Track {
     String? id,
     this.rev = 0,
     this.checked = 0,
+    this.lastOpened = 0,
     this.trash = false,
     this.private = false,
     this.legacy = false,
@@ -90,6 +91,7 @@ class Track {
     'base': base,
     'rev': rev,
     'checked': checked,
+    'lastOpened': lastOpened,
     'issue': issue,
     'trash': trash,
     'private': private,
@@ -104,6 +106,7 @@ class Track {
           id: j['id'],
           rev: j['rev'],
           checked: j['checked'],
+          lastOpened: j['lastOpened'] ?? 0,
           trash: j['trash'],
           private: j['private'],
           legacy: j['legacy'],

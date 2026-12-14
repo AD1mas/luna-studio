@@ -54,7 +54,7 @@ bool validRhythm(String type, List<String> pattern) {
     return false;
   }
   final allowed = switch (type) {
-    'strum' => const {'down', 'up', 'rest'},
+    'strum' => const {'down', 'up', 'mute', 'rest'},
     'picking' => const {'1', '2', '3', '4', '5', '6'},
     _ => const <String>{},
   };

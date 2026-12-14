@@ -40,7 +40,12 @@ void main() {
       await tester.tap(find.text('Скасувати'));
       await tester.pumpAndSettle();
       expect(vault.current.active, hasLength(1));
-      await tester.tap(find.byTooltip('Кошик (0)'));
+      expect(find.byTooltip('Кошик (0)'), findsNothing);
+      if (width < 700) {
+        await tester.tap(find.byTooltip('Пісенник'));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text('Кошик').first);
       await tester.pumpAndSettle();
       expect(find.text('Кошик · 0'), findsOneWidget);
       await tester.pump();

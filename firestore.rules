@@ -17,7 +17,7 @@ service cloud.firestore {
           && d.rhythmType in ['strum', 'picking']
           && d.rhythmPattern is list && d.rhythmPattern.size() <= 32
           && (d.rhythmType == 'strum'
-            ? d.rhythmPattern.hasOnly(['down', 'up', 'rest'])
+            ? d.rhythmPattern.hasOnly(['down', 'up', 'mute', 'rest'])
             : d.rhythmPattern.hasOnly(['1', '2', '3', '4', '5', '6']))
           && d.sectionRhythms is map && d.sectionRhythms.size() <= 100
           && d.rev is int && d.updatedAt == request.time;
