@@ -83,4 +83,13 @@ void main() {
     expect(restored.rhythmPattern, isEmpty);
     expect(restored.uniqueChordCount, 1);
   });
+  test('metronome click is a short valid WAV sample', () {
+    final sample = clickSample(84);
+    expect(sample.length, 44 + 2 * (22050 ~/ 12));
+    expect(sample[0], 0x52);
+    expect(sample[1], 0x49);
+    expect(sample[2], 0x46);
+    expect(sample[3], 0x46);
+  });
+
 }
