@@ -43,7 +43,7 @@ extension _StudioLibraryView on _StudioState {
             padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
             child: TextField(
               controller: filter,
-              onChanged: (_) => setState(() {}),
+              onChanged: (_) => updateState(() {}),
               decoration: const InputDecoration(
                 isDense: true,
                 prefixIcon: Icon(Icons.search),
@@ -75,7 +75,7 @@ extension _StudioLibraryView on _StudioState {
                 ),
               ],
               onChanged: (value) =>
-                  setState(() => sortMode = value ?? 'recent'),
+                  updateState(() => sortMode = value ?? 'recent'),
             ),
           ),
 
@@ -434,7 +434,7 @@ extension _StudioLibraryView on _StudioState {
             ],
             selected: {all},
             showSelectedIcon: false,
-            onSelectionChanged: (s) => setState(() => all = s.first),
+            onSelectionChanged: (s) => updateState(() => all = s.first),
           ),
           const SizedBox(height: 16),
           Row(
