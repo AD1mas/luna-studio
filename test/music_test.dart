@@ -2,7 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:luna_studio/music.dart';
 import 'package:luna_studio/book.dart';
 
-void main() {\n  test('strumming distinguishes muted hits from rests', () {\n    expect(validRhythm('strum', ['down', 'mute', 'rest', 'up']), isTrue);\n    expect(validRhythm('strum', ['down', 'silence']), isFalse);\n  });\n
+void main() {
+  test('strumming distinguishes muted hits from rests', () {
+    expect(validRhythm('strum', ['down', 'mute', 'rest', 'up']), isTrue);
+    expect(validRhythm('strum', ['down', 'silence']), isFalse);
+  });
+
   test('Generated shapes contain exactly chord tones', () {
     for (final root in notes) {
       for (final suffix in intervals.keys) {
@@ -36,7 +41,10 @@ void main() {\n  test('strumming distinguishes muted hits from rests', () {\n   
   test('counts unique chords and preserves rhythm metadata', () {
     final song = Song(
       'Ритм',
-      '# Куплет\n[Am]Один [F]ряд\n# Приспів\n[Am]Знову [F]тут',
+      '# Куплет
+[Am]Один [F]ряд
+# Приспів
+[Am]Знову [F]тут',
       'Приватна нотатка',
       bpm: 92,
       meterNumerator: 6,
