@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:luna_studio/music.dart';
 import 'package:luna_studio/book.dart';
 
-void main() {
+void main() {\n  test('strumming distinguishes muted hits from rests', () {\n    expect(validRhythm('strum', ['down', 'mute', 'rest', 'up']), isTrue);\n    expect(validRhythm('strum', ['down', 'silence']), isFalse);\n  });\n
   test('Generated shapes contain exactly chord tones', () {
     for (final root in notes) {
       for (final suffix in intervals.keys) {
