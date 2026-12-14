@@ -861,7 +861,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
     int binMatches = 0, sameNames = 0;
     for (final song in batch) {
       if (!seen.add(signature(song))) {
-        if (lib.match(song)?.trash == true) binMatches++;
+        if (lib.tracks.any(\n          (track) => track.trash && signature(track.song) == signature(song),\n        )) {\n          binMatches++;\n        }
         continue;
       }
       if (!names.add(song.title.trim().toLowerCase())) sameNames++;
@@ -901,7 +901,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
           if (binMatches > 0)
             TextButton(
               onPressed: () => Navigator.pop(ctx, 1),
-              child: const Text('До кошика'),
+              child: const Text('Переглянути кошик'),
             ),
           if (add.isNotEmpty)
             FilledButton(
@@ -1065,7 +1065,8 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
     if (busy || track.trash == trash || !lib.tracks.contains(track)) return;
     if (!trash &&
         tracks.any((t) => signature(t.song) == signature(track.song))) {
-      info('Така пісня вже є в бібліотеці. Копія залишилась у кошику.');
+      info('Точна копія вже є в бібліотеці. Можеш видалити зайву копію з кошика.');
+      await purge([track]);
       return;
     }
     final previous = current;
