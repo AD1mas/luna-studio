@@ -8,6 +8,7 @@ void main() {
     expect(validRhythm('strum', ['down', 'silence']), isFalse);
   });
 
+
   test('Generated shapes contain exactly chord tones', () {
     for (final root in notes) {
       for (final suffix in intervals.keys) {
@@ -41,10 +42,7 @@ void main() {
   test('counts unique chords and preserves rhythm metadata', () {
     final song = Song(
       'Ритм',
-      '# Куплет
-[Am]Один [F]ряд
-# Приспів
-[Am]Знову [F]тут',
+      '# Куплет\n[Am]Один [F]ряд\n# Приспів\n[Am]Знову [F]тут',
       'Приватна нотатка',
       bpm: 92,
       meterNumerator: 6,
