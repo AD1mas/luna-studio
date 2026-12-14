@@ -1047,9 +1047,15 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
         break;
       case 'recent':
       default:
+        final order = {
+          for (var index = 0; index < tracks.length; index++)
+            tracks[index].id: index,
+        };
         rows.sort((a, b) {
           final opened = b.lastOpened.compareTo(a.lastOpened);
-          return opened != 0 ? opened : b.checked.compareTo(a.checked);
+          return opened != 0
+              ? opened
+              : order[a.id]!.compareTo(order[b.id]!);
         });
         break;
     }
@@ -1569,28 +1575,17 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () {
-                      closeDrawer();
-                      addSong();
-                    },
-                    icon: const Icon(Icons.add),
-                    label: const Text('Додати пісню'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                IconButton.filledTonal(
-                  tooltip: 'Провідник',
-                  onPressed: () {
-                    closeDrawer();
-                    openExplorer();
-                  },
-                  icon: const Icon(Icons.folder_open_outlined),
-                ),
-              ],
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () {
+                  closeDrawer();
+                  addSong();
+                },
+                icon: const Icon(Icons.add),
+                label: const Text('Додати пісню'),
+              ),
+            ),
             ),
           ),
           ListTile(
