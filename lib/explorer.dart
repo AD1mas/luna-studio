@@ -361,9 +361,7 @@ class _ExplorerPageState extends State<ExplorerPage> {
           (folder) =>
               !folder.trash &&
               folder.id != item.id &&
-              !lib
-                  .descendantsOf(item.id)
-                  .any((child) => child.id == folder.id),
+              !lib.descendantsOf(item.id).any((child) => child.id == folder.id),
         )
         .toList();
     final destination = await showModalBottomSheet<String?>(
