@@ -1937,7 +1937,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
       (id: 2, icon: Icons.delete_outline, label: 'У кошик цього пристрою'),
     ], action);
     final status = SizedBox(
-      width: 360,
+      width: wide ? 360 : double.infinity,
       child: TextButton.icon(
         style: TextButton.styleFrom(
           backgroundColor: context.paper,
@@ -1952,12 +1952,10 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
           selected.issue.isNotEmpty ? Icons.sync_problem : Icons.sync,
           color: selected.issue.isNotEmpty ? context.colors.error : context.sea,
         ),
-        label: Flexible(
-          child: Text(
-            stateOf(selected),
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-          ),
+        label: Text(
+          stateOf(selected),
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
         ),
       ),
     );
