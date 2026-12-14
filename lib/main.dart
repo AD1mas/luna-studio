@@ -1569,37 +1569,43 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
               if (!lib.flatView)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      ChoiceChip(
-                        label: Text('Усі · ${tracks.length}'),
-                        selected: activeFolder == '*',
-                        onSelected: (_) => setState(() => activeFolder = '*'),
-                      ),
-                      ChoiceChip(
-                        label: Text(
-                          'Без папки · ${tracks.where((t) => t.folder.isEmpty).length}',
-                        ),
-                        selected: activeFolder.isEmpty,
-                        onSelected: (_) => setState(() => activeFolder = ''),
-                      ),
-                      if (activeFolder.isNotEmpty && activeFolder != '*')
-                        ActionChip(
-                          avatar: const Icon(Icons.arrow_upward),
-                          label: Text(
-                            lib.folderById(activeFolder)?.parentId == null
-                                ? 'Усі папки'
-                                : lib.folderPath(
-                                    lib.folderById(activeFolder)!.parentId!,
-                                  ),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          ChoiceChip(
+                            label: Text('Усі · ${tracks.length}'),
+                            selected: activeFolder == '*',
+                            onSelected: (_) => setState(() => activeFolder = '*'),
                           ),
-                          onPressed: () => setState(
-                            () => activeFolder =
-                                lib.folderById(activeFolder)?.parentId ?? '*',
+                          ChoiceChip(
+                            label: Text(
+                              'Без папки · ${tracks.where((t) => t.folder.isEmpty).length}',
+                            ),
+                            selected: activeFolder.isEmpty,
+                            onSelected: (_) => setState(() => activeFolder = ''),
                           ),
-                        ),
+                          if (activeFolder.isNotEmpty && activeFolder != '*')
+                            ActionChip(
+                              avatar: const Icon(Icons.arrow_upward),
+                              label: Text(
+                                lib.folderById(activeFolder)?.parentId == null
+                                    ? 'Усі папки'
+                                    : lib.folderPath(
+                                        lib.folderById(activeFolder)!.parentId!,
+                                      ),
+                              ),
+                              onPressed: () => setState(
+                                () => activeFolder =
+                                    lib.folderById(activeFolder)?.parentId ?? '*',
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
                       for (final folder in lib.childrenOf(
                         activeFolder == '*' || activeFolder.isEmpty
                             ? null
@@ -1612,12 +1618,8 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                               DragTarget<Folder>(
                                 onAcceptWithDetails: (details) =>
                                     moveFolderTo(details.data, folder),
-                                builder:
-                                    (
-                                      context,
-                                      folderCandidates,
-                                      folderRejected,
-                                    ) => LongPressDraggable<Folder>(
+                                builder: (context, folderCandidates, folderRejected) =>
+                                    LongPressDraggable<Folder>(
                                       data: folder,
                                       feedback: Material(
                                         color: Colors.transparent,
@@ -1626,40 +1628,45 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                                           label: Text(folder.name),
                                         ),
                                       ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          ActionChip(
-                                            avatar: Icon(
-                                              candidates.isNotEmpty
-                                                  ? Icons.move_to_inbox
-                                                  : Icons.folder_outlined,
-                                            ),
-                                            label: Text(
-                                              '${folder.name} · ${tracks.where((t) => t.folder == folder.id).length}',
-                                            ),
-                                            onPressed: () => setState(
-                                              () => activeFolder = folder.id,
-                                            ),
+                                      child: Card(
+                                        margin: const EdgeInsets.only(bottom: 6),
+                                        color: candidates.isNotEmpty ||
+                                                folderCandidates.isNotEmpty
+                                            ? context.colors.primaryContainer
+                                            : context.paper,
+                                        child: ListTile(
+                                          leading: Icon(
+                                            Icons.folder_outlined,
+                                            color: context.violet,
                                           ),
-                                          PopupMenuButton<String>(
-                                            tooltip: 'Керувати папкою',
-                                            icon: const Icon(
-                                              Icons.more_horiz,
-                                              size: 18,
-                                            ),
-                                            onSelected: (_) =>
-                                                manageFolder(folder),
-                                            itemBuilder: (_) => const [
-                                              PopupMenuItem(
-                                                value: 'manage',
-                                                child: Text(
-                                                  'Перейменувати або видалити',
-                                                ),
+                                          title: Text(
+                                            folder.name,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          subtitle: Text(
+                                            '${lib.childrenOf(folder.id).length} папок · ${tracks.where((t) => t.folder == folder.id).length} пісень',
+                                          ),
+                                          trailing: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(Icons.chevron_right),
+                                              PopupMenuButton<String>(
+                                                tooltip: 'Керувати папкою',
+                                                onSelected: (_) => manageFolder(folder),
+                                                itemBuilder: (_) => const [
+                                                  PopupMenuItem(
+                                                    value: 'manage',
+                                                    child: Text('Перейменувати або видалити'),
+                                                  ),
+                                                ],
                                               ),
                                             ],
                                           ),
-                                        ],
+                                          onTap: () => setState(
+                                            () => activeFolder = folder.id,
+                                          ),
+                                        ),
                                       ),
                                     ),
                               ),
