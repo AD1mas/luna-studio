@@ -337,11 +337,19 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
   void startMetronome() {
     metronomeTimer?.cancel();
     metronomeBeat = 0;
+    final compound = song.meterDenominator == 8 &&
+        song.meterNumerator >= 6 &&
+        song.meterNumerator % 3 == 0;
     final interval = Duration(
-      milliseconds: (60000 / song.bpm * 4 / song.meterDenominator)
-          .round()
-          .clamp(1, 60000)
-          .toInt(),
+      milliseconds:
+          (60000 /
+                  song.bpm *
+                  4 /
+                  song.meterDenominator *
+                  (compound ? 3 : 1))
+              .round()
+              .clamp(1, 60000)
+              .toInt(),
     );
     metronomeTick();
     metronomeTimer = Timer.periodic(interval, (_) => metronomeTick());
@@ -349,16 +357,18 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
 
   Future<void> metronomeTick() async {
     if (!metronomeOn) return;
-    final accented = metronomeBeat == 0 ||
-        (song.meterDenominator == 8 &&
-            song.meterNumerator >= 6 &&
-            metronomeBeat % 3 == 0);
-    final midi = accented ? 84 : 76;
+    final compound = song.meterDenominator == 8 &&
+        song.meterNumerator >= 6 &&
+        song.meterNumerator % 3 == 0;
+    final midi = metronomeBeat == 0 ? 84 : compound ? 80 : 76;
     try {
       final data = cache.putIfAbsent('click-$midi', () => strum([midi]));
       await metronomePlayer.play(BytesSource(data, mimeType: 'audio/wav'));
     } catch (_) {}
-    metronomeBeat = (metronomeBeat + 1) % song.meterNumerator;
+    final beatsPerBar = compound
+        ? song.meterNumerator ~/ 3
+        : song.meterNumerator;
+    metronomeBeat = (metronomeBeat + 1) % beatsPerBar;
   }
 
   void toggleMetronome() {
