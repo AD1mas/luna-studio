@@ -219,6 +219,7 @@ class _ExplorerPageState extends State<ExplorerPage> {
       for (final entry in oldAssignments.entries) {
         entry.key.folder = entry.value;
       }
+      folderId = previousFolderId;
       _message('Не вдалося видалити папку.');
       return;
     }
