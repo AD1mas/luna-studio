@@ -56,6 +56,11 @@ class _EditorState extends State<Editor> {
     memo.text,
     shift: widget.song.shift,
     bpm: widget.song.bpm,
+    meterNumerator: widget.song.meterNumerator,
+    meterDenominator: widget.song.meterDenominator,
+    rhythmType: widget.song.rhythmType,
+    rhythmPattern: [...widget.song.rhythmPattern],
+    sectionRhythms: Map<String, dynamic>.from(widget.song.sectionRhythms),
   );
   final focus = FocusNode();
   bool preview = false;

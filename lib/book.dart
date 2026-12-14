@@ -3,29 +3,97 @@ import 'music.dart';
 
 class Song {
   String title, body, memo;
-  int shift, bpm;
-  Song(this.title, this.body, this.memo, {this.shift = 0, this.bpm = 84});
+  int shift, bpm, meterNumerator, meterDenominator;
+  String rhythmType;
+  List<String> rhythmPattern;
+  Map<String, dynamic> sectionRhythms;
+
+  Song(
+    this.title,
+    this.body,
+    this.memo, {
+    this.shift = 0,
+    this.bpm = 84,
+    this.meterNumerator = 4,
+    this.meterDenominator = 4,
+    this.rhythmType = 'strum',
+    List<String>? rhythmPattern,
+    Map<String, dynamic>? sectionRhythms,
+  }) : rhythmPattern = rhythmPattern ?? [],
+       sectionRhythms = sectionRhythms ?? {};
+
   List<Chord> get chords => token
       .allMatches(body)
       .map((m) => Chord.parse(m[1]!, shift))
       .whereType<Chord>()
       .toList();
+
+  int get uniqueChordCount => chords.map((chord) => chord.label).toSet().length;
+
+  List<String> get sectionNames => RegExp(
+    r'^\s*#\s*([^\[\]]+)\s*$',
+    multiLine: true,
+  ).allMatches(body).map((match) => match[1]!.trim()).toSet().toList();
+
   Map<String, dynamic> toJson() => {
     'title': title,
     'body': body,
     'memo': memo,
     'shift': shift,
     'bpm': bpm,
+    'meterNumerator': meterNumerator,
+    'meterDenominator': meterDenominator,
+    'rhythmType': rhythmType,
+    'rhythmPattern': rhythmPattern,
+    'sectionRhythms': sectionRhythms,
   };
 }
 
+bool validRhythm(String type, List<String> pattern) {
+  if (!const ['strum', 'picking'].contains(type) || pattern.length > 32) {
+    return false;
+  }
+  final allowed = switch (type) {
+    'strum' => const {'down', 'up', 'rest'},
+    'picking' => const {'1', '2', '3', '4', '5', '6'},
+    _ => const <String>{},
+  };
+  return pattern.every(allowed.contains);
+}
+
+bool validSectionRhythms(Map<String, dynamic> sections) {
+  if (sections.length > 100) return false;
+  for (final value in sections.values) {
+    if (value is! Map) return false;
+    final type = value['type'];
+    final rawPattern = value['pattern'];
+    if (type is! String || rawPattern is! List) return false;
+    if (!validRhythm(type, List<String>.from(rawPattern))) return false;
+  }
+  return true;
+}
+
 String pack(List<Song> songs) => jsonEncode({'version': 1, 'songs': songs});
+
 List<Song> unpack(String raw) {
   final obj = jsonDecode(raw);
   if (obj['version'] != 1) throw const FormatException();
   final songs = [
     for (final s in obj['songs'] as List)
-      Song(s['title'], s['body'], s['memo'], shift: s['shift'], bpm: s['bpm']),
+      Song(
+        s['title'],
+        s['body'],
+        s['memo'],
+        shift: s['shift'] ?? 0,
+        bpm: s['bpm'] ?? 84,
+        meterNumerator: s['meterNumerator'] ?? 4,
+        meterDenominator: s['meterDenominator'] ?? 4,
+        rhythmType: s['rhythmType'] ?? 'strum',
+        rhythmPattern: List<String>.from(s['rhythmPattern'] ?? const []),
+        sectionRhythms: Map<String, dynamic>.from(
+          s['sectionRhythms'] ?? const {},
+        ),
+      ),
   ];
   if (songs.isEmpty ||
       songs.any(
@@ -33,9 +101,15 @@ List<Song> unpack(String raw) {
             s.title.trim().isEmpty ||
             s.bpm < 40 ||
             s.bpm > 200 ||
-            s.shift.abs() > 12,
-      ))
+            s.shift.abs() > 12 ||
+            s.meterNumerator < 2 ||
+            s.meterNumerator > 12 ||
+            !const [2, 4, 8, 16].contains(s.meterDenominator) ||
+            !validRhythm(s.rhythmType, s.rhythmPattern) ||
+            !validSectionRhythms(s.sectionRhythms),
+      )) {
     throw const FormatException();
+  }
   return songs;
 }
 
@@ -50,8 +124,20 @@ List<Song> examples() => [
 ];
 
 /// A portable copy of just the selected score, without private notes.
-String shareScore(Song song) =>
-    pack([Song(song.title, song.body, '', shift: song.shift, bpm: song.bpm)]);
+String shareScore(Song song) => pack([
+  Song(
+    song.title,
+    song.body,
+    '',
+    shift: song.shift,
+    bpm: song.bpm,
+    meterNumerator: song.meterNumerator,
+    meterDenominator: song.meterDenominator,
+    rhythmType: song.rhythmType,
+    rhythmPattern: [...song.rhythmPattern],
+    sectionRhythms: Map<String, dynamic>.from(song.sectionRhythms),
+  ),
+]);
 
 List<Song> deviceSongs(String? raw) {
   if (raw == null) return [];
