@@ -24,10 +24,10 @@ extension _StudioActions on _StudioState {
     );
     if (!mounted) return;
     if (result == null) {
-      setState(() {});
+      updateState(() {});
       return;
     }
-    setState(() {
+    updateState(() {
       reset();
       if (fresh) {
         lib.tracks.add(
@@ -56,11 +56,11 @@ extension _StudioActions on _StudioState {
       return;
     }
     if (playing) loop();
-    setState(() => busy = true);
+    updateState(() => busy = true);
     final keep = songs.isEmpty ? null : selected;
     await syncLibrary(context, only: all ? null : keep);
     if (!mounted) return;
-    setState(() {
+    updateState(() {
       busy = false;
       reset();
       current = keep == null
@@ -105,7 +105,7 @@ extension _StudioActions on _StudioState {
     );
     if (!mounted || yes != true) return;
     final old = [...lib.tracks], removed = {...lib.removed};
-    setState(() => busy = true);
+    updateState(() => busy = true);
     for (final t in items) {
       lib.purge(t);
     }
@@ -119,7 +119,7 @@ extension _StudioActions on _StudioState {
         ..addAll(removed);
     }
     if (!mounted) return;
-    setState(() => busy = false);
+    updateState(() => busy = false);
     info(
       ok
           ? 'Видалено з пристрою · ${items.length}'
@@ -197,7 +197,7 @@ extension _StudioActions on _StudioState {
     }
     final before = current;
     final added = add.map((song) => Track(song)).toList();
-    setState(() {
+    updateState(() {
       busy = true;
       reset();
       current = tracks.length;
@@ -209,7 +209,7 @@ extension _StudioActions on _StudioState {
       current = before;
     }
     if (!mounted) return;
-    setState(() => busy = false);
+    updateState(() => busy = false);
     info(
       ok
           ? 'Додано пісень · ${add.length}'
@@ -252,7 +252,7 @@ extension _StudioActions on _StudioState {
   Future<void> openTrack(Track track) async {
     final index = tracks.indexOf(track);
     if (index < 0) return;
-    setState(() {
+    updateState(() {
       reset();
       current = index;
       track.lastOpened = DateTime.now().millisecondsSinceEpoch;
@@ -278,7 +278,7 @@ extension _StudioActions on _StudioState {
       ),
     );
     if (mounted) {
-      setState(() {
+      updateState(() {
         current = tracks.isEmpty
             ? 0
             : current.clamp(0, tracks.length - 1).toInt();
@@ -298,7 +298,7 @@ extension _StudioActions on _StudioState {
     }
     final previous = current;
     reset();
-    setState(() {
+    updateState(() {
       busy = true;
       track.trash = trash;
       current = trash
@@ -308,7 +308,7 @@ extension _StudioActions on _StudioState {
     final ok = await save();
     if (!ok) track.trash = !trash;
     if (!mounted) return;
-    setState(() {
+    updateState(() {
       busy = false;
       if (!ok) current = previous;
       if (ok && !trash) filter.clear();
@@ -400,7 +400,7 @@ extension _StudioActions on _StudioState {
       if (yes == true && mounted) await moveTrack(t, true);
       return;
     }
-    setState(() {});
+    updateState(() {});
     await save();
   }
 
@@ -457,7 +457,7 @@ extension _StudioActions on _StudioState {
       MaterialPageRoute(builder: (_) => const CloudPage()),
     );
     if (mounted)
-      setState(() {
+      updateState(() {
         reset();
       });
   }
