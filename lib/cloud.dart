@@ -186,8 +186,19 @@ Song readSong(Data d) => unpack(
     'version': 1,
     'songs': [
       {
-        for (final key in ['title', 'body', 'memo', 'shift', 'bpm'])
-          key: d[key],
+        for (final key in [
+          'title',
+          'body',
+          'memo',
+          'shift',
+          'bpm',
+          'meterNumerator',
+          'meterDenominator',
+          'rhythmType',
+          'rhythmPattern',
+          'sectionRhythms',
+        ])
+          if (d.containsKey(key)) key: d[key],
       },
     ],
   }),
