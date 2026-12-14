@@ -671,7 +671,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
         lib.tracks.add(
           Track(
             result,
-            folder: activeFolder == '*' || activeFolder.isEmpty
+            folder: activeFolder == '*' || activeFolder == '@all' || activeFolder.isEmpty
                 ? ''
                 : activeFolder,
           ),
@@ -867,7 +867,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
         .map(
           (s) => Track(
             s,
-            folder: activeFolder == '*' || activeFolder.isEmpty
+            folder: activeFolder == '*' || activeFolder == '@all' || activeFolder.isEmpty
                 ? ''
                 : activeFolder,
           ),
@@ -958,8 +958,10 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
         .where(
           (t) =>
               (lib.flatView ||
-                  activeFolder == '*' ||
-                  t.folder == activeFolder) &&
+                  activeFolder == '@all' ||
+                  (activeFolder == '*' || activeFolder == '@all' || activeFolder.isEmpty
+                      ? t.folder.isEmpty
+                      : t.folder == activeFolder)) &&
               matchesTitle(t.song.title, filter.text),
         )
         .toList();
@@ -985,7 +987,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
 
   Future<void> createFolder() async {
     final name = TextEditingController();
-    final parentId = activeFolder == '*' || activeFolder.isEmpty
+    final parentId = activeFolder == '*' || activeFolder == '@all' || activeFolder.isEmpty
         ? null
         : activeFolder;
     final value = await showDialog<String>(
@@ -1150,7 +1152,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
   }
 
   Future<void> reorderFolderDialog() async {
-    final parentId = activeFolder == '*' || activeFolder.isEmpty
+    final parentId = activeFolder == '*' || activeFolder == '@all' || activeFolder.isEmpty
         ? null
         : activeFolder;
     final original = lib
@@ -1586,9 +1588,14 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                         runSpacing: 6,
                         children: [
                           ChoiceChip(
-                            label: Text('Усі · ${tracks.length}'),
+                            label: const Text('Папки'),
                             selected: activeFolder == '*',
                             onSelected: (_) => setState(() => activeFolder = '*'),
+                          ),
+                          ChoiceChip(
+                            label: Text('Усі пісні · ${tracks.length}'),
+                            selected: activeFolder == '@all',
+                            onSelected: (_) => setState(() => activeFolder = '@all'),
                           ),
                           ChoiceChip(
                             label: Text(
@@ -1597,7 +1604,9 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                             selected: activeFolder.isEmpty,
                             onSelected: (_) => setState(() => activeFolder = ''),
                           ),
-                          if (activeFolder.isNotEmpty && activeFolder != '*')
+                          if (activeFolder.isNotEmpty &&
+                              activeFolder != '*' &&
+                              activeFolder != '@all')
                             ActionChip(
                               avatar: const Icon(Icons.arrow_upward),
                               label: Text(
@@ -1616,7 +1625,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                       ),
                       const SizedBox(height: 8),
                       for (final folder in lib.childrenOf(
-                        activeFolder == '*' || activeFolder.isEmpty
+                        activeFolder == '*' || activeFolder == '@all' || activeFolder.isEmpty
                             ? null
                             : activeFolder,
                       ))
