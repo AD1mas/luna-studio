@@ -7,6 +7,10 @@ import 'library.dart';
 import 'install.dart' if (dart.library.js_interop) 'install_web.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
+const lunaVersion = String.fromEnvironment('LUNA_VERSION', defaultValue: '0.4.0');
+const lunaVersionCode = String.fromEnvironment('LUNA_VERSION_CODE', defaultValue: '40');
+const lunaBuild = String.fromEnvironment('LUNA_BUILD', defaultValue: '—');
+
 const sections = {
   'stories': (
     'Тексти',
@@ -283,6 +287,18 @@ class Space extends StatelessWidget {
                       ],
                     );
                   },
+                ),
+                const SizedBox(height: 28),
+                Align(
+                  alignment: Alignment.center,
+                  child: Text(
+                    'Luna Studio · v$lunaVersion · code $lunaVersionCode · build $lunaBuild',
+                    style: TextStyle(
+                      color: context.soft,
+                      fontSize: 11,
+                      letterSpacing: .2,
+                    ),
+                  ),
                 ),
               ],
             ),

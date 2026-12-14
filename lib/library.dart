@@ -30,19 +30,27 @@ class Folder {
   String name;
   String? parentId;
   int order;
-  Folder({String? id, required this.name, this.parentId, this.order = 0})
-    : id = id ?? newId();
-  Json toJson() => {
+  bool trash;
+  Folder({
+    String? id,
+    required this.name,
+    this.parentId,
+    this.order = 0,
+    this.trash = false,
+  }) : id = id ?? newId();
+  Json toJson({bool includeTrash = true}) => {
     'id': id,
     'name': name,
     'parentId': parentId,
     'order': order,
+    if (includeTrash) 'trash': trash,
   };
   factory Folder.from(Json data) => Folder(
     id: data['id'],
     name: data['name'],
     parentId: data['parentId'],
     order: data['order'] ?? 0,
+    trash: data['trash'] ?? false,
   );
 }
 
@@ -175,6 +183,18 @@ class Library {
     return result;
   }
 
+  bool isFolderTrashed(String? id) {
+    var current = folderById(id);
+    final seen = <String>{};
+    while (current != null && seen.add(current.id)) {
+      if (current.trash) return true;
+      current = folderById(current.parentId);
+    }
+    return false;
+  }
+
+  List<Folder> folderTree(String id) => [folderById(id)!, ...descendantsOf(id)];
+
   String folderPath(String id) {
     final names = <String>[];
     var current = folderById(id);
@@ -277,7 +297,14 @@ class Library {
   final tracks = <Track>[];
   final drafts = <String, Song>{};
   final notes = <String, List<String>>{};
-  List<Track> get active => tracks.where((t) => !t.trash).toList();
+  List<Track> get active => tracks
+      .where((t) => !t.trash && !isFolderTrashed(t.folder))
+      .toList();
+  List<Track> get trashTracks =>
+      tracks.where((t) => t.trash || isFolderTrashed(t.folder)).toList();
+  int get trashCount =>
+      trashTracks.length +
+      folders.where((f) => f.trash && !isFolderTrashed(f.parentId)).length;
   int get pending => tracks.where((t) => t.pending).length;
   void migrate(Iterable<Song> songs) {
     final seen = tracks.map((t) => signature(t.song)).toSet();
@@ -287,7 +314,8 @@ class Library {
   }
 
   Json folderSnapshot() => {
-    'folders': [for (final folder in folders) folder.toJson()],
+    // Recycle-bin state is local to this device and is never synchronized.
+    'folders': [for (final folder in folders) folder.toJson(includeTrash: false)],
     'assignments': {
       for (final track in tracks)
         if (track.folder.isNotEmpty) track.id: track.folder,
@@ -310,11 +338,16 @@ class Library {
   }
 
   void applyFolderSnapshot(Json snapshot) {
+    final localTrash = {
+      for (final folder in folders)
+        if (folder.trash) folder.id,
+    };
     folders
       ..clear()
       ..addAll([
         for (final raw in (snapshot['folders'] as List? ?? const []))
-          Folder.from(Map<String, dynamic>.from(raw)),
+          Folder.from(Map<String, dynamic>.from(raw))
+            ..trash = localTrash.contains(raw['id']),
       ]);
     final assignments = Map<String, dynamic>.from(
       snapshot['assignments'] ?? const {},

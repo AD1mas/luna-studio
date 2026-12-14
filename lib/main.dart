@@ -777,18 +777,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
   }
 
   Future<void> addSong() async {
-    final choice = await showModalBottomSheet<int>(
-      context: context,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (_) => const ActionList('Додати пісню', [
-        (id: 0, icon: Icons.edit_outlined, label: 'Написати з нуля'),
-        (id: 1, icon: Icons.content_paste, label: 'Вставити текст з акордами'),
-      ]),
-    );
-    if (!mounted || choice == null) return;
-    if (choice == 0) await edit(true);
-    if (choice == 1) await edit(true, paste: true);
+    await edit(true);
   }
 
   Future<void> purge(List<Track> items) async {
@@ -909,7 +898,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
     );
     if (!mounted || choice == null) return;
     if (choice == 1) {
-      await bin();
+      await openExplorer();
       return;
     }
     final before = current;
@@ -932,66 +921,6 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
           ? 'Додано пісень · ${add.length}'
           : 'Імпорт скасовано. Не вдалося записати дані.',
     );
-  }
-
-  Future<void> bin() async {
-    final items = lib.tracks.where((t) => t.trash).toList();
-    final restore = await showDialog<Object>(
-      context: context,
-      builder: (ctx) => LunaDialog(
-        title: Text('Кошик · ${items.length}'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (items.isEmpty) const Icon(Icons.delete_outline, size: 44),
-            Text(
-              items.isEmpty
-                  ? 'Кошик порожній. Тут з’являться пісні, видалені на цьому пристрої.'
-                  : 'Пісні з цього пристрою. Хмарні копії залишаються без змін.',
-            ),
-            for (final t in items) ...[
-              const Divider(height: 24),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.music_note_outlined, color: ctx.violet),
-                title: Text(t.song.title),
-                subtitle: Text(
-                  readableNotes(t.song.body),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                onTap: () => Navigator.pop(ctx, t),
-              ),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.restore),
-                label: const Text('Відновити'),
-                onPressed: () => Navigator.pop(ctx, t),
-              ),
-              TextButton.icon(
-                onPressed: () => Navigator.pop(ctx, [t]),
-                icon: const Icon(Icons.delete_forever_outlined),
-                label: const Text('Видалити назавжди'),
-              ),
-            ],
-          ],
-        ),
-        actions: [
-          if (items.length > 1)
-            TextButton.icon(
-              icon: const Icon(Icons.delete_sweep),
-              onPressed: () => Navigator.pop(ctx, items),
-              label: const Text('Очистити кошик'),
-            ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Закрити'),
-          ),
-        ],
-      ),
-    );
-    if (!mounted) return;
-    if (restore is List<Track>) await purge(restore);
-    if (restore is Track) await moveTrack(restore, false);
   }
 
   List<Track> get visibleTracks {
@@ -1047,10 +976,18 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
           onImport: () => backup(false),
           onExport: () => backup(true),
           onOpen: openTrack,
+          onMoveTrack: (track, trash) async {
+            await moveTrack(track, trash);
+            return !lib.tracks.contains(track) || track.trash == trash;
+          },
         ),
       ),
     );
-    if (mounted) setState(() {});
+    if (mounted) {
+      setState(() {
+        current = tracks.isEmpty ? 0 : current.clamp(0, tracks.length - 1);
+      });
+    }
   }
 
   Future<void> moveTrack(Track track, bool trash) async {
@@ -1273,44 +1210,6 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
               openExplorer();
             },
           ),
-          ListTile(
-            leading: const Icon(Icons.delete_outline),
-            title: const Text('Кошик'),
-            trailing: Text(
-              lib.tracks.where((track) => track.trash).length.toString(),
-            ),
-            onTap: () {
-              closeDrawer();
-              bin();
-            },
-          ),
-          if (kIsWeb)
-            ListTile(
-              leading: Icon(Icons.cloud_outlined, color: context.sea),
-              title: Text(
-                vault.uid.isEmpty
-                    ? 'Гість · Увійти'
-                    : 'Профіль · ${lib.pending} змін',
-              ),
-              onTap: () => cloud(drawer),
-            ),
-          if (kIsWeb && vault.uid.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton.tonalIcon(
-                  onPressed: busy
-                      ? null
-                      : () {
-                          closeDrawer();
-                          sync(true);
-                        },
-                  icon: const Icon(Icons.sync),
-                  label: const Text('Синхронізувати все'),
-                ),
-              ),
-            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
             child: TextField(
@@ -1424,6 +1323,29 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                 closeDrawer();
                 recover();
               },
+            ),
+          const Divider(height: 1),
+          if (kIsWeb)
+            ListTile(
+              leading: Icon(Icons.cloud_outlined, color: context.sea),
+              title: Text(
+                vault.uid.isEmpty
+                    ? 'Гість · Увійти'
+                    : 'Профіль · ${lib.pending} змін',
+              ),
+              onTap: () => cloud(drawer),
+              trailing: vault.uid.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Синхронізувати все',
+                      onPressed: busy
+                          ? null
+                          : () {
+                              closeDrawer();
+                              sync(true);
+                            },
+                      icon: const Icon(Icons.sync),
+                    ),
             ),
           const SizedBox(height: 8),
         ],
@@ -1883,7 +1805,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                     ),
                   if (lib.tracks.any((t) => t.trash))
                     OutlinedButton.icon(
-                      onPressed: bin,
+                      onPressed: openExplorer,
                       icon: const Icon(Icons.restore_from_trash_outlined),
                       label: const Text('Кошик'),
                     ),
@@ -2026,11 +1948,18 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                 child: library(false),
               ),
             Expanded(
-              child: ListView(
-                controller: page,
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.all(wide ? 30 : 14),
-                children: [
+              child: NotificationListener<UserScrollNotification>(
+                onNotification: (notification) {
+                  if (notification.direction != ScrollDirection.idle && autoScroll) {
+                    stopAutoScroll();
+                  }
+                  return false;
+                },
+                child: ListView(
+                  controller: page,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.all(wide ? 30 : 14),
+                  children: [
                   Row(
                     children: [
                       if (!wide)
@@ -2071,26 +2000,28 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                           label: const Text('Редагувати'),
                           onPressed: () => edit(false),
                         ),
-                      if (wide) ...[const SizedBox(width: 10), menu],
-                      if (!wide) ...[
-                        const SizedBox(width: 6),
-                        IconButton.filledTonal(
-                          tooltip: 'Додати пісню',
-                          onPressed: addSong,
-                          icon: const Icon(Icons.add),
-                        ),
-                      ],
                     ],
                   ),
                   if (!wide) const SizedBox(height: 8),
-                  if (!wide) Row(children: [menu]),
                   if (blocked)
                     Text(
                       'Локальне сховище недоступне. Збережи копію перед виходом.',
                       style: TextStyle(color: context.colors.error),
                     ),
                   const SizedBox(height: 10),
-                  Center(child: status),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Синхронізація',
+                          style: TextStyle(color: context.soft, fontSize: 13),
+                        ),
+                      ),
+                      SizedBox(width: wide ? 320 : 190, child: status),
+                      const SizedBox(width: 8),
+                      menu,
+                    ],
+                  ),
                   const SizedBox(height: 14),
                   header,
                   const SizedBox(height: 18),
@@ -2136,16 +2067,27 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                           if (metronomeOn) startMetronome();
                           save();
                         }),
-                        OutlinedButton.icon(
-                          onPressed: editRhythm,
-                          icon: const Icon(Icons.tune),
-                          label: const Text('Ритм'),
-                        ),
-                        FilledButton.tonalIcon(
-                          onPressed: toggleMetronome,
-                          icon: Icon(metronomeOn ? Icons.stop : Icons.timer),
-                          label: Text(
-                            metronomeOn ? 'Стоп метроном' : 'Метроном',
+                        Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: context.paper,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Wrap(
+                            spacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: editRhythm,
+                                icon: const Icon(Icons.tune),
+                                label: const Text('Ритм'),
+                              ),
+                              FilledButton.tonalIcon(
+                                onPressed: toggleMetronome,
+                                icon: Icon(metronomeOn ? Icons.stop : Icons.timer),
+                                label: Text(metronomeOn ? 'Стоп метроном' : 'Метроном'),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -2236,7 +2178,8 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                     tools,
                   ],
                   const SizedBox(height: 40),
-                ],
+                  ],
+                ),
               ),
             ),
           ],
