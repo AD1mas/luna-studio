@@ -1815,6 +1815,16 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
     );
   }
 
+  String uniqueChordCountLabel(int count) {
+    final lastTwo = count % 100;
+    final last = count % 10;
+    if (last == 1 && lastTwo != 11) return '$count різний акорд';
+    if (last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14)) {
+      return '$count різні акорди';
+    }
+    return '$count різних акордів';
+  }
+
   String rhythmLabel(String type, List<String> pattern) {
     const symbols = {
       'down': '↓',
@@ -2346,7 +2356,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${song.bpm} BPM   /   ${song.meterNumerator}/${song.meterDenominator}   /   ${song.uniqueChordCount} акорди',
+                '${song.bpm} BPM   /   ${song.meterNumerator}/${song.meterDenominator}   /   ${uniqueChordCountLabel(song.uniqueChordCount)}',
                 style: TextStyle(
                   color: accent,
                   fontSize: 11,
