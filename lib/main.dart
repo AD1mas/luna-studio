@@ -861,7 +861,11 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
     int binMatches = 0, sameNames = 0;
     for (final song in batch) {
       if (!seen.add(signature(song))) {
-        if (lib.tracks.any(\n          (track) => track.trash && signature(track.song) == signature(song),\n        )) {\n          binMatches++;\n        }
+        if (lib.tracks.any(
+          (track) => track.trash && signature(track.song) == signature(song),
+        )) {
+          binMatches++;
+        }
         continue;
       }
       if (!names.add(song.title.trim().toLowerCase())) sameNames++;
