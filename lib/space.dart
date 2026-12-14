@@ -289,7 +289,7 @@ class Space extends StatelessWidget {
                 Align(
                   alignment: Alignment.center,
                   child: Text(
-                    'Luna Studio · v$lunaVersion · code $lunaVersionCode · build $lunaBuild',
+                    'Luna Studio · v$lunaVersion · code $lunaVersionCode · build #$lunaBuild',
                     style: TextStyle(
                       color: context.soft,
                       fontSize: 11,
