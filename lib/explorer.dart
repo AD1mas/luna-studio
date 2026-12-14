@@ -355,6 +355,47 @@ class _ExplorerPageState extends State<ExplorerPage> {
     }
   }
 
+  Future<void> moveFolderDialog(Folder item) async {
+    final destinations = lib.folders
+        .where(
+          (folder) =>
+              !folder.trash &&
+              folder.id != item.id &&
+              !lib
+                  .descendantsOf(item.id)
+                  .any((child) => child.id == folder.id),
+        )
+        .toList();
+    final destination = await showModalBottomSheet<String?>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const ListTile(title: Text('Перемістити папку до')),
+            ListTile(
+              leading: const Icon(Icons.home_outlined),
+              title: const Text('Моя бібліотека'),
+              onTap: () => Navigator.pop(ctx, ''),
+            ),
+            for (final folder in destinations)
+              ListTile(
+                leading: const Icon(Icons.folder_outlined),
+                title: Text(lib.folderPath(folder.id)),
+                onTap: () => Navigator.pop(ctx, folder.id),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (destination == null || !mounted) return;
+    await dropItem(
+      ExplorerItem(item.id, folder: true),
+      targetFolder: destination.isEmpty ? null : destination,
+    );
+  }
+
   Future<void> manageFolder(Folder item) async {
     final action = await showModalBottomSheet<String>(
       context: context,
@@ -374,6 +415,15 @@ class _ExplorerPageState extends State<ExplorerPage> {
                     onPressed: () => Navigator.pop(ctx, 'rename'),
                     icon: const Icon(Icons.drive_file_rename_outline),
                     label: const Text('Перейменувати'),
+                  ),
+                ),
+              if (!item.trash)
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.pop(ctx, 'move'),
+                    icon: const Icon(Icons.drive_file_move_outlined),
+                    label: const Text('Перемістити'),
                   ),
                 ),
               SizedBox(
@@ -406,6 +456,7 @@ class _ExplorerPageState extends State<ExplorerPage> {
     if (action == 'restore') await restoreFolder(item);
     if (action == 'purge') await purgeFolder(item);
     if (action == 'rename') await renameFolder(item);
+    if (action == 'move') await moveFolderDialog(item);
   }
 
   Future<void> dropItem(
