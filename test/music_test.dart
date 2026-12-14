@@ -33,4 +33,55 @@ void main() {
     expect(pack(restored), pack(demo));
     expect(() => unpack('{}'), throwsFormatException);
   });
+  test('counts unique chords and preserves rhythm metadata', () {
+    final song = Song(
+      'Ритм',
+      '# Куплет\\n[Am]Один [F]ряд\\n# Приспів\\n[Am]Знову [F]тут',
+      'Приватна нотатка',
+      bpm: 92,
+      meterNumerator: 6,
+      meterDenominator: 8,
+      rhythmType: 'strum',
+      rhythmPattern: ['down', 'rest', 'down', 'down'],
+      sectionRhythms: {
+        'Приспів': {
+          'type': 'picking',
+          'pattern': ['5', '3', '2', '1', '2', '3'],
+        },
+      },
+    );
+
+    expect(song.uniqueChordCount, 2);
+    expect(song.sectionNames, ['Куплет', 'Приспів']);
+
+    final restored = unpack(pack([song])).single;
+    expect(restored.uniqueChordCount, 2);
+    expect(restored.meterNumerator, 6);
+    expect(restored.meterDenominator, 8);
+    expect(restored.rhythmPattern, ['down', 'rest', 'down', 'down']);
+    expect(restored.sectionRhythms['Приспів']['pattern'], [
+      '5',
+      '3',
+      '2',
+      '1',
+      '2',
+      '3',
+    ]);
+
+    final portable = unpack(shareScore(song)).single;
+    expect(portable.memo, isEmpty);
+    expect(portable.rhythmType, 'strum');
+    expect(portable.sectionRhythms, restored.sectionRhythms);
+  });
+
+  test('legacy songs default to a 4/4 meter without a forced rhythm', () {
+    final restored = unpack(
+      '{"version":1,"songs":[{"title":"Стара","body":"[Am]Текст","memo":"","shift":0,"bpm":84}]}',
+    ).single;
+    expect(restored.meterNumerator, 4);
+    expect(restored.meterDenominator, 4);
+    expect(restored.rhythmPattern, isEmpty);
+    expect(restored.uniqueChordCount, 1);
+  });
+
 }
