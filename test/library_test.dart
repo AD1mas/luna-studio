@@ -78,6 +78,39 @@ void main() {
     expect(restored.song.title, 'Стара пісня');
   });
 
+  test('folder recycle-bin state is local and hides contained tracks', () {
+    final library = Library();
+    final parent = library.createFolder('Видалена папка');
+    final child = library.createFolder('Вкладена', parentId: parent.id);
+    library.tracks.add(Track(Song('Композиція', '', ''), folder: child.id));
+    parent.trash = true;
+
+    expect(library.active, isEmpty);
+    expect(library.trashTracks.map((track) => track.song.title), [
+      'Композиція',
+    ]);
+    expect(
+      (library.folderSnapshot()['folders'] as List).every(
+        (raw) => !(raw as Map).containsKey('trash'),
+      ),
+      isTrue,
+    );
+
+    final restored = Library.from(
+      jsonDecode(jsonEncode(library.toJson())) as Map<String, dynamic>,
+    );
+    expect(restored.folderById(parent.id)?.trash, isTrue);
+    expect(restored.active, isEmpty);
+  });
+
+  test('cloud folder snapshots preserve local recycle-bin state', () {
+    final library = Library();
+    final folder = library.createFolder('Локальний кошик');
+    folder.trash = true;
+    library.applyFolderSnapshot(library.folderSnapshot());
+    expect(library.folderById(folder.id)?.trash, isTrue);
+  });
+
   test('folder moves reject cycles', () {
     final library = Library();
     final parent = library.createFolder('Батьківська');

@@ -6,6 +6,7 @@ import 'cloud.dart';
 import 'library.dart';
 import 'install.dart' if (dart.library.js_interop) 'install_web.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'version.dart';
 
 const sections = {
   'stories': (
@@ -283,6 +284,18 @@ class Space extends StatelessWidget {
                       ],
                     );
                   },
+                ),
+                const SizedBox(height: 28),
+                Align(
+                  alignment: Alignment.center,
+                  child: Text(
+                    'Luna Studio · v$lunaVersion · code $lunaVersionCode · build #$lunaBuild',
+                    style: TextStyle(
+                      color: context.soft,
+                      fontSize: 11,
+                      letterSpacing: .2,
+                    ),
+                  ),
                 ),
               ],
             ),
