@@ -2,7 +2,7 @@ import 'package:luna_studio/appearance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luna_studio/book.dart';
-import 'package:luna_studio/main.dart';
+import 'package:luna_studio/studio/studio.dart';
 import 'package:luna_studio/library.dart';
 import 'package:luna_studio/offline.dart';
 
@@ -45,9 +45,9 @@ void main() {
         await tester.tap(find.byTooltip('Пісенник'));
         await tester.pumpAndSettle();
       }
-      await tester.tap(find.text('Провідник'));
+      await tester.tap(find.text('Файли'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ListTile, 'Кошик'));
+      await tester.tap(find.byTooltip('Кошик'));
       await tester.pumpAndSettle();
       expect(find.text('Кошик порожній.'), findsOneWidget);
       await tester.pump();
