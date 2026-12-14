@@ -144,6 +144,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
     if (neck.hasClients) neck.jumpTo(0);
   }
 
+  @override
   Widget build(BuildContext context) => PopScope(
     canPop: !busy,
     child: Stack(
