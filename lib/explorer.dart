@@ -368,7 +368,7 @@ class _ExplorerPageState extends State<ExplorerPage> {
                         if (mounted) Navigator.pop(context);
                       },
                       icon: const Icon(Icons.play_arrow),
-                      label: const Text('Відкрити'),
+                      label: Text(selectedTracks.length == 1 ? 'Відкрити' : 'Відкрити першу'),
                     ),
                   ],
                 ),
@@ -415,6 +415,10 @@ class _ExplorerPageState extends State<ExplorerPage> {
                   Card(
                     child: CheckboxListTile(
                       value: selected.contains(track.id),
+                      onTap: () async {
+                        await widget.onOpen(track);
+                        if (mounted) Navigator.pop(context);
+                      },
                       onChanged: (value) => setState(() {
                         if (value == true) {
                           selected.add(track.id);
