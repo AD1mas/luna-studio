@@ -413,20 +413,17 @@ class _ExplorerPageState extends State<ExplorerPage> {
                   ),
                 for (final track in songs)
                   Card(
-                    child: CheckboxListTile(
-                      value: selected.contains(track.id),
-                      onTap: () async {
-                        await widget.onOpen(track);
-                        if (mounted) Navigator.pop(context);
-                      },
-                      onChanged: (value) => setState(() {
-                        if (value == true) {
-                          selected.add(track.id);
-                        } else {
-                          selected.remove(track.id);
-                        }
-                      }),
-                      secondary: const Icon(Icons.music_note_outlined),
+                    child: ListTile(
+                      leading: Checkbox(
+                        value: selected.contains(track.id),
+                        onChanged: (value) => setState(() {
+                          if (value == true) {
+                            selected.add(track.id);
+                          } else {
+                            selected.remove(track.id);
+                          }
+                        }),
+                      ),
                       title: Text(track.song.title),
                       subtitle: Text(
                         track.lastOpened == 0
@@ -435,7 +432,11 @@ class _ExplorerPageState extends State<ExplorerPage> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      controlAffinity: ListTileControlAffinity.leading,
+                      trailing: const Icon(Icons.music_note_outlined),
+                      onTap: () async {
+                        await widget.onOpen(track);
+                        if (mounted) Navigator.pop(context);
+                      },
                     ),
                   ),
                 if (songs.isEmpty && children.isEmpty)
