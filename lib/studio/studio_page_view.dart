@@ -290,7 +290,7 @@ extension _StudioPageView on _StudioState {
                                   : 'Звук акордів',
                             ),
                             onPressed: () async {
-                              setState(() => lib.muted = !lib.muted);
+                              updateState(() => lib.muted = !lib.muted);
                               if (lib.muted) {
                                 try {
                                   await player.stop();
@@ -302,12 +302,12 @@ extension _StudioPageView on _StudioState {
                           if (capoOf(song.body) > 0)
                             Chip(label: Text('Капо · ${capoOf(song.body)}')),
                           step('Тон', song.shift, -12, 12, (v) {
-                            setState(() => song.shift = v);
+                            updateState(() => song.shift = v);
                             save();
                           }),
                           step('BPM', song.bpm, 40, 200, (v) {
                             if (playing) loop();
-                            setState(() => song.bpm = v);
+                            updateState(() => song.bpm = v);
                             if (metronomeOn) startMetronome();
                             save();
                           }),
@@ -350,7 +350,7 @@ extension _StudioPageView on _StudioState {
                           tooltip: 'Зменшити текст',
                           onPressed: textScale <= .75
                               ? null
-                              : () => setState(
+                              : () => updateState(
                                   () => textScale = (textScale - .1)
                                       .clamp(.75, 1.8)
                                       .toDouble(),
@@ -362,7 +362,7 @@ extension _StudioPageView on _StudioState {
                           tooltip: 'Збільшити текст',
                           onPressed: textScale >= 1.8
                               ? null
-                              : () => setState(
+                              : () => updateState(
                                   () => textScale = (textScale + .1)
                                       .clamp(.75, 1.8)
                                       .toDouble(),
@@ -393,7 +393,7 @@ extension _StudioPageView on _StudioState {
                               divisions: 18,
                               value: scrollSpeed,
                               onChanged: (value) =>
-                                  setState(() => scrollSpeed = value),
+                                  updateState(() => scrollSpeed = value),
                             ),
                           ),
                         ],
