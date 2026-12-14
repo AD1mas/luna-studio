@@ -296,7 +296,10 @@ class _ExplorerPageState extends State<ExplorerPage> {
                       child: const Text('Скасувати'),
                     ),
                     FilledButton.icon(
-                      onPressed: () async {\n                        await widget.onOpen(selectedTracks.first);\n                        if (mounted) Navigator.pop(context);\n                      },
+                      onPressed: () async {
+                        await widget.onOpen(selectedTracks.first);
+                        if (mounted) Navigator.pop(context);
+                      },
                       icon: const Icon(Icons.play_arrow),
                       label: const Text('Відкрити'),
                     ),
