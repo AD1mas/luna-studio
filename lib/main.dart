@@ -2113,7 +2113,11 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                           icon: Icon(
                             lib.muted ? Icons.volume_off : Icons.volume_up,
                           ),
-                          label: Text(lib.muted ? 'Звук акордів вимкнено' : 'Звук акордів'),
+                          label: Text(
+                            lib.muted
+                                ? 'Звук акордів вимкнено'
+                                : 'Звук акордів',
+                          ),
                           onPressed: () async {
                             setState(() => lib.muted = !lib.muted);
                             if (lib.muted) {
