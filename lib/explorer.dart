@@ -430,17 +430,13 @@ class _ExplorerPageState extends State<ExplorerPage> {
         targetFolder: targetFolder,
         keepInBin: keepInBin,
       );
-      if (!result.ok) {
-        switch (result.failure) {
-          case ExplorerOperationFailure.destinationTrashed:
-            message('Спочатку віднови папку-призначення.');
-          case ExplorerOperationFailure.invalidFolderMove:
-            message('Не можна перемістити папку сюди.');
-          case ExplorerOperationFailure.saveFailed:
-            message('Не вдалося перемістити папку.');
-          case null:
-            break;
-        }
+      if (result.failure == ExplorerOperationFailure.destinationTrashed) {
+        message('Спочатку віднови папку-призначення.');
+      } else if (result.failure ==
+          ExplorerOperationFailure.invalidFolderMove) {
+        message('Не можна перемістити папку сюди.');
+      } else if (result.failure == ExplorerOperationFailure.saveFailed) {
+        message('Не вдалося перемістити папку.');
       }
       // Keep the current explorer location after a successful folder move.
       return;
