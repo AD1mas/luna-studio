@@ -192,6 +192,11 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
   void reset() {
     timer?.cancel();
     scrollTimer?.cancel();
+    scrollTicker?.stop();
+    lastScrollTick = null;
+    metronomeTimer?.cancel();
+    metronomePlayer.stop();
+    metronomeOn = false;
     autoScroll = false;
     playing = false;
     pos = 0;
@@ -368,8 +373,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
     setState(() => playing = !playing);
     if (!playing) {
       player.stop();
-      scrollTimer?.cancel();
-      autoScroll = false;
+      stopAutoScroll();
       return;
     }
     hit(pos);
