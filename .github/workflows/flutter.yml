@@ -6,7 +6,7 @@ on:
   push:
     branches: [main]
 permissions:
-  contents: read
+  contents: write
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -14,7 +14,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: true
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.32.8'
@@ -26,6 +27,20 @@ jobs:
           name: formatted-main-source
           path: lib/main.dart
           if-no-files-found: error
+      - name: Commit formatter changes to the PR branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if [[ -z "$(git status --porcelain -- lib test)" ]]; then
+            echo "Dart sources are already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add lib test
+          git commit -m "style: format Dart sources"
+          git push origin "HEAD:refs/heads/$PR_BRANCH"
       - run: dart analyze lib test
       - run: flutter test
       - run: flutter build web --no-web-resources-cdn --dart-define="LUNA_WEB_APP_ID=$LUNA_WEB_APP_ID" --dart-define="LUNA_BUILD=${GITHUB_SHA:0:8}"
