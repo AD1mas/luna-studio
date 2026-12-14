@@ -458,7 +458,8 @@ class Vault {
                     candidate.name.toLowerCase() == folder.name.toLowerCase(),
               );
           final target = existing.isEmpty
-              ? dest.createFolder(folder.name, parentId: parent)
+              ? (dest.createFolder(folder.name, parentId: parent)
+                ..trash = folder.trash)
               : existing.first;
           folderIds[folder.id] = target.id;
           pendingFolders.remove(folder);
