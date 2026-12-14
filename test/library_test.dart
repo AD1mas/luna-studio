@@ -134,5 +134,4 @@ void main() {
     expect(song.rhythmPattern, ['down', 'rest', 'down', 'down']);
     expect(song.sectionRhythms['Куплет']['pattern'], ['5', '3', '2', '1']);
   });
-
 }
