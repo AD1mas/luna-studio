@@ -3,7 +3,8 @@ import 'dart:async';
 import '../library.dart';
 import '../version.dart';
 import 'sync.dart';
-import '../session_native.dart' if (dart.library.js_interop) '../session_web.dart';
+import '../session_native.dart'
+    if (dart.library.js_interop) '../session_web.dart';
 
 import 'dart:convert';
 import 'package:flutter/material.dart';
