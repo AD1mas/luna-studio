@@ -264,7 +264,9 @@ class _ExplorerPageState extends State<ExplorerPage> {
     if (yes != true || !mounted) return;
     final ids = {item.id, ...lib.descendantsOf(item.id).map((f) => f.id)};
     final oldFolders = [...lib.folders], oldTracks = [...lib.tracks];
-    final oldTrackTrash = {for (final track in oldTracks) track.id: track.trash};
+    final oldTrackTrash = {
+      for (final track in oldTracks) track.id: track.trash,
+    };
     final oldRemoved = Map<String, int>.from(lib.removed);
     for (final track
         in lib.tracks.where((t) => ids.contains(t.folder)).toList()) {
@@ -437,7 +439,9 @@ class _ExplorerPageState extends State<ExplorerPage> {
                 child: OutlinedButton.icon(
                   onPressed: () => Navigator.pop(ctx, 'move'),
                   icon: const Icon(Icons.drive_file_move_outlined),
-                  label: Text(item.trash ? 'Відновити до папки' : 'Перемістити'),
+                  label: Text(
+                    item.trash ? 'Відновити до папки' : 'Перемістити',
+                  ),
                 ),
               ),
               SizedBox(
@@ -828,7 +832,9 @@ class _ExplorerPageState extends State<ExplorerPage> {
               const PopupMenuItem(value: 'restore', child: Text('Відновити')),
             PopupMenuItem(
               value: 'move',
-              child: Text(deleted ? 'Відновити до папки' : 'Перемістити в папку'),
+              child: Text(
+                deleted ? 'Відновити до папки' : 'Перемістити в папку',
+              ),
             ),
             if (deleted)
               const PopupMenuItem(
@@ -901,7 +907,9 @@ class _ExplorerPageState extends State<ExplorerPage> {
     );
     if (yes != true || !mounted) return;
     final oldFolders = [...lib.folders], oldTracks = [...lib.tracks];
-    final oldTrackTrash = {for (final track in oldTracks) track.id: track.trash};
+    final oldTrackTrash = {
+      for (final track in oldTracks) track.id: track.trash,
+    };
     final oldRemoved = Map<String, int>.from(lib.removed);
     final ids = <String>{};
     for (final root in roots) {

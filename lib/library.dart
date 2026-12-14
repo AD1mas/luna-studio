@@ -459,7 +459,7 @@ class Vault {
               );
           final target = existing.isEmpty
               ? (dest.createFolder(folder.name, parentId: parent)
-                ..trash = folder.trash)
+                  ..trash = folder.trash)
               : existing.first;
           folderIds[folder.id] = target.id;
           pendingFolders.remove(folder);
