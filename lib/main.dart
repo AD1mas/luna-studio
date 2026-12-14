@@ -389,7 +389,9 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
 
   Future<void> editRhythm() async {
     var globalType = song.rhythmType;
-    var globalPattern = [...song.rhythmPattern];
+    var globalPattern = song.rhythmPattern.isEmpty
+        ? ['down', 'rest', 'down', 'down']
+        : [...song.rhythmPattern];
     final overrides = <String, dynamic>{
       for (final entry in song.sectionRhythms.entries)
         entry.key: Map<String, dynamic>.from(entry.value as Map),
@@ -959,7 +961,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
           (t) =>
               (lib.flatView ||
                   activeFolder == '@all' ||
-                  (activeFolder == '*' || activeFolder == '@all' || activeFolder.isEmpty
+                  (activeFolder == '*' || activeFolder.isEmpty
                       ? t.folder.isEmpty
                       : t.folder == activeFolder)) &&
               matchesTitle(t.song.title, filter.text),
