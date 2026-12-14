@@ -362,7 +362,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
         song.meterNumerator % 3 == 0;
     final midi = metronomeBeat == 0 ? 84 : compound ? 80 : 76;
     try {
-      final data = cache.putIfAbsent('click-$midi', () => strum([midi]));
+      final data = cache.putIfAbsent('click-$midi', () => clickSample(midi));
       await metronomePlayer.play(BytesSource(data, mimeType: 'audio/wav'));
     } catch (_) {}
     final beatsPerBar = compound
