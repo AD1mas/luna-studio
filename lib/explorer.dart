@@ -633,11 +633,6 @@ class _ExplorerPageState extends State<ExplorerPage> {
           ..add(breadcrumb(item.name, target: item.id));
       }
     }
-    if (!inTrash) {
-      result
-        ..add(const Icon(Icons.chevron_right, size: 18))
-        ..add(breadcrumb('Кошик', trash: true));
-    }
     return result;
   }
 
@@ -886,6 +881,21 @@ class _ExplorerPageState extends State<ExplorerPage> {
                   maxLines: 1,
                   style: Theme.of(context).textTheme.labelSmall,
                 ),
+                if (!inTrash) ...[
+                  const SizedBox(width: 4),
+                  dropTarget(
+                    tooltip: 'Перемістити в кошик',
+                    trashTarget: true,
+                    child: IconButton(
+                      tooltip: 'Кошик',
+                      onPressed: () => setState(() {
+                        inTrash = true;
+                        folderId = null;
+                      }),
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
