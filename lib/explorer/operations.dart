@@ -39,14 +39,15 @@ class ExplorerOperations {
   List<Track> findFolderDuplicates(Folder item) {
     final ids = {item.id, ...library.descendantsOf(item.id).map((f) => f.id)};
     final duplicates = <Track>[];
+    final activeSignatures = library.active
+        .map((candidate) => signature(candidate.song))
+        .toSet();
     final seenInsideTree = <String>{};
     for (final track in library.tracks.where(
       (track) => ids.contains(track.folder) && !track.trash,
     )) {
       final key = signature(track.song);
-      final alreadyInLibrary = library.active.any(
-        (candidate) => signature(candidate.song) == key,
-      );
+      final alreadyInLibrary = activeSignatures.contains(key);
       final repeatedInsideTree = !seenInsideTree.add(key);
       if (alreadyInLibrary || repeatedInsideTree) duplicates.add(track);
     }
@@ -281,10 +282,11 @@ class ExplorerOperations {
     for (final root in roots) {
       ids.addAll([root.id, ...library.descendantsOf(root.id).map((f) => f.id)]);
     }
+    final separateTrackIds = separateTracks.map((track) => track.id).toSet();
     final affected = library.tracks
         .where(
           (track) =>
-              separateTracks.contains(track) || ids.contains(track.folder),
+              separateTrackIds.contains(track.id) || ids.contains(track.folder),
         )
         .toList();
     for (final track in affected) {
