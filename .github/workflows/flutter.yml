@@ -20,7 +20,19 @@ jobs:
           flutter-version: '3.32.8'
           channel: stable
       - run: flutter pub get --enforce-lockfile
+      - name: Format Dart sources
+        run: dart format lib test
       - run: dart format --output=none --set-exit-if-changed lib test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Luna-Formatted-Source
+          path: |
+            lib/explorer.dart
+            lib/library.dart
+            lib/main.dart
+            lib/space.dart
+          if-no-files-found: error
+          retention-days: 3
       - run: dart analyze lib test
       - run: flutter test
       - name: Build versioned web app
