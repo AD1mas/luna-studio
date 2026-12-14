@@ -932,6 +932,7 @@ class _ExplorerPageState extends State<ExplorerPage> {
                   maxLines: 1,
                   style: Theme.of(context).textTheme.labelSmall,
                 ),
+                // Keep the bin target reachable even when the breadcrumb path is long.
                 if (!inTrash) ...[
                   const SizedBox(width: 4),
                   dropTarget(
