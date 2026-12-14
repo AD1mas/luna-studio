@@ -167,11 +167,16 @@ class _ExplorerPageState extends State<ExplorerPage> {
   Future<Set<String>?> resolveFolderDuplicates(Folder item) async {
     final ids = {item.id, ...lib.descendantsOf(item.id).map((f) => f.id)};
     final duplicates = <Track>[];
+    final seenInsideTree = <String>{};
     for (final track in lib.tracks.where(
       (track) => ids.contains(track.folder) && !track.trash,
     )) {
       final key = signature(track.song);
-      if (lib.active.any((candidate) => signature(candidate.song) == key)) {
+      final alreadyInLibrary = lib.active.any(
+        (candidate) => signature(candidate.song) == key,
+      );
+      final repeatedInsideTree = !seenInsideTree.add(key);
+      if (alreadyInLibrary || repeatedInsideTree) {
         duplicates.add(track);
       }
     }
