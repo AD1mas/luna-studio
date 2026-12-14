@@ -956,8 +956,21 @@ class _ExplorerPageState extends State<ExplorerPage> {
     final folders = folderRows, tracks = trackRows;
     return Scaffold(
       appBar: AppBar(
-        title: Text(inTrash ? 'Кошик' : 'Провідник'),
+        title: Text(inTrash ? 'Кошик' : 'Файли'),
         actions: [
+          if (!inTrash)
+            dropTarget(
+              tooltip: 'Перемістити в кошик',
+              trashTarget: true,
+              child: IconButton(
+                tooltip: 'Кошик',
+                onPressed: () => setState(() {
+                  inTrash = true;
+                  folderId = null;
+                }),
+                icon: const Icon(Icons.delete_outline),
+              ),
+            ),
           if (!inTrash)
             IconButton(
               tooltip: 'Нова папка',
@@ -1013,27 +1026,27 @@ class _ExplorerPageState extends State<ExplorerPage> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  '${folders.length} папок · ${tracks.length} пісень',
-                  maxLines: 1,
-                  style: Theme.of(context).textTheme.labelSmall,
-                ),
-                // Keep the bin target reachable even when the breadcrumb path is long.
-                if (!inTrash && folderId != null) ...[
-                  const SizedBox(width: 4),
-                  dropTarget(
-                    tooltip: 'Перемістити в кошик',
-                    trashTarget: true,
-                    child: IconButton(
-                      tooltip: 'Кошик',
-                      onPressed: () => setState(() {
-                        inTrash = true;
-                        folderId = null;
-                      }),
-                      icon: const Icon(Icons.delete_outline),
-                    ),
-                  ),
-                ],
+                // Text(
+                //   '${folders.length} папок · ${tracks.length} пісень',
+                //   maxLines: 1,
+                //   style: Theme.of(context).textTheme.labelSmall,
+                // ),
+                // // Keep the bin target reachable even when the breadcrumb path is long.
+                // if (!inTrash && folderId != null) ...[
+                //   const SizedBox(width: 4),
+                //   dropTarget(
+                //     tooltip: 'Перемістити в кошик',
+                //     trashTarget: true,
+                //     child: IconButton(
+                //       tooltip: 'Кошик',
+                //       onPressed: () => setState(() {
+                //         inTrash = true;
+                //         folderId = null;
+                //       }),
+                //       icon: const Icon(Icons.delete_outline),
+                //     ),
+                //   ),
+                // ],
               ],
             ),
           ),
@@ -1104,44 +1117,44 @@ class _ExplorerPageState extends State<ExplorerPage> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
               children: [
-                if (!inTrash && folderId == null)
-                  dropTarget(
-                    tooltip: 'Перемістити сюди',
-                    trashTarget: true,
-                    child: Card(
-                      child: ListTile(
-                        leading: const Icon(Icons.delete_outline),
-                        title: const Text('Кошик'),
-                        subtitle: const Text('Видалені композиції та папки'),
-                        trailing: Text('${lib.trashCount}'),
-                        onTap: () => setState(() {
-                          inTrash = true;
-                          folderId = null;
-                          selected.clear();
-                        }),
-                      ),
-                    ),
-                  ),
-                if (inTrash && folderId == null)
-                  dropTarget(
-                    tooltip: 'Відновити в корінь бібліотеки',
-                    rootTarget: true,
-                    child: Card(
-                      child: ListTile(
-                        leading: const Icon(Icons.home_outlined),
-                        title: const Text('Моя бібліотека'),
-                        onTap: () => setState(() {
-                          inTrash = false;
-                          folderId = null;
-                        }),
-                      ),
-                    ),
-                  ),
+                // if (!inTrash && folderId == null)
+                //   dropTarget(
+                //     tooltip: 'Перемістити сюди',
+                //     trashTarget: true,
+                //     child: Card(
+                //       child: ListTile(
+                //         leading: const Icon(Icons.delete_outline),
+                //         title: const Text('Кошик'),
+                //         subtitle: const Text('Видалені композиції та папки'),
+                //         trailing: Text('${lib.trashCount}'),
+                //         onTap: () => setState(() {
+                //           inTrash = true;
+                //           folderId = null;
+                //           selected.clear();
+                //         }),
+                //       ),
+                //     ),
+                //   ),
+                // if (inTrash && folderId == null)
+                //   dropTarget(
+                //     tooltip: 'Відновити в корінь бібліотеки',
+                //     rootTarget: true,
+                //     child: Card(
+                //       child: ListTile(
+                //         leading: const Icon(Icons.home_outlined),
+                //         title: const Text('Моя бібліотека'),
+                //         onTap: () => setState(() {
+                //           inTrash = false;
+                //           folderId = null;
+                //         }),
+                //       ),
+                //     ),
+                //   ),
                 if (folders.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(6, 10, 6, 4),
                     child: Text(
-                      'Папки',
+                      'Папки (${folders.length})',
                       style: Theme.of(context).textTheme.titleSmall,
                     ),
                   ),
@@ -1150,7 +1163,7 @@ class _ExplorerPageState extends State<ExplorerPage> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(6, 18, 6, 4),
                     child: Text(
-                      'Композиції',
+                      'Композиції (${tracks.length})',
                       style: Theme.of(context).textTheme.titleSmall,
                     ),
                   ),

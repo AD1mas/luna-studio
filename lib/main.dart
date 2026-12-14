@@ -481,7 +481,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                 Text('Ритм пісні', style: Theme.of(ctx).textTheme.titleLarge),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
-                  value: selectedSection,
+                  initialValue: selectedSection,
                   decoration: const InputDecoration(
                     labelText: 'Для якої частини',
                   ),
@@ -1190,6 +1190,8 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
               Navigator.popUntil(context, (route) => route.isFirst);
             },
           ),
+          const Divider(height: 1),
+          const SizedBox(height: 8),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
             child: SizedBox(
@@ -1204,15 +1206,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
               ),
             ),
           ),
-          ListTile(
-            leading: const Icon(Icons.folder_open_outlined),
-            title: const Text('Провідник'),
-            subtitle: const Text('Папки, файли та імпорт'),
-            onTap: () {
-              closeDrawer();
-              openExplorer();
-            },
-          ),
+
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
             child: TextField(
@@ -1221,14 +1215,17 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
               decoration: const InputDecoration(
                 isDense: true,
                 prefixIcon: Icon(Icons.search),
-                hintText: 'Пошук пісень',
+                hintText: 'Назва пісні',
+                labelText: 'Пошук',
+                floatingLabelBehavior: FloatingLabelBehavior.always,
               ),
             ),
           ),
+          const SizedBox(height: 8),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: DropdownButtonFormField<String>(
-              value: sortMode,
+              initialValue: sortMode,
               isExpanded: true,
               decoration: const InputDecoration(
                 isDense: true,
@@ -1249,8 +1246,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                   setState(() => sortMode = value ?? 'recent'),
             ),
           ),
-          const SizedBox(height: 8),
-          const Divider(height: 1),
+
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
             child: Row(
@@ -1304,7 +1300,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                         subtitle: Text(
                           track.lastOpened == 0
                               ? stateOf(track)
-                              : 'Відкрито ${DateTime.fromMillisecondsSinceEpoch(track.lastOpened).day.toString().padLeft(2, '0')}.${DateTime.fromMillisecondsSinceEpoch(track.lastOpened).month.toString().padLeft(2, '0')}',
+                              : 'Відкрито ${DateTime.fromMillisecondsSinceEpoch(track.lastOpened).hour.toString().padLeft(2, '0')}:${DateTime.fromMillisecondsSinceEpoch(track.lastOpened).minute.toString().padLeft(2, '0')} (${DateTime.fromMillisecondsSinceEpoch(track.lastOpened).day.toString().padLeft(2, '0')}.${DateTime.fromMillisecondsSinceEpoch(track.lastOpened).month.toString().padLeft(2, '0')}.${DateTime.fromMillisecondsSinceEpoch(track.lastOpened).year})',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(color: context.soft, fontSize: 11),
@@ -1327,6 +1323,17 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                 recover();
               },
             ),
+
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.folder_open_outlined),
+            title: const Text('Файли'),
+            //subtitle: const Text('Папки, файли та імпорт'), ЦЕ ЗАЙВЕ
+            onTap: () {
+              closeDrawer();
+              openExplorer();
+            },
+          ),
           const Divider(height: 1),
           if (kIsWeb)
             ListTile(
@@ -1858,7 +1865,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
       (id: 2, icon: Icons.delete_outline, label: 'У кошик цього пристрою'),
     ], action);
     final status = SizedBox(
-      width: wide ? 360 : double.infinity,
+      width: double.infinity,
       child: TextButton.icon(
         style: TextButton.styleFrom(
           backgroundColor: context.paper,
@@ -1965,15 +1972,8 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                   padding: EdgeInsets.all(wide ? 30 : 14),
                   children: [
                     Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        if (!wide)
-                          IconButton(
-                            tooltip: 'Творчий простір',
-                            icon: const OrbitMark(size: 32),
-                            onPressed: () => Navigator.of(
-                              context,
-                            ).popUntil((r) => r.isFirst),
-                          ),
                         if (!wide)
                           Builder(
                             builder: (ctx) => IconButton(
@@ -1982,31 +1982,52 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                               onPressed: () => Scaffold.of(ctx).openDrawer(),
                             ),
                           ),
-                        Expanded(
-                          child: Text(
-                            wide ? 'Музична студія' : 'Luna',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 20,
+                        Row(
+                          children: [
+                            if (!wide)
+                              IconButton(
+                                tooltip: 'Творчий простір',
+                                icon: const OrbitMark(size: 32),
+                                onPressed: () => Navigator.of(
+                                  context,
+                                ).popUntil((r) => r.isFirst),
+                              ),
+                            Text(
+                              wide ? 'Музична студія' : 'Luna',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 20,
+                              ),
                             ),
-                          ),
+                          ],
                         ),
-                        if (w < 430)
-                          IconButton(
-                            tooltip: 'Редагувати текст',
-                            icon: const Icon(Icons.edit_outlined),
-                            onPressed: () => edit(false),
-                          )
-                        else
-                          TextButton.icon(
-                            icon: const Icon(Icons.edit_outlined, size: 18),
-                            label: const Text('Редагувати'),
-                            onPressed: () => edit(false),
-                          ),
+
+                        if (wide)
+                          Row(children: [SizedBox(width: 320, child: status)]),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (w < 430)
+                              IconButton(
+                                tooltip: 'Редагувати текст',
+                                icon: const Icon(Icons.edit_outlined),
+                                onPressed: () => edit(false),
+                              )
+                            else
+                              TextButton.icon(
+                                icon: const Icon(Icons.edit_outlined, size: 18),
+                                label: const Text('Редагувати'),
+                                onPressed: () => edit(false),
+                              ),
+                            const SizedBox(width: 8),
+                            menu,
+                          ],
+                        ),
                       ],
                     ),
+                    if (!wide) status,
                     if (!wide) const SizedBox(height: 8),
                     if (blocked)
                       Text(
@@ -2014,19 +2035,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                         style: TextStyle(color: context.colors.error),
                       ),
                     const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Синхронізація',
-                            style: TextStyle(color: context.soft, fontSize: 13),
-                          ),
-                        ),
-                        SizedBox(width: wide ? 320 : 190, child: status),
-                        const SizedBox(width: 8),
-                        menu,
-                      ],
-                    ),
+
                     const SizedBox(height: 14),
                     header,
                     const SizedBox(height: 18),
