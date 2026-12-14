@@ -238,6 +238,7 @@ class _ExplorerPageState extends State<ExplorerPage> {
     setState(() {
       folderId = null;
       inTrash = true;
+      selected.clear();
     });
   }
 
@@ -264,6 +265,8 @@ class _ExplorerPageState extends State<ExplorerPage> {
     if (yes != true || !mounted) return;
     if (!await operations.purgeTrack(track)) {
       message('Не вдалося остаточно видалити композицію.');
+    } else {
+      selected.remove(track.id);
     }
     if (mounted) setState(() {});
   }
@@ -464,6 +467,7 @@ class _ExplorerPageState extends State<ExplorerPage> {
       setState(() {
         inTrash = false;
         folderId = null;
+        selected.clear();
       });
     } else {
       setState(() {});
@@ -794,6 +798,7 @@ class _ExplorerPageState extends State<ExplorerPage> {
     setState(() {
       folderId = null;
       inTrash = true;
+      selected.clear();
     });
   }
 
@@ -882,27 +887,6 @@ class _ExplorerPageState extends State<ExplorerPage> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                // Text(
-                //   '${folders.length} папок · ${tracks.length} пісень',
-                //   maxLines: 1,
-                //   style: Theme.of(context).textTheme.labelSmall,
-                // ),
-                // // Keep the bin target reachable even when the breadcrumb path is long.
-                // if (!inTrash && folderId != null) ...[
-                //   const SizedBox(width: 4),
-                //   dropTarget(
-                //     tooltip: 'Перемістити в кошик',
-                //     trashTarget: true,
-                //     child: IconButton(
-                //       tooltip: 'Кошик',
-                //       onPressed: () => setState(() {
-                //         inTrash = true;
-                //         folderId = null;
-                //       }),
-                //       icon: const Icon(Icons.delete_outline),
-                //     ),
-                //   ),
-                // ],
               ],
             ),
           ),
