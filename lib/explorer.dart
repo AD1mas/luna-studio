@@ -369,7 +369,9 @@ class _ExplorerPageState extends State<ExplorerPage> {
                       },
                       icon: const Icon(Icons.play_arrow),
                       label: Text(
-                        selectedTracks.length == 1 ? 'Відкрити' : 'Відкрити першу',
+                        selectedTracks.length == 1
+                            ? 'Відкрити'
+                            : 'Відкрити першу',
                       ),
                     ),
                   ],
