@@ -918,17 +918,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
     }
     final before = current;
     final added = add
-        .map(
-          (s) => Track(
-            s,
-            folder:
-                activeFolder == '*' ||
-                    activeFolder == '@all' ||
-                    activeFolder.isEmpty
-                ? ''
-                : activeFolder,
-          ),
-        )
+        .map((song) => Track(song))
         .toList();
     setState(() {
       busy = true;
