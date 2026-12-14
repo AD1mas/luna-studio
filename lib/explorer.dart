@@ -552,7 +552,7 @@ class _ExplorerPageState extends State<ExplorerPage> {
                   )
                 : null,
           ),
-          child: Tooltip(message: tooltip, child: child),
+          child: mobile ? child : Tooltip(message: tooltip, child: child),
         );
       },
     );
