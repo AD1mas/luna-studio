@@ -8,7 +8,6 @@ void main() {
     expect(validRhythm('strum', ['down', 'silence']), isFalse);
   });
 
-
   test('Generated shapes contain exactly chord tones', () {
     for (final root in notes) {
       for (final suffix in intervals.keys) {
