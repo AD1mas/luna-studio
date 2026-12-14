@@ -102,6 +102,11 @@ class _ExplorerPageState extends State<ExplorerPage> {
                 child: const Text('Зберегти назву'),
               ),
               TextButton.icon(
+                onPressed: () => Navigator.pop(context, 'move'),
+                icon: const Icon(Icons.drive_file_move_outlined),
+                label: const Text('Перемістити папку'),
+              ),
+              TextButton.icon(
                 onPressed: () => Navigator.pop(context, 'delete'),
                 icon: const Icon(Icons.delete_outline),
                 label: const Text('Видалити папку'),
@@ -114,6 +119,52 @@ class _ExplorerPageState extends State<ExplorerPage> {
     final name = controller.text.trim();
     controller.dispose();
     if (!mounted || action == null) return;
+    if (action == 'move') {
+      final destination = await showModalBottomSheet<String?>(
+        context: context,
+        showDragHandle: true,
+        builder: (context) => SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              const ListTile(title: Text('Перемістити папку до')),
+              ListTile(
+                leading: const Icon(Icons.home_outlined),
+                title: const Text('Корінь бібліотеки'),
+                onTap: () => Navigator.pop(context, ''),
+              ),
+              for (final target in lib.folders)
+                if (target.id != item.id &&
+                    !lib.descendantsOf(item.id).any(
+                      (child) => child.id == target.id,
+                    ))
+                  ListTile(
+                    leading: const Icon(Icons.folder_outlined),
+                    title: Text(lib.folderPath(target.id)),
+                    onTap: () => Navigator.pop(context, target.id),
+                  ),
+            ],
+          ),
+        ),
+      );
+      if (destination == null || !mounted) return;
+      final oldParent = item.parentId;
+      final oldOrder = item.order;
+      try {
+        lib.moveFolder(item.id, destination.isEmpty ? null : destination);
+      } catch (_) {
+        _message('Не можна перемістити папку в це місце.');
+        return;
+      }
+      if (!await persist()) {
+        item.parentId = oldParent;
+        item.order = oldOrder;
+        _message('Не вдалося перемістити папку.');
+        return;
+      }
+      if (mounted) setState(() {});
+      return;
+    }
     if (action == 'rename') {
       if (name.isEmpty) {
         _message('Назва папки не може бути порожньою.');
