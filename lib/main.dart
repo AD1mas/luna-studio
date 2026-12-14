@@ -599,7 +599,11 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                             ],
                           ),
                         OutlinedButton.icon(
-                          onPressed: () => update(() => pattern.add(type == 'strum' ? 'down' : '5')),
+                          onPressed: pattern.length >= 32
+                              ? null
+                              : () => update(
+                                  () => pattern.add(type == 'strum' ? 'down' : '5'),
+                                ),
                           icon: const Icon(Icons.add),
                           label: const Text('Додати крок'),
                         ),
