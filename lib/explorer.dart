@@ -206,6 +206,7 @@ class _ExplorerPageState extends State<ExplorerPage> {
     );
     if (choice != true || !mounted) return;
     final parent = item.parentId ?? '';
+    final previousFolderId = folderId;
     final ids = {item.id, ...lib.descendantsOf(item.id).map((f) => f.id)};
     final oldFolders = [for (final f in lib.folders) Folder.from(f.toJson())];
     final oldAssignments = {for (final t in lib.tracks) t: t.folder};
