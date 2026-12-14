@@ -172,6 +172,7 @@ class _ExplorerPageState extends State<ExplorerPage> {
         _message('Назва папки не може бути порожньою.');
         return;
       }
+      final previousName = item.name;
       try {
         lib.renameFolder(item.id, name);
       } catch (_) {
@@ -179,6 +180,7 @@ class _ExplorerPageState extends State<ExplorerPage> {
         return;
       }
       if (!await persist()) {
+        item.name = previousName;
         _message('Не вдалося зберегти назву папки.');
         return;
       }
