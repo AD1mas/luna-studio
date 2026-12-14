@@ -2571,7 +2571,6 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
                   ],
                 ),
               ),
-            ),
           ],
         ),
       ),
