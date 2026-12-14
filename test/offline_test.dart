@@ -31,6 +31,7 @@ void main() {
         ),
       );
       await tester.pump();
+      expect(tester.takeException(), isNull);
       expect(find.text('У кошик цього пристрою'), findsNothing);
       await tester.tap(find.byTooltip('Керування піснею'));
       await tester.pumpAndSettle();
