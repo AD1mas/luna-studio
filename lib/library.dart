@@ -303,8 +303,7 @@ class Library {
   List<Track> get trashTracks =>
       tracks.where((t) => t.trash || isFolderTrashed(t.folder)).toList();
   int get trashCount =>
-      trashTracks.length +
-      folders.where((f) => f.trash && !isFolderTrashed(f.parentId)).length;
+      trashTracks.length + folders.where((f) => f.trash).length;
   int get pending => tracks.where((t) => t.pending).length;
   void migrate(Iterable<Song> songs) {
     final seen = tracks.map((t) => signature(t.song)).toSet();
