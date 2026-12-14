@@ -282,9 +282,12 @@ class _ExplorerPageState extends State<ExplorerPage> {
           ),
           PopupMenuButton<String>(
             tooltip: 'Файли',
-            onSelected: (value) {
-              if (value == 'import') widget.onImport();
-              if (value == 'export') widget.onExport();
+            onSelected: (value) async {
+              if (value == 'import') {
+                await widget.onImport();
+                if (mounted) setState(() {});
+              }
+              if (value == 'export') await widget.onExport();
             },
             itemBuilder: (_) => const [
               PopupMenuItem(
