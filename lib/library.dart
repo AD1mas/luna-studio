@@ -14,8 +14,13 @@ Song decodeSong(Json data) => Song(
   data['title'],
   data['body'],
   data['memo'],
-  bpm: data['bpm'],
-  shift: data['shift'],
+  bpm: data['bpm'] ?? 84,
+  shift: data['shift'] ?? 0,
+  meterNumerator: data['meterNumerator'] ?? 4,
+  meterDenominator: data['meterDenominator'] ?? 4,
+  rhythmType: data['rhythmType'] ?? 'strum',
+  rhythmPattern: List<String>.from(data['rhythmPattern'] ?? const []),
+  sectionRhythms: Map<String, dynamic>.from(data['sectionRhythms'] ?? const {}),
 );
 Song cloneSong(Song song) => decodeSong(song.toJson());
 String signature(Song song) => jsonEncode(song);
