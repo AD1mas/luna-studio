@@ -6,7 +6,7 @@ on:
   push:
     branches: [main, 'feature/**']
 permissions:
-  contents: read
+  contents: write
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -14,21 +14,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false
+          persist-credentials: true
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.3'
           channel: stable
       - run: flutter pub get --enforce-lockfile
       - run: dart format --language-version=3.8 lib/explorer.dart lib/explorer/operations.dart test/explorer_operations_test.dart
-      - uses: actions/upload-artifact@v4
-        with:
-          name: formatted-explorer-source
-          path: |
-            lib/explorer.dart
-            lib/explorer/operations.dart
-            test/explorer_operations_test.dart
-          retention-days: 1
+      - name: Commit formatter output on refactor branch
+        if: github.ref == 'refs/heads/feature/luna-next-evolution'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add lib/explorer.dart lib/explorer/operations.dart test/explorer_operations_test.dart
+          if ! git diff --cached --quiet; then
+            git commit -m "style(explorer): apply Dart formatter"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
       - run: dart format --language-version=3.8 --output=none --set-exit-if-changed lib test
       - run: dart analyze lib test
       - run: flutter test
