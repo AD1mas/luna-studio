@@ -187,6 +187,34 @@ class Chord {
   }
 }
 
+Uint8List clickSample(int midi) {
+  const rate = 22050, n = rate ~/ 12;
+  final data = ByteData(44 + 2 * n);
+  void word(int i, int x) => data.setUint32(i, x, Endian.little);
+  void half(int i, int x) => data.setUint16(i, x, Endian.little);
+  word(0, 0x46464952);
+  word(4, 36 + 2 * n);
+  word(8, 0x45564157);
+  word(12, 0x20746d66);
+  word(16, 16);
+  half(20, 1);
+  half(22, 1);
+  word(24, rate);
+  word(28, rate * 2);
+  half(32, 2);
+  half(34, 16);
+  word(36, 0x61746164);
+  word(40, 2 * n);
+  final frequency = 440 * pow(2, (midi - 69) / 12);
+  for (int i = 0; i < n; i++) {
+    final t = i / rate;
+    final envelope = exp(-65 * t);
+    final sample = sin(2 * pi * frequency * t) * envelope;
+    half(44 + i * 2, (sample * 22000).round() & 65535);
+  }
+  return data.buffer.asUint8List();
+}
+
 Uint8List strum(List<int> midi) {
   const rate = 22050, n = rate * 2;
   final data = ByteData(44 + 2 * n);
