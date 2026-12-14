@@ -298,7 +298,7 @@ extension _StudioRhythm on _StudioState {
     );
     if (!mounted || saved != true) return;
     storeCurrent();
-    setState(() {
+    updateState(() {
       song.rhythmType = globalType;
       song.rhythmPattern = globalPattern;
       song.sectionRhythms = overrides;
