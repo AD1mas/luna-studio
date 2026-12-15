@@ -50,7 +50,9 @@ Future<void> connect() async {
   final configUri = isLocal
       ? Uri.https('$project.web.app', '/__/firebase/init.json')
       : Uri.base.resolve('/__/firebase/init.json');
-  final response = await http.get(configUri).timeout(const Duration(seconds: 8));
+  final response = await http
+      .get(configUri)
+      .timeout(const Duration(seconds: 8));
   if (response.statusCode != 200) {
     throw FormatException('Firebase config HTTP ${response.statusCode}');
   }
