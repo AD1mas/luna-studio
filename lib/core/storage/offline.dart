@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../book.dart';
+import '../../music/book.dart';
 
 class OfflineBook {
   final String uid;
