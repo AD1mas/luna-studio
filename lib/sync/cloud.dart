@@ -1,6 +1,7 @@
-import '../appearance.dart';
+import '../shared/appearance.dart';
 import 'dart:async';
-import '../library.dart';
+import '../library/vault.dart';
+import '../library/models.dart';
 import '../version.dart';
 import 'sync.dart';
 import '../session_native.dart'
@@ -12,8 +13,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:http/http.dart' as http;
-import '../art.dart';
-import '../book.dart';
+import '../shared/art.dart';
+import '../music/book.dart';
 
 const project = 'luna-studio-22a1d';
 FirebaseOptions optionsFor(
