@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import '../library.dart';
+import '../library/vault.dart';
+import '../library/models.dart';
 import 'operations.dart';
 
 class ExplorerItem {
