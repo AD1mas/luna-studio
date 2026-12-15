@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'appearance.dart';
-import 'library.dart';
-import 'space.dart';
+import 'shared/appearance.dart';
+import 'library/vault.dart';
+import 'library/models.dart';
+import 'notebooks/space.dart';
 import 'studio/studio.dart';
 
 Future<void> main() async {
