@@ -1,11 +1,12 @@
-import '../appearance.dart';
-import '../art.dart';
+import '../shared/appearance.dart';
+import '../shared/art.dart';
 import 'package:flutter/material.dart';
-import '../book.dart';
-import '../library.dart';
+import '../music/book.dart';
+import '../library/vault.dart';
+import '../library/models.dart';
 import 'dart:async';
-import '../music.dart';
-import '../score.dart';
+import '../music/music.dart';
+import '../music/score.dart';
 
 // Keep text and selection offsets intact when the offline font lacks accidentals.
 class ScoreController extends TextEditingController {
