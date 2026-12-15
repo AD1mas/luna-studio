@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../book.dart';
-import '../offline.dart';
-import '../vault_native.dart' if (dart.library.js_interop) '../vault_web.dart';
+import '../music/book.dart';
+import '../core/storage/offline.dart';
+import '../core/storage/vault_native.dart' if (dart.library.js_interop) '../core/storage/vault_web.dart';
 import 'models.dart';
 
 class Vault {
