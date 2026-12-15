@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
-import '../book.dart';
+import '../music/book.dart';
 
 typedef Json = Map<String, dynamic>;
 String newId() =>
