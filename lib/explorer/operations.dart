@@ -1,4 +1,3 @@
-import '../library/vault.dart';
 import '../library/models.dart';
 
 enum ExplorerOperationFailure {
