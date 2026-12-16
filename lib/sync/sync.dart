@@ -1,5 +1,5 @@
-import 'book.dart';
-import 'library.dart';
+import '../music/book.dart';
+import '../library/models.dart';
 
 class Remote {
   final String id;

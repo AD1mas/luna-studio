@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'library.dart';
+import '../library/vault.dart';
+import '../library/models.dart';
+import 'operations.dart';
 
 class ExplorerItem {
   final String id;
@@ -35,6 +37,11 @@ class _ExplorerPageState extends State<ExplorerPage> {
   String? folderId;
   bool inTrash = false, busy = false;
   String sortMode = 'name';
+  late final operations = ExplorerOperations(
+    library: lib,
+    persist: persist,
+    onMoveTrack: (track, toTrash) => widget.onMoveTrack(track, toTrash),
+  );
 
   bool get mobile =>
       defaultTargetPlatform == TargetPlatform.android ||
@@ -92,9 +99,14 @@ class _ExplorerPageState extends State<ExplorerPage> {
   Future<bool> persist() async {
     if (busy) return false;
     setState(() => busy = true);
-    final ok = await widget.onSave();
-    if (mounted) setState(() => busy = false);
-    return ok;
+    try {
+      return await widget.onSave();
+    } catch (error, stackTrace) {
+      debugPrint('Explorer save failed: $error\n$stackTrace');
+      return false;
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
 
   void message(String value) {
@@ -144,19 +156,12 @@ class _ExplorerPageState extends State<ExplorerPage> {
 
   Future<void> setFolderTrash(Folder item, bool trash) async {
     final tree = lib.folderTree(item.id);
-    final old = {for (final f in tree) f.id: f.trash};
-    for (final f in tree) {
-      f.trash = trash;
-    }
-    if (!await persist()) {
-      for (final f in tree) {
-        f.trash = old[f.id] ?? false;
-      }
+    if (!await operations.setFolderTrash(item, trash)) {
       message('Не вдалося змінити кошик.');
       return;
     }
     setState(() {
-      if (trash && tree.any((f) => f.id == folderId)) {
+      if (trash && tree.any((folder) => folder.id == folderId)) {
         folderId = null;
         inTrash = true;
         selected.clear();
@@ -165,28 +170,14 @@ class _ExplorerPageState extends State<ExplorerPage> {
   }
 
   Future<Set<String>?> resolveFolderDuplicates(Folder item) async {
-    final ids = {item.id, ...lib.descendantsOf(item.id).map((f) => f.id)};
-    final duplicates = <Track>[];
-    final seenInsideTree = <String>{};
-    for (final track in lib.tracks.where(
-      (track) => ids.contains(track.folder) && !track.trash,
-    )) {
-      final key = signature(track.song);
-      final alreadyInLibrary = lib.active.any(
-        (candidate) => signature(candidate.song) == key,
-      );
-      final repeatedInsideTree = !seenInsideTree.add(key);
-      if (alreadyInLibrary || repeatedInsideTree) {
-        duplicates.add(track);
-      }
-    }
+    final duplicates = operations.findFolderDuplicates(item);
     if (duplicates.isEmpty) return <String>{};
     final restoreBoth = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Знайдено точні копії'),
         content: Text(
-          'У бібліотеці вже є композиції з таким самим вмістом: ${duplicates.map((t) => t.song.title).toSet().join(', ')}. Можна відновити обидві копії або залишити ці файли в кошику.',
+          'У бібліотеці вже є композиції з таким самим вмістом: ${duplicates.map((track) => track.song.title).toSet().join(', ')}. Можна відновити обидві копії або залишити ці файли в кошику.',
         ),
         actions: [
           TextButton(
@@ -200,37 +191,16 @@ class _ExplorerPageState extends State<ExplorerPage> {
         ],
       ),
     );
-    if (restoreBoth == null) return null;
-    return restoreBoth ? <String>{} : duplicates.map((t) => t.id).toSet();
+    if (!mounted || restoreBoth == null) return null;
+    return restoreBoth
+        ? <String>{}
+        : duplicates.map((track) => track.id).toSet();
   }
 
   Future<void> restoreFolder(Folder item) async {
     final keepInBin = await resolveFolderDuplicates(item);
-    if (keepInBin == null) return;
-    final tree = lib.folderTree(item.id);
-    final ids = tree.map((f) => f.id).toSet();
-    final old = {for (final f in tree) f.id: f.trash};
-    final affectedTracks = lib.tracks
-        .where((t) => ids.contains(t.folder))
-        .toList();
-    final oldTrackTrash = {for (final t in affectedTracks) t.id: t.trash};
-    final oldParent = item.parentId;
-    if (oldParent != null && lib.isFolderTrashed(oldParent))
-      item.parentId = null;
-    for (final f in tree) {
-      f.trash = false;
-    }
-    for (final track in affectedTracks) {
-      if (keepInBin.contains(track.id)) track.trash = true;
-    }
-    if (!await persist()) {
-      item.parentId = oldParent;
-      for (final f in tree) {
-        f.trash = old[f.id] ?? true;
-      }
-      for (final track in affectedTracks) {
-        track.trash = oldTrackTrash[track.id] ?? false;
-      }
+    if (!mounted || keepInBin == null) return;
+    if (!await operations.restoreFolder(item, keepInBin: keepInBin)) {
       message('Не вдалося відновити папку.');
       return;
     }
@@ -262,37 +232,14 @@ class _ExplorerPageState extends State<ExplorerPage> {
       ),
     );
     if (yes != true || !mounted) return;
-    final ids = {item.id, ...lib.descendantsOf(item.id).map((f) => f.id)};
-    final oldFolders = [...lib.folders], oldTracks = [...lib.tracks];
-    final oldTrackTrash = {
-      for (final track in oldTracks) track.id: track.trash,
-    };
-    final oldRemoved = Map<String, int>.from(lib.removed);
-    for (final track
-        in lib.tracks.where((t) => ids.contains(t.folder)).toList()) {
-      track.trash = true;
-      lib.purge(track);
-    }
-    lib.folders.removeWhere((f) => ids.contains(f.id));
-    if (!await persist()) {
-      lib.folders
-        ..clear()
-        ..addAll(oldFolders);
-      lib.tracks
-        ..clear()
-        ..addAll(oldTracks);
-      for (final track in oldTracks) {
-        track.trash = oldTrackTrash[track.id] ?? false;
-      }
-      lib.removed
-        ..clear()
-        ..addAll(oldRemoved);
+    if (!await operations.purgeFolder(item)) {
       message('Не вдалося остаточно видалити папку.');
       return;
     }
     setState(() {
       folderId = null;
       inTrash = true;
+      selected.clear();
     });
   }
 
@@ -317,20 +264,10 @@ class _ExplorerPageState extends State<ExplorerPage> {
       ),
     );
     if (yes != true || !mounted) return;
-    final oldTracks = [...lib.tracks],
-        oldRemoved = Map<String, int>.from(lib.removed);
-    final oldTrash = track.trash;
-    track.trash = true;
-    lib.purge(track);
-    if (!await persist()) {
-      lib.tracks
-        ..clear()
-        ..addAll(oldTracks);
-      track.trash = oldTrash;
-      lib.removed
-        ..clear()
-        ..addAll(oldRemoved);
+    if (!await operations.purgeTrack(track)) {
       message('Не вдалося остаточно видалити композицію.');
+    } else {
+      selected.remove(track.id);
     }
     if (mounted) setState(() {});
   }
@@ -493,97 +430,48 @@ class _ExplorerPageState extends State<ExplorerPage> {
       final keepInBin = folder.trash
           ? await resolveFolderDuplicates(folder)
           : <String>{};
-      if (keepInBin == null) return;
-      final tree = lib.folderTree(folder.id);
-      final ids = tree.map((f) => f.id).toSet();
-      final oldTrash = {for (final f in tree) f.id: f.trash};
-      final affectedTracks = lib.tracks
-          .where((t) => ids.contains(t.folder))
-          .toList();
-      final oldTrackTrash = {for (final t in affectedTracks) t.id: t.trash};
-      final oldParent = folder.parentId, oldOrder = folder.order;
-      if (folder.trash) {
-        for (final f in tree) {
-          f.trash = false;
-        }
-        for (final track in affectedTracks) {
-          if (keepInBin.contains(track.id)) track.trash = true;
-        }
-      }
-      if (targetFolder != null && lib.isFolderTrashed(targetFolder)) {
-        for (final f in tree) {
-          f.trash = oldTrash[f.id] ?? false;
-        }
-        for (final track in affectedTracks) {
-          track.trash = oldTrackTrash[track.id] ?? false;
-        }
+      if (!mounted || keepInBin == null) return;
+      final result = await operations.moveFolder(
+        folder,
+        targetFolder: targetFolder,
+        keepInBin: keepInBin,
+      );
+      if (result.failure == ExplorerOperationFailure.destinationTrashed) {
         message('Спочатку віднови папку-призначення.');
-        return;
-      }
-      if (!lib.canMoveFolder(folder.id, targetFolder)) {
-        for (final f in tree) {
-          f.trash = oldTrash[f.id] ?? false;
-        }
-        for (final track in affectedTracks) {
-          track.trash = oldTrackTrash[track.id] ?? false;
-        }
+      } else if (result.failure == ExplorerOperationFailure.invalidFolderMove) {
         message('Не можна перемістити папку сюди.');
-        return;
-      }
-      lib.moveFolder(folder.id, targetFolder);
-      if (!await persist()) {
-        folder.parentId = oldParent;
-        folder.order = oldOrder;
-        for (final f in tree) {
-          f.trash = oldTrash[f.id] ?? false;
-        }
-        for (final track in affectedTracks) {
-          track.trash = oldTrackTrash[track.id] ?? false;
-        }
+      } else if (result.failure == ExplorerOperationFailure.saveFailed) {
         message('Не вдалося перемістити папку.');
-        return;
       }
+      // Keep the current explorer location after a successful folder move.
+      return;
+    }
+
+    final track = trackById(item.id);
+    if (track == null) return;
+    final wasDeleted = track.trash || lib.isFolderTrashed(track.folder);
+    final result = await operations.moveTrack(
+      track,
+      targetFolder: targetFolder,
+      toTrash: toTrash,
+    );
+    if (!result.ok) {
+      message(
+        result.failure == ExplorerOperationFailure.destinationTrashed
+            ? 'Спочатку віднови цю папку.'
+            : 'Не вдалося перемістити композицію.',
+      );
+      return;
+    }
+    if (!mounted) return;
+    if (wasDeleted && !toTrash) {
       setState(() {
         inTrash = false;
         folderId = null;
+        selected.clear();
       });
-      return;
-    }
-    final track = trackById(item.id);
-    if (track == null) return;
-    final oldFolder = track.folder, oldTrash = track.trash;
-    final wasDeleted = track.trash || lib.isFolderTrashed(oldFolder);
-    if (!toTrash && targetFolder != null && lib.isFolderTrashed(targetFolder)) {
-      message('Спочатку віднови цю папку.');
-      return;
-    }
-    if (!toTrash) track.folder = targetFolder ?? '';
-    if (toTrash) {
-      final ok = await widget.onMoveTrack(track, true);
-      if (!ok) track.folder = oldFolder;
-      if (mounted) setState(() {});
-      return;
-    }
-    if (wasDeleted) {
-      // Promote folder-level deletion to a track-level marker so the shared
-      // duplicate-aware restore flow can validate the destination.
-      track.trash = true;
-      final ok = await widget.onMoveTrack(track, false);
-      if (!ok) {
-        track.folder = oldFolder;
-        track.trash = oldTrash;
-      }
-      if (mounted)
-        setState(() {
-          inTrash = false;
-          folderId = null;
-        });
-      return;
-    }
-    if (oldFolder == track.folder) return;
-    if (!await persist()) {
-      track.folder = oldFolder;
-      message('Не вдалося перемістити композицію.');
+    } else {
+      setState(() {});
     }
   }
 
@@ -866,8 +754,12 @@ class _ExplorerPageState extends State<ExplorerPage> {
     for (final id in selected.toList()) {
       final track = trackById(id);
       if (track == null) continue;
-      final ok = await widget.onMoveTrack(track, true);
-      if (!ok) remaining.add(id);
+      final result = await operations.moveTrack(
+        track,
+        targetFolder: track.folder,
+        toTrash: true,
+      );
+      if (!result.ok) remaining.add(id);
     }
     if (mounted) {
       setState(() {
@@ -879,13 +771,7 @@ class _ExplorerPageState extends State<ExplorerPage> {
   }
 
   Future<void> clearTrash() async {
-    final roots = lib.folders
-        .where((f) => f.trash && !lib.isFolderTrashed(f.parentId))
-        .toList();
-    final separateTracks = lib.tracks
-        .where((t) => t.trash && !lib.isFolderTrashed(t.folder))
-        .toList();
-    if (roots.isEmpty && separateTracks.isEmpty) return;
+    if (!operations.hasTrash) return;
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -906,42 +792,14 @@ class _ExplorerPageState extends State<ExplorerPage> {
       ),
     );
     if (yes != true || !mounted) return;
-    final oldFolders = [...lib.folders], oldTracks = [...lib.tracks];
-    final oldTrackTrash = {
-      for (final track in oldTracks) track.id: track.trash,
-    };
-    final oldRemoved = Map<String, int>.from(lib.removed);
-    final ids = <String>{};
-    for (final root in roots) {
-      ids.addAll([root.id, ...lib.descendantsOf(root.id).map((f) => f.id)]);
-    }
-    final affected = lib.tracks
-        .where((t) => separateTracks.contains(t) || ids.contains(t.folder))
-        .toList();
-    for (final track in affected) {
-      track.trash = true;
-      lib.purge(track);
-    }
-    lib.folders.removeWhere((f) => ids.contains(f.id));
-    if (!await persist()) {
-      lib.folders
-        ..clear()
-        ..addAll(oldFolders);
-      lib.tracks
-        ..clear()
-        ..addAll(oldTracks);
-      for (final track in oldTracks) {
-        track.trash = oldTrackTrash[track.id] ?? false;
-      }
-      lib.removed
-        ..clear()
-        ..addAll(oldRemoved);
+    if (!await operations.clearTrash()) {
       message('Не вдалося очистити кошик.');
       return;
     }
     setState(() {
       folderId = null;
       inTrash = true;
+      selected.clear();
     });
   }
 
@@ -954,10 +812,27 @@ class _ExplorerPageState extends State<ExplorerPage> {
   @override
   Widget build(BuildContext context) {
     final folders = folderRows, tracks = trackRows;
+    final trackHeaderIndex = folders.isNotEmpty ? folders.length + 1 : 0;
+    final listItemCount =
+        (folders.isNotEmpty ? folders.length + 1 : 0) +
+        (tracks.isNotEmpty ? tracks.length + 1 : 0);
     return Scaffold(
       appBar: AppBar(
-        title: Text(inTrash ? 'Кошик' : 'Провідник'),
+        title: Text(inTrash ? 'Кошик' : 'Файли'),
         actions: [
+          if (!inTrash)
+            dropTarget(
+              tooltip: 'Перемістити в кошик',
+              trashTarget: true,
+              child: IconButton(
+                tooltip: 'Кошик',
+                onPressed: () => setState(() {
+                  inTrash = true;
+                  folderId = null;
+                }),
+                icon: const Icon(Icons.delete_outline),
+              ),
+            ),
           if (!inTrash)
             IconButton(
               tooltip: 'Нова папка',
@@ -1013,27 +888,6 @@ class _ExplorerPageState extends State<ExplorerPage> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  '${folders.length} папок · ${tracks.length} пісень',
-                  maxLines: 1,
-                  style: Theme.of(context).textTheme.labelSmall,
-                ),
-                // Keep the bin target reachable even when the breadcrumb path is long.
-                if (!inTrash && folderId != null) ...[
-                  const SizedBox(width: 4),
-                  dropTarget(
-                    tooltip: 'Перемістити в кошик',
-                    trashTarget: true,
-                    child: IconButton(
-                      tooltip: 'Кошик',
-                      onPressed: () => setState(() {
-                        inTrash = true;
-                        folderId = null;
-                      }),
-                      icon: const Icon(Icons.delete_outline),
-                    ),
-                  ),
-                ],
               ],
             ),
           ),
@@ -1101,73 +955,53 @@ class _ExplorerPageState extends State<ExplorerPage> {
               ),
             ),
           Expanded(
-            child: ListView(
+            child: ListView.builder(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
-              children: [
-                if (!inTrash && folderId == null)
-                  dropTarget(
-                    tooltip: 'Перемістити сюди',
-                    trashTarget: true,
-                    child: Card(
-                      child: ListTile(
-                        leading: const Icon(Icons.delete_outline),
-                        title: const Text('Кошик'),
-                        subtitle: const Text('Видалені композиції та папки'),
-                        trailing: Text('${lib.trashCount}'),
-                        onTap: () => setState(() {
-                          inTrash = true;
-                          folderId = null;
-                          selected.clear();
-                        }),
-                      ),
-                    ),
-                  ),
-                if (inTrash && folderId == null)
-                  dropTarget(
-                    tooltip: 'Відновити в корінь бібліотеки',
-                    rootTarget: true,
-                    child: Card(
-                      child: ListTile(
-                        leading: const Icon(Icons.home_outlined),
-                        title: const Text('Моя бібліотека'),
-                        onTap: () => setState(() {
-                          inTrash = false;
-                          folderId = null;
-                        }),
-                      ),
-                    ),
-                  ),
-                if (folders.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(6, 10, 6, 4),
-                    child: Text(
-                      'Папки',
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                  ),
-                for (final item in folders) folderTile(item),
-                if (tracks.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(6, 18, 6, 4),
-                    child: Text(
-                      'Композиції',
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                  ),
-                for (final item in tracks) trackTile(item),
-                if (folders.isEmpty && tracks.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Center(
+              itemCount: listItemCount == 0 ? 1 : listItemCount,
+              itemBuilder: (context, index) {
+                if (folders.isNotEmpty) {
+                  if (index == 0) {
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 10, 6, 4),
                       child: Text(
-                        inTrash
-                            ? 'Кошик порожній.'
-                            : 'Тут поки порожньо. Створи папку або імпортуй композицію.',
-                        textAlign: TextAlign.center,
+                        'Папки (${folders.length})',
+                        style: Theme.of(context).textTheme.titleSmall,
                       ),
+                    );
+                  }
+                  if (index <= folders.length) {
+                    return folderTile(folders[index - 1]);
+                  }
+                }
+
+                final trackIndex = index - trackHeaderIndex;
+                if (tracks.isNotEmpty) {
+                  if (trackIndex == 0) {
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 18, 6, 4),
+                      child: Text(
+                        'Композиції (${tracks.length})',
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                    );
+                  }
+                  if (trackIndex > 0) {
+                    return trackTile(tracks[trackIndex - 1]);
+                  }
+                }
+
+                return Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Center(
+                    child: Text(
+                      inTrash
+                          ? 'Кошик порожній.'
+                          : 'Тут поки порожньо. Створи папку або імпортуй композицію.',
+                      textAlign: TextAlign.center,
                     ),
                   ),
-              ],
+                );
+              },
             ),
           ),
         ],

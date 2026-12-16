@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' hide Fake;
-import 'package:luna_studio/appearance.dart';
-import 'package:luna_studio/book.dart';
-import 'package:luna_studio/editor.dart';
-import 'package:luna_studio/library.dart';
-import 'package:luna_studio/music.dart';
-import 'package:luna_studio/score.dart';
-import 'package:luna_studio/sync.dart';
+import 'package:luna_studio/shared/appearance.dart';
+import 'package:luna_studio/music/book.dart';
+import 'package:luna_studio/studio/editor.dart';
+import 'package:luna_studio/library/models.dart';
+import 'package:luna_studio/library/vault.dart';
+import 'package:luna_studio/music/music.dart';
+import 'package:luna_studio/music/score.dart';
+import 'package:luna_studio/sync/sync.dart';
 import 'sync_test.dart' show Fake, noDialog, sample;
 
 void main() {

@@ -1,0 +1,438 @@
+part of 'studio.dart';
+
+extension _StudioPageView on _StudioState {
+  Widget studio(BuildContext context, double w) {
+    if (!ready)
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    final wide = w >= 900, split = w >= 1100;
+    if (songs.isEmpty)
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('Музична студія'),
+          actions: [const ThemeButton()],
+          leading: IconButton(
+            tooltip: 'Творчий простір',
+            icon: const OrbitMark(size: 32),
+            onPressed: () => Navigator.popUntil(context, (r) => r.isFirst),
+          ),
+        ),
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              spacing: 8,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.library_music_outlined,
+                  color: context.violet,
+                  size: 52,
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  blocked
+                      ? 'Не вдалося прочитати бібліотеку'
+                      : 'На пристрої ще немає пісень',
+                  style: Theme.of(context).textTheme.titleLarge,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 20),
+                if (!blocked) ...[
+                  if (vault.uid.isNotEmpty)
+                    FilledButton.icon(
+                      onPressed: () => sync(true),
+                      icon: const Icon(Icons.sync),
+                      label: const Text('Синхронізувати все'),
+                    ),
+                  if (lib.tracks.any((t) => t.trash))
+                    OutlinedButton.icon(
+                      onPressed: openExplorer,
+                      icon: const Icon(Icons.restore_from_trash_outlined),
+                      label: const Text('Кошик'),
+                    ),
+                  if (lib.drafts.isNotEmpty)
+                    TextButton.icon(
+                      onPressed: recover,
+                      icon: const Icon(Icons.edit_note),
+                      label: const Text('Чернетки'),
+                    ),
+                  if (kIsWeb)
+                    FilledButton.icon(
+                      onPressed: () => cloud(false),
+                      icon: const Icon(Icons.cloud_download_outlined),
+                      label: Text(vault.uid.isEmpty ? 'Увійти' : 'Профіль'),
+                    ),
+                  OutlinedButton.icon(
+                    onPressed: addSong,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Додати пісню'),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => backup(false),
+                    icon: const Icon(Icons.file_upload_outlined),
+                    label: const Text('Імпортувати файл'),
+                  ),
+                ] else
+                  const Text('Дані збережено без змін. Перезавантаж сторінку.'),
+              ],
+            ),
+          ),
+        ),
+      );
+    final menu = ActionMenu('Керування піснею', [
+      (
+        id: 0,
+        icon: selected.private
+            ? Icons.cloud_outlined
+            : Icons.cloud_off_outlined,
+        label: selected.private
+            ? 'Дозволити синхронізацію'
+            : 'Не синхронізувати цю пісню',
+      ),
+      if (selected.history.isNotEmpty)
+        (id: 1, icon: Icons.history, label: 'Попередні версії'),
+      if (lib.drafts.isNotEmpty)
+        (id: 4, icon: Icons.edit_note, label: 'Чернетки'),
+      (id: 2, icon: Icons.delete_outline, label: 'У кошик цього пристрою'),
+    ], action);
+    final status = SizedBox(
+      width: double.infinity,
+      child: TextButton.icon(
+        style: TextButton.styleFrom(
+          backgroundColor: context.paper,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+        onPressed: selected.private ? null : () => sync(false),
+        icon: Icon(
+          selected.issue.isNotEmpty ? Icons.sync_problem : Icons.sync,
+          color: selected.issue.isNotEmpty ? context.colors.error : context.sea,
+        ),
+        label: Text(
+          stateOf(selected),
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+        ),
+      ),
+    );
+    final list = song.chords;
+    final tools = list.isEmpty ? const SizedBox() : lab(list[pos]);
+    final header = ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: CustomPaint(
+        painter: Dusk(current),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${song.bpm} BPM   /   ${song.meterNumerator}/${song.meterDenominator}   /   ${uniqueChordCountLabel(song.uniqueChordCount)}',
+                style: TextStyle(
+                  color: accent,
+                  fontSize: 11,
+                  letterSpacing: 2,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                song.title,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: wide ? 38 : 30,
+                  fontWeight: FontWeight.w700,
+                  shadows: const [Shadow(color: ink, blurRadius: 12)],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                list.isEmpty
+                    ? 'Без акордів'
+                    : list.map((c) => c.label).toSet().join('   •   '),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  shadows: [Shadow(color: ink, blurRadius: 6)],
+                ),
+              ),
+              if (song.rhythmPattern.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(
+                    rhythmLabel(song.rhythmType, song.rhythmPattern),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      shadows: [Shadow(color: ink, blurRadius: 6)],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return Scaffold(
+      drawer: wide ? null : Drawer(child: library(true)),
+      body: SafeArea(
+        child: Row(
+          children: [
+            if (wide)
+              Material(
+                color: context.paper,
+                child: SizedBox(width: 280, child: library(false)),
+              ),
+            Expanded(
+              child: NotificationListener<UserScrollNotification>(
+                onNotification: (notification) {
+                  if (notification.direction != ScrollDirection.idle &&
+                      autoScroll) {
+                    stopAutoScroll();
+                  }
+                  return false;
+                },
+                child: ListView(
+                  controller: page,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.all(wide ? 30 : 14),
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        if (!wide)
+                          Builder(
+                            builder: (ctx) => IconButton(
+                              tooltip: 'Пісенник',
+                              icon: const Icon(Icons.menu),
+                              onPressed: () => Scaffold.of(ctx).openDrawer(),
+                            ),
+                          ),
+                        Row(
+                          children: [
+                            if (!wide)
+                              IconButton(
+                                tooltip: 'Творчий простір',
+                                icon: const OrbitMark(size: 32),
+                                onPressed: () => Navigator.of(
+                                  context,
+                                ).popUntil((r) => r.isFirst),
+                              ),
+                            Text(
+                              wide ? 'Музична студія' : 'Luna',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 20,
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        if (wide)
+                          Row(children: [SizedBox(width: 320, child: status)]),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (w < 430)
+                              IconButton(
+                                tooltip: 'Редагувати текст',
+                                icon: const Icon(Icons.edit_outlined),
+                                onPressed: () => edit(false),
+                              )
+                            else
+                              TextButton.icon(
+                                icon: const Icon(Icons.edit_outlined, size: 18),
+                                label: const Text('Редагувати'),
+                                onPressed: () => edit(false),
+                              ),
+                            const SizedBox(width: 8),
+                            menu,
+                          ],
+                        ),
+                      ],
+                    ),
+                    if (!wide) status,
+                    if (!wide) const SizedBox(height: 8),
+                    if (blocked)
+                      Text(
+                        'Локальне сховище недоступне. Збережи копію перед виходом.',
+                        style: TextStyle(color: context.colors.error),
+                      ),
+                    const SizedBox(height: 10),
+
+                    const SizedBox(height: 14),
+                    header,
+                    const SizedBox(height: 18),
+                    if (list.isNotEmpty)
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          FilledButton.icon(
+                            onPressed: loop,
+                            icon: Icon(playing ? Icons.stop : Icons.play_arrow),
+                            label: Text(playing ? 'Стоп' : 'Грати'),
+                          ),
+                          FilledButton.tonalIcon(
+                            icon: Icon(
+                              lib.muted ? Icons.volume_off : Icons.volume_up,
+                            ),
+                            label: Text(
+                              lib.muted
+                                  ? 'Звук акордів вимкнено'
+                                  : 'Звук акордів',
+                            ),
+                            onPressed: () async {
+                              updateState(() => lib.muted = !lib.muted);
+                              if (lib.muted) {
+                                try {
+                                  await player.stop();
+                                } catch (_) {}
+                              }
+                              await save();
+                            },
+                          ),
+                          if (capoOf(song.body) > 0)
+                            Chip(label: Text('Капо · ${capoOf(song.body)}')),
+                          step('Тон', song.shift, -12, 12, (v) {
+                            updateState(() => song.shift = v);
+                            save();
+                          }),
+                          step('BPM', song.bpm, 40, 200, (v) {
+                            if (playing) loop();
+                            updateState(() => song.bpm = v);
+                            if (metronomeOn) startMetronome();
+                            save();
+                          }),
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: context.paper,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Wrap(
+                              spacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: editRhythm,
+                                  icon: const Icon(Icons.tune),
+                                  label: const Text('Ритм'),
+                                ),
+                                FilledButton.tonalIcon(
+                                  onPressed: toggleMetronome,
+                                  icon: Icon(
+                                    metronomeOn ? Icons.stop : Icons.timer,
+                                  ),
+                                  label: Text(
+                                    metronomeOn ? 'Стоп метроном' : 'Метроном',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        IconButton(
+                          tooltip: 'Зменшити текст',
+                          onPressed: textScale <= .75
+                              ? null
+                              : () => updateState(
+                                  () => textScale = (textScale - .1)
+                                      .clamp(.75, 1.8)
+                                      .toDouble(),
+                                ),
+                          icon: const Icon(Icons.text_decrease),
+                        ),
+                        Text('${(textScale * 100).round()}%'),
+                        IconButton(
+                          tooltip: 'Збільшити текст',
+                          onPressed: textScale >= 1.8
+                              ? null
+                              : () => updateState(
+                                  () => textScale = (textScale + .1)
+                                      .clamp(.75, 1.8)
+                                      .toDouble(),
+                                ),
+                          icon: const Icon(Icons.text_increase),
+                        ),
+                        const SizedBox(width: 8),
+                        FilterChip(
+                          selected: autoScroll,
+                          avatar: const Icon(Icons.vertical_align_bottom),
+                          label: Text(
+                            autoScroll
+                                ? 'Автопрокручування · увімкнено'
+                                : 'Автопрокручування',
+                          ),
+                          onSelected: (_) => toggleAutoScroll(),
+                        ),
+                      ],
+                    ),
+                    if (autoScroll)
+                      Row(
+                        children: [
+                          const Text('Швидкість'),
+                          Expanded(
+                            child: Slider(
+                              min: 8,
+                              max: 80,
+                              divisions: 18,
+                              value: scrollSpeed,
+                              onChanged: (value) =>
+                                  updateState(() => scrollSpeed = value),
+                            ),
+                          ),
+                        ],
+                      ),
+                    const SizedBox(height: 10),
+                    if (split)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Listener(
+                              onPointerDown: (_) {
+                                if (autoScroll) stopAutoScroll();
+                              },
+                              child: sheet(),
+                            ),
+                          ),
+                          const SizedBox(width: 20),
+                          SizedBox(width: 410, child: tools),
+                        ],
+                      )
+                    else ...[
+                      Listener(
+                        onPointerDown: (_) {
+                          if (autoScroll) stopAutoScroll();
+                        },
+                        child: sheet(),
+                      ),
+                      const SizedBox(height: 20),
+                      tools,
+                    ],
+                    const SizedBox(height: 40),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

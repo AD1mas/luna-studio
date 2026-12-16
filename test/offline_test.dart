@@ -1,10 +1,11 @@
-import 'package:luna_studio/appearance.dart';
+import 'package:luna_studio/shared/appearance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:luna_studio/book.dart';
-import 'package:luna_studio/main.dart';
-import 'package:luna_studio/library.dart';
-import 'package:luna_studio/offline.dart';
+import 'package:luna_studio/music/book.dart';
+import 'package:luna_studio/studio/studio.dart';
+import 'package:luna_studio/library/models.dart';
+import 'package:luna_studio/library/vault.dart';
+import 'package:luna_studio/core/storage/offline.dart';
 
 void main() {
   test('cache round trip including notes and empty shelf', () {
@@ -31,6 +32,7 @@ void main() {
         ),
       );
       await tester.pump();
+      expect(tester.takeException(), isNull);
       expect(find.text('У кошик цього пристрою'), findsNothing);
       await tester.tap(find.byTooltip('Керування піснею'));
       await tester.pumpAndSettle();
@@ -45,9 +47,9 @@ void main() {
         await tester.tap(find.byTooltip('Пісенник'));
         await tester.pumpAndSettle();
       }
-      await tester.tap(find.text('Провідник'));
+      await tester.tap(find.text('Файли'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ListTile, 'Кошик'));
+      await tester.tap(find.byTooltip('Кошик'));
       await tester.pumpAndSettle();
       expect(find.text('Кошик порожній.'), findsOneWidget);
       await tester.pump();

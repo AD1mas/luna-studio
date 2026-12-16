@@ -4,23 +4,26 @@ on:
     branches: [main]
     types: [opened, synchronize, reopened, edited]
   push:
-    branches: [main]
+    branches: [main, 'feature/**']
 permissions:
   contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    concurrency:
+      group: luna-verify-${{ github.ref }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.32.8'
+          flutter-version: '3.44.4'
           channel: stable
-      - run: flutter pub get --enforce-lockfile
-      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter pub get
+      - run: dart format --language-version=3.8 --output=none --set-exit-if-changed lib test
       - run: dart analyze lib test
       - run: flutter test
       - name: Build versioned web app

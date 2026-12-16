@@ -1,12 +1,12 @@
-import 'appearance.dart';
+import '../shared/appearance.dart';
 import 'package:flutter/material.dart';
 
-import 'art.dart';
-import 'cloud.dart';
-import 'library.dart';
-import 'install.dart' if (dart.library.js_interop) 'install_web.dart';
+import '../shared/art.dart';
+import '../sync/cloud.dart';
+import '../library/vault.dart';
+import '../install.dart' if (dart.library.js_interop) '../install_web.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'version.dart';
+import '../version.dart';
 
 const sections = {
   'stories': (

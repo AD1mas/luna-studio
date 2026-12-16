@@ -1,0 +1,26 @@
+import '../shared/appearance.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/material.dart';
+import '../library/vault.dart';
+import '../library/models.dart';
+import 'package:audioplayers/audioplayers.dart';
+import 'package:file_picker/file_picker.dart';
+import '../music/music.dart';
+import '../music/score.dart';
+import '../music/book.dart';
+import '../sync/cloud.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import '../shared/art.dart';
+import 'editor.dart';
+import '../explorer/page.dart';
+
+part 'studio_state.dart';
+part 'studio_playback.dart';
+part 'studio_rhythm.dart';
+part 'studio_actions.dart';
+part 'studio_library_view.dart';
+part 'studio_page_view.dart';

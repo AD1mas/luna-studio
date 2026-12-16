@@ -1,9 +1,11 @@
-import 'appearance.dart';
+import '../shared/appearance.dart';
 import 'dart:async';
-import 'library.dart';
-import 'version.dart';
+import '../library/vault.dart';
+import '../library/models.dart';
+import '../version.dart';
 import 'sync.dart';
-import 'session_native.dart' if (dart.library.js_interop) 'session_web.dart';
+import '../session_native.dart'
+    if (dart.library.js_interop) '../session_web.dart';
 
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -11,8 +13,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:http/http.dart' as http;
-import 'art.dart';
-import 'book.dart';
+import '../shared/art.dart';
+import '../music/book.dart';
 
 const project = 'luna-studio-22a1d';
 FirebaseOptions optionsFor(
@@ -39,11 +41,26 @@ FirebaseOptions optionsFor(
 
 Future<void> connect() async {
   if (Firebase.apps.isNotEmpty) return;
+
+  // Flutter's local web server does not provide Firebase Hosting's reserved
+  // /__/firebase/init.json endpoint. Load the same public project config from
+  // its Firebase Hosting origin when running on localhost.
+  final host = Uri.base.host;
+  final isLocal = host == 'localhost' || host == '127.0.0.1' || host == '::1';
+  final configUri = isLocal
+      ? Uri.https('$project.web.app', '/__/firebase/init.json')
+      : Uri.base.resolve('/__/firebase/init.json');
   final response = await http
-      .get(Uri.base.resolve('/__/firebase/init.json'))
+      .get(configUri)
       .timeout(const Duration(seconds: 8));
-  if (response.statusCode != 200) throw const FormatException();
-  await Firebase.initializeApp(options: optionsFor(jsonDecode(response.body)));
+  if (response.statusCode != 200) {
+    throw FormatException('Firebase config HTTP ${response.statusCode}');
+  }
+  final decoded = jsonDecode(response.body);
+  if (decoded is! Map<String, dynamic>) {
+    throw const FormatException('Invalid Firebase config response');
+  }
+  await Firebase.initializeApp(options: optionsFor(decoded));
 }
 
 String problem(Object? error) {
@@ -616,8 +633,9 @@ class _CloudState extends State<CloudPage> {
                             if (snap.hasError)
                               return Center(
                                 child: TextButton(
-                                  onPressed: () =>
-                                      setState(() => start = freshLogin()),
+                                  onPressed: () => setState(() {
+                                    start = freshLogin();
+                                  }),
                                   child: const Text(
                                     'Немає зв’язку. Повторити вхід',
                                   ),
