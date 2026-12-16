@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:luna_studio/art.dart';
+import 'package:luna_studio/shared/art.dart';
 
 void main() {
   testWidgets('all dialog actions remain reachable with little height', (
