@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:luna_studio/book.dart';
+import 'package:luna_studio/music/book.dart';
 import 'package:luna_studio/explorer/operations.dart';
-import 'package:luna_studio/library.dart';
+import 'package:luna_studio/library/models.dart';
 
 void main() {
   group('ExplorerOperations', () {
