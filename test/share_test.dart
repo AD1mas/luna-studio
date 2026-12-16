@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:luna_studio/book.dart';
+import 'package:luna_studio/music/book.dart';
 
 void main() {
   test('hide only unmodified examples', () {
