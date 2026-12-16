@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:luna_studio/library.dart';
-import 'package:luna_studio/sync.dart';
-import 'package:luna_studio/book.dart';
+import 'package:luna_studio/library/models.dart';
+import 'package:luna_studio/library/vault.dart';
+import 'package:luna_studio/sync/sync.dart';
+import 'package:luna_studio/music/book.dart';
 
 class Fake implements Transport {
   final db = <String, Remote>{};
