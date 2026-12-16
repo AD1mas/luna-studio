@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:luna_studio/appearance.dart';
+import 'package:luna_studio/shared/appearance.dart';
 
 void main() {
   for (final brightness in Brightness.values) {
