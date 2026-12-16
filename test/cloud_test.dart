@@ -1,8 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:luna_studio/cloud.dart';
-import 'package:luna_studio/book.dart';
+import 'package:luna_studio/sync/cloud.dart';
+import 'package:luna_studio/music/book.dart';
 
 void main() {
   testWidgets('login and registration on a narrow screen', (tester) async {
