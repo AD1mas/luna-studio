@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'shared/appearance.dart';
 import 'library/vault.dart';
-import 'library/models.dart';
 import 'notebooks/space.dart';
 import 'studio/studio.dart';
 
