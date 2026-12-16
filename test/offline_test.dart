@@ -1,10 +1,11 @@
-import 'package:luna_studio/appearance.dart';
+import 'package:luna_studio/shared/appearance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:luna_studio/book.dart';
+import 'package:luna_studio/music/book.dart';
 import 'package:luna_studio/studio/studio.dart';
-import 'package:luna_studio/library.dart';
-import 'package:luna_studio/offline.dart';
+import 'package:luna_studio/library/models.dart';
+import 'package:luna_studio/library/vault.dart';
+import 'package:luna_studio/core/storage/offline.dart';
 
 void main() {
   test('cache round trip including notes and empty shelf', () {
