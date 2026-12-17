@@ -113,6 +113,58 @@ void main() {
       expect(blues.notes.where((note) => note.trackId == 'melody'), isNotEmpty);
     });
 
+    test('uses the selected key to shape the generated top line', () {
+      final arrangement = GenrePatternGenerator.generate(
+        id: 'key-aware',
+        songId: 'song',
+        name: 'Key aware',
+        chords: [Chord.parse('F#dim')!],
+        bpm: 100,
+        beatsPerBar: 4,
+        style: BackingStyle.acoustic,
+        barsPerChord: 1,
+        keyRoot: 0,
+        keyMode: MusicalMode.major,
+      );
+
+      const cMajor = {0, 2, 4, 5, 7, 9, 11};
+      final melody = arrangement.notes.where(
+        (note) => note.trackId == 'melody',
+      );
+      expect(melody, isNotEmpty);
+      expect(melody.every((note) => cMajor.contains(note.midi % 12)), isTrue);
+    });
+
+    test('adds acoustic upstrokes and a swung blues subdivision', () {
+      final chord = [Chord.parse('Am')!];
+      MusicArrangement create(BackingStyle style) =>
+          GenrePatternGenerator.generate(
+            id: style.name,
+            songId: 'song',
+            name: style.name,
+            chords: chord,
+            bpm: 100,
+            beatsPerBar: 4,
+            style: style,
+            barsPerChord: 1,
+          );
+
+      final acoustic = create(BackingStyle.acoustic);
+      final blues = create(BackingStyle.blues);
+      expect(
+        acoustic.notes.any(
+          (note) => note.trackId == 'harmony' && note.startTick == 480,
+        ),
+        isTrue,
+      );
+      expect(
+        blues.notes.any(
+          (note) => note.trackId == 'percussion' && note.startTick == 640,
+        ),
+        isTrue,
+      );
+    });
+
     test('rejects incomplete key metadata and invalid generator settings', () {
       final chords = [Chord.parse('Am')!];
       expect(
