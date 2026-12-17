@@ -87,7 +87,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
 
   void invalidateTrack() {
     stopPlayback();
-    setState(() => track = null);
+    setState(() {
+      track = null;
+      arrangement = null;
+    });
   }
 
   List<String> get chordTokens => progression.text
@@ -302,7 +305,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           setState(() {
             bpm = v.round();
             track = null;
-          arrangement = null;
+            arrangement = null;
           });
         },
       ),
@@ -312,11 +315,11 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           DropdownButton<int>(
             value: meter,
             items: const [
-              DropdownMenuItem(value: 3, child: Text('3/4')),
-              DropdownMenuItem(value: 4, child: Text('4/4')),
-              DropdownMenuItem(value: 5, child: Text('5/4')),
-              DropdownMenuItem(value: 6, child: Text('6/4')),
-              DropdownMenuItem(value: 7, child: Text('7/4')),
+              DropdownMenuItem(value: 3, child: Text('3')),
+              DropdownMenuItem(value: 4, child: Text('4')),
+              DropdownMenuItem(value: 5, child: Text('5')),
+              DropdownMenuItem(value: 6, child: Text('6')),
+              DropdownMenuItem(value: 7, child: Text('7')),
             ],
             onChanged: (v) {
               stopPlayback();
