@@ -1,3 +1,5 @@
+import '../music/music.dart';
+
 /// Editable, song-linked arrangement data.
 ///
 /// Musical time is stored as integer ticks (960 ticks per quarter note by
