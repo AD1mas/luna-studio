@@ -27,10 +27,16 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     BackingStyle.blues: [0, 3, 5, 6, 7, 10],
   };
   static const chordQualities = <String, String>{
-    '': 'Мажор', 'm': 'Мінор', '7': 'Домінантсептакорд',
-    'm7': 'Мінорний септакорд', 'maj7': 'Мажорний септакорд',
-    'sus4': 'Sus4', 'sus2': 'Sus2', '5': 'Квінтакорд',
-    'dim': 'Зменшений', 'aug': 'Збільшений',
+    '': 'Мажор',
+    'm': 'Мінор',
+    '7': 'Домінантсептакорд',
+    'm7': 'Мінорний септакорд',
+    'maj7': 'Мажорний септакорд',
+    'sus4': 'Sus4',
+    'sus2': 'Sus2',
+    '5': 'Квінтакорд',
+    'dim': 'Зменшений',
+    'aug': 'Збільшений',
   };
   static const roots = [
     'C',
@@ -94,21 +100,40 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               DropdownButtonFormField<int>(
                 value: selectedRoot,
                 decoration: const InputDecoration(labelText: 'Основна нота'),
-                items: List.generate(12, (i) => DropdownMenuItem(value: i, child: Text(roots[i]))),
+                items: List.generate(
+                  12,
+                  (i) => DropdownMenuItem(value: i, child: Text(roots[i])),
+                ),
                 onChanged: (v) => refresh(() => selectedRoot = v ?? 0),
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 value: selectedQuality,
                 decoration: const InputDecoration(labelText: 'Тип акорду'),
-                items: chordQualities.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
+                items: chordQualities.entries
+                    .map(
+                      (e) => DropdownMenuItem(
+                        value: e.key,
+                        child: Text(e.value),
+                      ),
+                    )
+                    .toList(),
                 onChanged: (v) => refresh(() => selectedQuality = v ?? ''),
               ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Скасувати')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, '${roots[selectedRoot]}$selectedQuality'), child: const Text('Додати')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Скасувати'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(
+                ctx,
+                '${roots[selectedRoot]}$selectedQuality',
+              ),
+              child: const Text('Додати'),
+            ),
           ],
         ),
       ),
@@ -284,11 +309,22 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         },
       ),
       ...fretboardSection(),
-            Row(children: [const Expanded(child: Text('Гучність')), Text('${(volume * 100).round()}%')]),
-      Slider(value: volume, min: 0, max: 1, divisions: 20, onChanged: (v) {
-        setState(() => volume = v);
-        player.setVolume(v);
-      }),
+      Row(
+        children: [
+          const Expanded(child: Text('Гучність')),
+          Text('${(volume * 100).round()}%'),
+        ],
+      ),
+      Slider(
+        value: volume,
+        min: 0,
+        max: 1,
+        divisions: 20,
+        onChanged: (v) {
+          setState(() => volume = v);
+          player.setVolume(v);
+        },
+      ),
       const SizedBox(height: 16),
       FilledButton.icon(
         onPressed: generate,
@@ -354,16 +390,35 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
 
   List<Widget> fretboardSection() => [
     const SizedBox(height: 24),
-    Text('Гриф у вибраній тональності', style: Theme.of(context).textTheme.titleLarge),
-    const Text('Тоніка й жанр визначають підсвічування. Сірі ноти лежать поза вибраною гамою.'),
+    Text(
+      'Гриф у вибраній тональності',
+      style: Theme.of(context).textTheme.titleLarge,
+    ),
+    const Text(
+      'Тоніка й жанр визначають підсвічування. Сірі ноти лежать поза вибраною гамою.',
+    ),
     DropdownButtonFormField<int>(
       value: root,
       decoration: const InputDecoration(labelText: 'Тоніка'),
-      items: List.generate(12, (i) => DropdownMenuItem(value: i, child: Text(roots[i]))),
-      onChanged: (v) { stopPlayback(); setState(() => root = v ?? 9); },
+      items: List.generate(
+        12,
+        (i) => DropdownMenuItem(value: i, child: Text(roots[i])),
+      ),
+      onChanged: (v) {
+        stopPlayback();
+        setState(() => root = v ?? 9);
+      },
     ),
     const SizedBox(height: 12),
-    Text('Характер: ${style.name == 'blues' ? 'Блюз' : style.name == 'rock' ? 'Рок' : style.name == 'ballad' ? 'Балада' : 'Акустика'}'),
+    Text(
+      'Характер: ${style.name == 'blues'
+          ? 'Блюз'
+          : style.name == 'rock'
+          ? 'Рок'
+          : style.name == 'ballad'
+          ? 'Балада'
+          : 'Акустика'}',
+    ),
     const SizedBox(height: 12),
     FretboardView(
       frets: 17,
@@ -371,7 +426,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       cellHeight: 46,
       showAllNotes: false,
       showMutedNotes: true,
-      highlightPitchClasses: {for (final interval in scales[style]!) (root + interval) % 12},
+      highlightPitchClasses: {
+        for (final interval in scales[style]!) (root + interval) % 12,
+      },
       rootPitchClass: root,
       onNoteTap: playTone,
     ),
@@ -385,11 +442,22 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         'Синтез використовує плавну атаку й загасання; рівень міксу обмежується до піку без кліпінгу.',
       ),
       const SizedBox(height: 16),
-      Row(children: [const Expanded(child: Text('Гучність')), Text('${(volume * 100).round()}%')]),
-      Slider(value: volume, min: 0, max: 1, divisions: 20, onChanged: (v) {
-        setState(() => volume = v);
-        player.setVolume(v);
-      }),
+      Row(
+        children: [
+          const Expanded(child: Text('Гучність')),
+          Text('${(volume * 100).round()}%'),
+        ],
+      ),
+      Slider(
+        value: volume,
+        min: 0,
+        max: 1,
+        divisions: 20,
+        onChanged: (v) {
+          setState(() => volume = v);
+          player.setVolume(v);
+        },
+      ),
       FilledButton.icon(
         onPressed: () => playTone(69),
         icon: const Icon(Icons.hearing),
