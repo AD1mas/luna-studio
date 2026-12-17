@@ -85,20 +85,52 @@ class BackingTrackEngine {
                   at + (style == BackingStyle.acoustic ? i * .012 : 0),
                   beat * (style == BackingStyle.ballad ? 1.55 : .72),
                   48 + pitches[i],
-                  style == BackingStyle.rock ? .28 : .23,
+                  style == BackingStyle.rock ? .34 : .29,
                   1,
                 ),
               );
             }
           }
 
-          if (style != BackingStyle.ballad || b == 0 || b.isEven) {
-            final kick = b == 0 || (beatsPerBar == 4 && b == 2);
-            final snare = beatsPerBar == 4 && (b == 1 || b == 3);
-            if (kick) events.add(_Event(at, .16, 0, .48, 2));
-            if (snare) events.add(_Event(at, .13, 0, .28, 3));
-            if (style != BackingStyle.ballad)
-              events.add(_Event(at, .045, 0, .11, 4));
+          // A separate upper-register phrase makes this feel like a backing
+          // arrangement. Meter sets the beat grid; style changes its character.
+          final chordTones = chord.tones;
+          final leadPitch = 72 + chordTones[(b + bar) % chordTones.length];
+          switch (style) {
+            case BackingStyle.acoustic:
+              if (b.isEven || beatsPerBar <= 3) {
+                events.add(
+                  _Event(at + beat * .18, beat * .42, leadPitch, .24, 5),
+                );
+              }
+            case BackingStyle.rock:
+              if (b == 0 || b.isEven) {
+                events.add(
+                  _Event(at + beat * .08, beat * .3, leadPitch - 12, .32, 5),
+                );
+              }
+            case BackingStyle.ballad:
+              if (b == 0 || b == beatsPerBar ~/ 2) {
+                events.add(
+                  _Event(at + beat * .12, beat * .7, leadPitch + 12, .22, 5),
+                );
+              }
+          }
+
+          final kick = b == 0 || (beatsPerBar >= 4 && b == beatsPerBar ~/ 2);
+          final snare = beatsPerBar >= 4
+              ? (b == 1 || b == beatsPerBar - 1)
+              : (beatsPerBar == 3 && b == 2);
+          final percussionOn =
+              style != BackingStyle.ballad || b == 0 || b.isEven;
+          if (percussionOn) {
+            if (kick) events.add(_Event(at, .16, 0, .52, 2));
+            if (snare) events.add(_Event(at, .13, 0, .34, 3));
+            if (style != BackingStyle.ballad) {
+              events.add(_Event(at, .045, 0, .14, 4));
+            } else if (b.isEven) {
+              events.add(_Event(at, .045, 0, .07, 4));
+            }
           }
         }
       }
@@ -132,6 +164,7 @@ class BackingTrackEngine {
                 exp(-22 * t),
           4 => (_noise(i) * .7 + sin(phase) * .3) * exp(-55 * t),
           1 => sin(phase) + .22 * sin(phase * 2) + .08 * sin(phase * 3),
+          5 => sin(phase) + .32 * sin(phase * 2) + .12 * sin(phase * 3),
           _ => sin(phase) + .18 * sin(phase * 2),
         };
         mix[start + i] =
@@ -144,7 +177,8 @@ class BackingTrackEngine {
     for (final value in mix) {
       peak = max(peak, value.abs());
     }
-    final gain = peak > .88 ? .88 / peak : 1.0;
+    // Normalize quiet arrangements upward while keeping the peak below clipping.
+    final gain = peak > 0 ? .88 / peak : 1.0;
     final pcmBytes = frames * 2;
     final data = ByteData(44 + pcmBytes);
     void word(int offset, int value) =>

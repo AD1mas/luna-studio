@@ -12,8 +12,11 @@ class ExplorerItem {
 
 class ExplorerPage extends StatefulWidget {
   final Future<bool> Function() onSave;
-  final Future<void> Function() onImport;
+  final Future<void> Function(String?) onImport;
+  final Future<void> Function(Track) onImportTrack;
   final Future<void> Function() onExport;
+  final Future<void> Function(Track) onExportTrack;
+  final Future<void> Function(Folder) onExportFolder;
   final Future<void> Function(Track) onOpen;
   final Future<bool> Function(Track, bool) onMoveTrack;
 
@@ -21,7 +24,10 @@ class ExplorerPage extends StatefulWidget {
     super.key,
     required this.onSave,
     required this.onImport,
+    required this.onImportTrack,
     required this.onExport,
+    required this.onExportTrack,
+    required this.onExportFolder,
     required this.onOpen,
     required this.onMoveTrack,
   });
@@ -366,6 +372,24 @@ class _ExplorerPageState extends State<ExplorerPage> {
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
+                    onPressed: () => Navigator.pop(ctx, 'import'),
+                    icon: const Icon(Icons.file_upload_outlined),
+                    label: const Text('Імпортувати в цю папку'),
+                  ),
+                ),
+              if (!item.trash)
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.pop(ctx, 'export'),
+                    icon: const Icon(Icons.file_download_outlined),
+                    label: const Text('Експортувати папку'),
+                  ),
+                ),
+              if (!item.trash)
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
                     onPressed: () => Navigator.pop(ctx, 'rename'),
                     icon: const Icon(Icons.drive_file_rename_outline),
                     label: const Text('Перейменувати'),
@@ -407,6 +431,8 @@ class _ExplorerPageState extends State<ExplorerPage> {
       ),
     );
     if (!mounted || action == null) return;
+    if (action == 'import') await widget.onImport(item.id);
+    if (action == 'export') await widget.onExportFolder(item);
     if (action == 'trash') await setFolderTrash(item, true);
     if (action == 'restore') await restoreFolder(item);
     if (action == 'purge') await purgeFolder(item);
@@ -708,9 +734,21 @@ class _ExplorerPageState extends State<ExplorerPage> {
             if (value == 'restore') await widget.onMoveTrack(track, false);
             if (value == 'purge') await purgeTrack(track);
             if (value == 'move') await moveTrackDialog(track);
+            if (value == 'export') await widget.onExportTrack(track);
+            if (value == 'import') await widget.onImportTrack(track);
             if (mounted) setState(() {});
           },
           itemBuilder: (_) => [
+            if (!deleted)
+              const PopupMenuItem(
+                value: 'import',
+                child: Text('Оновити з файлу'),
+              ),
+            if (!deleted)
+              const PopupMenuItem(
+                value: 'export',
+                child: Text('Експортувати композицію'),
+              ),
             if (!deleted)
               const PopupMenuItem(
                 value: 'trash',
@@ -849,21 +887,22 @@ class _ExplorerPageState extends State<ExplorerPage> {
             tooltip: 'Файли',
             onSelected: (value) async {
               if (value == 'import') {
-                await widget.onImport();
+                await widget.onImport(folderId);
                 if (mounted) setState(() {});
               }
               if (value == 'export') await widget.onExport();
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(
-                value: 'import',
-                child: ListTile(
-                  leading: Icon(Icons.file_upload_outlined),
-                  title: Text('Імпортувати файли'),
-                  contentPadding: EdgeInsets.zero,
+            itemBuilder: (_) => [
+              if (!inTrash)
+                const PopupMenuItem(
+                  value: 'import',
+                  child: ListTile(
+                    leading: Icon(Icons.file_upload_outlined),
+                    title: Text('Імпортувати файли'),
+                    contentPadding: EdgeInsets.zero,
+                  ),
                 ),
-              ),
-              PopupMenuItem(
+              const PopupMenuItem(
                 value: 'export',
                 child: ListTile(
                   leading: Icon(Icons.file_download_outlined),

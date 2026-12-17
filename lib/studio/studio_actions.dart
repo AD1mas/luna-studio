@@ -6,6 +6,7 @@ extension _StudioActions on _StudioState {
     Song? draft,
     String? draftId,
     bool paste = false,
+    String folder = '',
   }) async {
     if (busy) return;
     if (playing) loop();
@@ -31,7 +32,11 @@ extension _StudioActions on _StudioState {
       reset();
       if (fresh) {
         lib.tracks.add(
-          Track(result, lastOpened: DateTime.now().millisecondsSinceEpoch),
+          Track(
+            result,
+            folder: folder,
+            lastOpened: DateTime.now().millisecondsSinceEpoch,
+          ),
         );
         current = tracks.length - 1;
         filter.clear();
@@ -118,7 +123,7 @@ extension _StudioActions on _StudioState {
         ..clear()
         ..addAll(removed);
     }
-    if (!mounted) return;
+    if (!mounted) return null;
     updateState(() => busy = false);
     info(
       ok
@@ -127,94 +132,177 @@ extension _StudioActions on _StudioState {
     );
   }
 
-  Future<void> importSongs(List<Song> batch) async {
-    final seen = lib.tracks.map((t) => signature(t.song)).toSet();
-    final names = lib.tracks
-        .map((t) => t.song.title.trim().toLowerCase())
-        .toSet();
-    final add = <Song>[];
-    int binMatches = 0, sameNames = 0;
-    for (final song in batch) {
-      if (!seen.add(signature(song))) {
-        if (lib.tracks.any(
-          (track) => track.trash && signature(track.song) == signature(song),
-        )) {
-          binMatches++;
-        }
+  Future<bool?> importSongs(
+    List<Song> batch, {
+    String folder = '',
+    Map<String, String>? folders,
+    Map<String, String>? sourceIds,
+    String? preferredTargetId,
+    Set<String>? preserveMemoFor,
+  }) async {
+    final added = <Track>[];
+    final updates = <(Track, Song, List<Song>)>[];
+    var skipped = 0;
+    var preferredUsed = false;
+
+    for (final incoming in batch) {
+      final usePreferred = !preferredUsed && preferredTargetId != null;
+      if (usePreferred) preferredUsed = true;
+      if (lib.tracks.any(
+        (track) => signature(track.song) == signature(incoming),
+      )) {
+        skipped++;
         continue;
       }
-      if (!names.add(song.title.trim().toLowerCase())) sameNames++;
-      add.add(song);
-    }
-    final choice = await showDialog<int>(
-      context: context,
-      builder: (ctx) => LunaDialog(
-        title: const Text('Імпорт пісень'),
-        content: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Нові · ${add.length}    Пропущено копій · ${batch.length - add.length}',
+      final sourceId = sourceIds?[signature(incoming)];
+      final sourceMatches = sourceId == null
+          ? <Track>[]
+          : lib.active.where((track) => track.id == sourceId).toList();
+      final preferredMatches = !usePreferred
+          ? <Track>[]
+          : lib.active.where((track) => track.id == preferredTargetId).toList();
+      final matches = sourceMatches.isNotEmpty
+          ? sourceMatches
+          : preferredMatches.isNotEmpty
+          ? preferredMatches
+          : lib.active
+                .where(
+                  (track) =>
+                      track.song.title.trim().toLowerCase() ==
+                      incoming.title.trim().toLowerCase(),
+                )
+                .toList();
+
+      if (matches.isNotEmpty) {
+        Track? target;
+        if (matches.length == 1) {
+          target = matches.single;
+        } else {
+          target = await showDialog<Track>(
+            context: context,
+            builder: (ctx) => SimpleDialog(
+              title: Text('Однакова назва · ${incoming.title}'),
+              children: [
+                for (final candidate in matches)
+                  SimpleDialogOption(
+                    onPressed: () => Navigator.pop(ctx, candidate),
+                    child: Text(
+                      '${candidate.song.title}\n${candidate.folder.isEmpty ? 'Моя бібліотека' : lib.folderPath(candidate.folder)}',
+                    ),
+                  ),
+                SimpleDialogOption(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Не оновлювати'),
+                ),
+              ],
             ),
-            if (binMatches > 0)
-              Text('У кошику · $binMatches. Віднови їх окремо.'),
-            if (sameNames > 0)
-              Text(
-                'Збігів назв · $sameNames. Різні версії збережуться окремо.',
+          );
+        }
+        if (!mounted) return null;
+        if (matches.length > 1 && target == null) {
+          skipped++;
+          continue;
+        }
+        if (target != null) {
+          final selectedTrack = target;
+          final decision = await showDialog<int>(
+            context: context,
+            builder: (ctx) => LunaDialog(
+              title: Text('Знайдено «${selectedTrack.song.title}»'),
+              content: const Text(
+                'Це може бути нова редакція наявної композиції. Можна порівняти тексти, додати окремою копією або пропустити файл.',
               ),
-            for (final s in add.take(10))
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.music_note),
-                title: Text(s.title),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, 0),
+                  child: const Text('Пропустити'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, 1),
+                  child: const Text('Додати копією'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx, 2),
+                  child: const Text('Порівняти й оновити'),
+                ),
+              ],
+            ),
+          );
+          if (!mounted || decision == null || decision == 0) {
+            skipped++;
+            continue;
+          }
+          if (decision == 2) {
+            final mergeIncoming = cloneSong(incoming);
+            if (preserveMemoFor?.contains(signature(incoming)) == true) {
+              mergeIncoming.memo = selectedTrack.song.memo;
+            }
+            if (signature(mergeIncoming) == signature(selectedTrack.song)) {
+              skipped++;
+              continue;
+            }
+            final merged = await Navigator.push<Song>(
+              context,
+              MaterialPageRoute(
+                builder: (_) => SongMergePage(
+                  local: selectedTrack.song,
+                  incoming: mergeIncoming,
+                  base: selectedTrack.base,
+                ),
               ),
-            if (add.length > 10) Text('І ще ${add.length - 10}'),
-          ],
+            );
+            if (!mounted) return null;
+            if (merged == null) {
+              skipped++;
+              continue;
+            }
+            updates.add((
+              selectedTrack,
+              cloneSong(selectedTrack.song),
+              [...selectedTrack.history],
+            ));
+            selectedTrack.remember(selectedTrack.song);
+            selectedTrack.song = merged;
+            continue;
+          }
+        }
+      }
+      added.add(
+        Track(
+          cloneSong(incoming),
+          folder: folders?[signature(incoming)] ?? folder,
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Закрити'),
-          ),
-          if (binMatches > 0)
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, 1),
-              child: const Text('Переглянути кошик'),
-            ),
-          if (add.isNotEmpty)
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, 2),
-              child: Text('Додати · ${add.length}'),
-            ),
-        ],
-      ),
-    );
-    if (!mounted || choice == null) return;
-    if (choice == 1) {
-      await openExplorer();
-      return;
+      );
     }
-    final before = current;
-    final added = add.map((song) => Track(song)).toList();
+
+    if (added.isEmpty && updates.isEmpty) {
+      info('Нових змін немає · пропущено $skipped');
+      return false;
+    }
+    final previous = current;
     updateState(() {
       busy = true;
       reset();
-      current = tracks.length;
       lib.tracks.addAll(added);
+      if (added.isNotEmpty) current = tracks.length - 1;
     });
     final ok = await save();
     if (!ok) {
       lib.tracks.removeWhere(added.contains);
-      current = before;
+      for (final (track, oldSong, oldHistory) in updates) {
+        track.song = oldSong;
+        track.history = oldHistory;
+      }
+      current = previous;
     }
-    if (!mounted) return;
+    if (!mounted) return null;
     updateState(() => busy = false);
     info(
       ok
-          ? 'Додано пісень · ${add.length}'
-          : 'Імпорт скасовано. Не вдалося записати дані.',
+          ? 'Імпортовано нових · ${added.length} · оновлено · ${updates.length} · пропущено · $skipped'
+          : 'Імпорт скасовано. Початкові композиції не змінено.',
     );
+    return ok ? true : null;
   }
 
   List<Track> get visibleTracks {
@@ -260,6 +348,146 @@ extension _StudioActions on _StudioState {
     await save();
   }
 
+  Future<void> exportFolder(Folder folder) async =>
+      exportBundle(folder: folder);
+
+  Future<void> exportLibrary() async => exportBundle();
+
+  Future<void> exportBundle({Folder? folder}) async {
+    try {
+      final tree = folder == null
+          ? lib.folders.where((item) => !lib.isFolderTrashed(item.id)).toList()
+          : lib
+                .folderTree(folder.id)
+                .where((item) => !lib.isFolderTrashed(item.id))
+                .toList();
+      final ids = tree.map((item) => item.id).toSet();
+      final package = {
+        'format': 'luna.bundle',
+        'version': 1,
+        'folders': [
+          for (final item in tree)
+            {
+              ...item.toJson(includeTrash: false),
+              if (folder != null && item.id == folder.id) 'parentId': null,
+            },
+        ],
+        'songs': [
+          for (final track in lib.active.where(
+            (track) => folder == null
+                ? (track.folder.isEmpty || ids.contains(track.folder))
+                : ids.contains(track.folder),
+          ))
+            {
+              'folder': track.folder,
+              'id': track.id,
+              'song': track.song.toJson(),
+            },
+        ],
+      };
+      await FilePicker.platform.saveFile(
+        dialogTitle: folder == null ? 'Експорт бібліотеки' : 'Експорт папки',
+        fileName: folder == null
+            ? 'Luna-library.luna.json'
+            : 'Luna-${folder.name}.luna.json',
+        bytes: Uint8List.fromList(utf8.encode(jsonEncode(package))),
+      );
+    } catch (_) {
+      info('Не вдалося експортувати дані.');
+    }
+  }
+
+  Future<void> importFolderPackage(
+    Map<String, dynamic> package,
+    String destination,
+  ) async {
+    if (package['format'] != 'luna.bundle' ||
+        package['version'] != 1 ||
+        package['folders'] is! List ||
+        package['songs'] is! List) {
+      throw const FormatException();
+    }
+    final oldFolders = [...lib.folders];
+    try {
+      final folderMap = <String, String>{};
+      final pending = [
+        for (final raw in package['folders'] as List)
+          Map<String, dynamic>.from(raw as Map),
+      ];
+      while (pending.isNotEmpty) {
+        final ready = pending.where((raw) {
+          final parent = raw['parentId'];
+          return parent == null || folderMap.containsKey(parent);
+        }).toList();
+        if (ready.isEmpty) throw const FormatException();
+        for (final raw in ready) {
+          final oldId = raw['id'] as String;
+          final parent = raw['parentId'] == null
+              ? (destination.isEmpty ? null : destination)
+              : folderMap[raw['parentId'] as String];
+          final name = raw['name'] as String;
+          final siblings = lib.childrenOf(parent);
+          final existing = siblings.where(
+            (item) =>
+                !item.trash && item.name.toLowerCase() == name.toLowerCase(),
+          );
+          var importedName = name;
+          var suffix = 2;
+          while (existing.isEmpty &&
+              siblings.any(
+                (item) => item.name.toLowerCase() == importedName.toLowerCase(),
+              )) {
+            importedName = '$name (імпорт $suffix)';
+            suffix++;
+          }
+          final target = existing.isNotEmpty
+              ? existing.first
+              : lib.createFolder(importedName, parentId: parent);
+          folderMap[oldId] = target.id;
+          pending.remove(raw);
+        }
+      }
+      final imported = <Song>[];
+      final destinations = <String, String>{};
+      final sourceIds = <String, String>{};
+      for (final raw in package['songs'] as List) {
+        final item = Map<String, dynamic>.from(raw as Map);
+        final sourceFolder = item['folder'] as String?;
+        final folderId = sourceFolder == null || sourceFolder.isEmpty
+            ? destination
+            : folderMap[sourceFolder];
+        if (folderId == null) throw const FormatException();
+        final songJson = Map<String, dynamic>.from(item['song'] as Map);
+        final parsed = unpack(
+          jsonEncode({
+            'version': 1,
+            'songs': [songJson],
+          }),
+        ).single;
+        imported.add(parsed);
+        destinations[signature(parsed)] = folderId;
+        if (item['id'] is String)
+          sourceIds[signature(parsed)] = item['id'] as String;
+      }
+      final importedResult = imported.isEmpty
+          ? false
+          : await importSongs(
+              imported,
+              folders: destinations,
+              sourceIds: sourceIds,
+            );
+      if (importedResult == null ||
+          (importedResult == false && !await save())) {
+        throw StateError('save-failed');
+      }
+    } catch (_) {
+      lib.folders
+        ..clear()
+        ..addAll(oldFolders);
+      rethrow;
+    }
+  }
+
   Future<void> openExplorer() async {
     if (playing) loop();
     await Navigator.push(
@@ -267,8 +495,17 @@ extension _StudioActions on _StudioState {
       MaterialPageRoute(
         builder: (_) => ExplorerPage(
           onSave: save,
-          onImport: () => backup(false),
-          onExport: () => backup(true),
+          onImport: (folder) => backup(false, folder: folder ?? ''),
+          onImportTrack: (track) =>
+              backup(false, folder: track.folder, targetTrackId: track.id),
+          onExport: exportLibrary,
+          onExportTrack: (track) => backup(
+            true,
+            single: true,
+            targetSong: track.song,
+            targetTrackId: track.id,
+          ),
+          onExportFolder: exportFolder,
           onOpen: openTrack,
           onMoveTrack: (track, trash) async {
             await moveTrack(track, trash);
@@ -338,6 +575,15 @@ extension _StudioActions on _StudioState {
   }
 
   Future<void> action(int value) async {
+    if (value == 3) {
+      await backup(
+        true,
+        single: true,
+        targetSong: song,
+        targetTrackId: selected.id,
+      );
+      return;
+    }
     if (value == 4) {
       await recover();
       return;
@@ -404,7 +650,13 @@ extension _StudioActions on _StudioState {
     await save();
   }
 
-  Future<void> backup(bool write, {bool single = false}) async {
+  Future<void> backup(
+    bool write, {
+    bool single = false,
+    String folder = '',
+    Song? targetSong,
+    String? targetTrackId,
+  }) async {
     try {
       if (write) {
         await FilePicker.platform.saveFile(
@@ -413,7 +665,19 @@ extension _StudioActions on _StudioState {
               ? 'Luna-song.json'
               : 'Luna-${DateTime.now().millisecondsSinceEpoch}.json',
           bytes: Uint8List.fromList(
-            utf8.encode(single ? shareScore(song) : pack(songs)),
+            utf8.encode(
+              single
+                  ? jsonEncode({
+                      'format': 'luna.song',
+                      'version': 1,
+                      'id': targetTrackId,
+                      'memoIncluded': false,
+                      'song': unpack(
+                        shareScore(targetSong ?? song),
+                      ).single.toJson(),
+                    })
+                  : pack(songs),
+            ),
           ),
         );
       } else {
@@ -426,7 +690,40 @@ extension _StudioActions on _StudioState {
         final src = file.files.single;
         final text = utf8.decode(src.bytes!);
         if (src.extension?.toLowerCase() == 'json') {
-          await importSongs(unpack(text));
+          final decoded = jsonDecode(text);
+          if (decoded is Map && decoded['format'] == 'luna.bundle') {
+            await importFolderPackage(
+              Map<String, dynamic>.from(decoded),
+              folder,
+            );
+          } else if (decoded is Map && decoded['format'] == 'luna.song') {
+            if (decoded['version'] != 1 || decoded['song'] is! Map) {
+              throw const FormatException();
+            }
+            final parsed = unpack(
+              jsonEncode({
+                'version': 1,
+                'songs': [decoded['song']],
+              }),
+            ).single;
+            await importSongs(
+              [parsed],
+              folder: folder,
+              sourceIds: decoded['id'] is String
+                  ? {signature(parsed): decoded['id'] as String}
+                  : null,
+              preferredTargetId: targetTrackId,
+              preserveMemoFor: decoded['memoIncluded'] == false
+                  ? {signature(parsed)}
+                  : null,
+            );
+          } else {
+            await importSongs(
+              unpack(text),
+              folder: folder,
+              preferredTargetId: targetTrackId,
+            );
+          }
         } else {
           final title = RegExp(
             r'^\s*\{(?:title|t):\s*(.+?)\}\s*$',
@@ -434,8 +731,23 @@ extension _StudioActions on _StudioState {
             caseSensitive: false,
           );
           final name = title.firstMatch(text)?[1] ?? src.name.split('.').first;
+          if (targetTrackId != null) {
+            final incoming = Song(
+              name,
+              convertScore(text.replaceFirst(title, '').trim()),
+              '',
+            );
+            await importSongs(
+              [incoming],
+              folder: folder,
+              preferredTargetId: targetTrackId,
+              preserveMemoFor: {signature(incoming)},
+            );
+            return;
+          }
           await edit(
             true,
+            folder: folder,
             draft: Song(
               name,
               convertScore(text.replaceFirst(title, '').trim()),
