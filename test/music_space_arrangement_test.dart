@@ -45,6 +45,68 @@ void main() {
       expect(restored.isValid, isTrue);
     });
 
+    test('exports a portable editable event sequence, not audio bytes', () {
+      const arrangement = MusicArrangement(
+        id: 'sequence',
+        songId: 'preview',
+        name: 'Am progression',
+        bpm: 108,
+        loopEndTick: 1920,
+        tracks: [
+          ArrangementTrack(
+            id: 'bass',
+            name: 'Бас',
+            kind: ArrangementTrackKind.bass,
+          ),
+          ArrangementTrack(
+            id: 'drums',
+            name: 'Ударні',
+            kind: ArrangementTrackKind.percussion,
+          ),
+        ],
+        notes: [
+          ArrangementNote(
+            id: 'bass_1',
+            trackId: 'bass',
+            startTick: 0,
+            durationTicks: 960,
+            midi: 45,
+            velocity: .8,
+          ),
+          ArrangementNote(
+            id: 'kick_1',
+            trackId: 'drums',
+            startTick: 0,
+            durationTicks: 160,
+            midi: 36,
+            velocity: .9,
+          ),
+          ArrangementNote(
+            id: 'hat_1',
+            trackId: 'drums',
+            startTick: 480,
+            durationTicks: 60,
+            midi: 42,
+            velocity: .35,
+          ),
+        ],
+      );
+
+      final encoded = ArrangementSequenceCodec.encode(arrangement);
+      final restored = ArrangementSequenceCodec.decode(encoded);
+
+      expect(encoded, contains('"format": "luma.music-arrangement"'));
+      expect(encoded, contains('"notes"'));
+      expect(encoded, isNot(contains('"wav"')));
+      expect(restored.notes, hasLength(3));
+      expect(restored.notes.map((note) => note.trackId).toSet(), {
+        'bass',
+        'drums',
+      });
+      expect(restored.notes.map((note) => note.startTick).toSet(), {0, 480});
+      expect(restored.isValid, isTrue);
+    });
+
     test('applies mute and solo rules to independent tracks', () {
       const arrangement = MusicArrangement(
         id: 'mix',
