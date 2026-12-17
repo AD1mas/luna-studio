@@ -215,6 +215,7 @@ Song readSong(Data d) => unpack(
           'rhythmType',
           'rhythmPattern',
           'sectionRhythms',
+          'segments',
         ])
           if (d.containsKey(key)) key: d[key],
       },

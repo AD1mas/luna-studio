@@ -5,8 +5,17 @@ service cloud.firestore {
       function owner() {
         return request.auth != null && request.auth.uid == uid;
       }
+      function validSegments(s) {
+        return s is map
+          && s.keys().hasOnly(['version', 'definitions', 'order'])
+          && s.version is int && s.version == 1
+          && s.definitions is map
+          && s.definitions.size() > 0 && s.definitions.size() <= 100
+          && s.order is list
+          && s.order.size() > 0 && s.order.size() <= 500;
+      }
       function valid(d) {
-        return d.keys().hasOnly(['title','body','memo','shift','bpm','meterNumerator','meterDenominator','rhythmType','rhythmPattern','sectionRhythms','rev','updatedAt'])
+        return d.keys().hasOnly(['title','body','memo','shift','bpm','meterNumerator','meterDenominator','rhythmType','rhythmPattern','sectionRhythms','segments','rev','updatedAt'])
           && d.title is string && d.title.size() > 0 && d.title.size() <= 250
           && d.body is string && d.body.size() <= 100000
           && d.memo is string && d.memo.size() <= 10000
@@ -20,6 +29,7 @@ service cloud.firestore {
             ? d.rhythmPattern.hasOnly(['down', 'up', 'mute', 'rest'])
             : d.rhythmPattern.hasOnly(['1', '2', '3', '4', '5', '6']))
           && d.sectionRhythms is map && d.sectionRhythms.size() <= 100
+          && (!d.keys().hasAny(['segments']) || validSegments(d.segments))
           && d.rev is int && d.updatedAt == request.time;
       }
       allow read: if owner();

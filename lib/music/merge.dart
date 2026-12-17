@@ -169,6 +169,12 @@ SongMergeResult mergeSongs(Song base, Song local, Song incoming) {
   }
 
   final body = _mergeText(base.body, local.body, incoming.body, conflicts);
+  final segmentsJson = choose(
+    'Структура сегментів',
+    jsonEncode(base.segments),
+    jsonEncode(local.segments),
+    jsonEncode(incoming.segments),
+  );
   final merged = Song(
     choose('Назва', base.title, local.title, incoming.title),
     body,
@@ -209,6 +215,9 @@ SongMergeResult mergeSongs(Song base, Song local, Song incoming) {
             jsonEncode(local.sectionRhythms)
         ? Map<String, dynamic>.from(local.sectionRhythms)
         : Map<String, dynamic>.from(incoming.sectionRhythms),
+    segments: segmentsJson == 'null'
+        ? null
+        : Map<String, dynamic>.from(jsonDecode(segmentsJson) as Map),
   );
   return SongMergeResult(merged, conflicts);
 }
