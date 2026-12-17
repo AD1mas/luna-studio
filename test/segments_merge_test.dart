@@ -6,27 +6,27 @@ Song segmentSong({
   String chorus = 'Початковий приспів',
   int bpm = 84,
 }) => Song(
-      'Пісня',
-      '',
-      '',
-      bpm: bpm,
-      segments: {
-        'version': 1,
-        'definitions': {
-          'verse': {'name': 'Куплет', 'body': '# Куплет\nРядок'},
-          'chorus': {
-            'name': 'Приспів',
-            'body': '# Приспів\n$chorus',
-          },
-        },
-        'order': [
-          {'type': 'segment', 'id': 'verse'},
-          {'type': 'segment', 'id': 'chorus'},
-          {'type': 'segment', 'id': 'verse'},
-          {'type': 'segment', 'id': 'chorus'},
-        ],
+  'Пісня',
+  '',
+  '',
+  bpm: bpm,
+  segments: {
+    'version': 1,
+    'definitions': {
+      'verse': {'name': 'Куплет', 'body': '# Куплет\nРядок'},
+      'chorus': {
+        'name': 'Приспів',
+        'body': '# Приспів\n$chorus',
       },
-    );
+    },
+    'order': [
+      {'type': 'segment', 'id': 'verse'},
+      {'type': 'segment', 'id': 'chorus'},
+      {'type': 'segment', 'id': 'verse'},
+      {'type': 'segment', 'id': 'chorus'},
+    ],
+  },
+);
 
 void main() {
   test('independent metadata and segment edits merge together', () {
