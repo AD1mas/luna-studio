@@ -25,9 +25,9 @@ jobs:
       - run: flutter pub get
       - name: Temporary format and package music workspace files
         run: |
-          dart format --language-version=3.8 lib/music_space/page.dart lib/music_space/audio_backend.dart lib/music_space/generator.dart test/music_space_generator_test.dart
+          dart format --language-version=3.8 lib/music_space/page.dart lib/music_space/audio_backend.dart lib/music_space/generator.dart test/music_space_generator_test.dart test/music_space_page_test.dart
           mkdir -p /tmp/luna-format
-          cp lib/music_space/page.dart lib/music_space/audio_backend.dart lib/music_space/generator.dart test/music_space_generator_test.dart pubspec.lock /tmp/luna-format/
+          cp lib/music_space/page.dart lib/music_space/audio_backend.dart lib/music_space/generator.dart test/music_space_generator_test.dart test/music_space_page_test.dart pubspec.lock /tmp/luna-format/
           tar -czf /tmp/luna-format.tar.gz -C /tmp/luna-format .
       - uses: actions/upload-artifact@v4
         with:
