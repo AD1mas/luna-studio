@@ -119,3 +119,6 @@ PR #16 мав успішний CI run `49771793779`: форматування, a
 - Generated preview displays track/event structure and provides per-track mute/solo controls.
 - `ArrangementPcmRenderer` renders the event model and honors mute/solo, track volume and master volume. Track filtering and sample envelope calculations were optimized.
 - Important boundary: this is still an offline single-buffer WAV preview. The real-time multi-voice backend and look-ahead scheduler are not integrated yet.
+
+
+- Для наступного realtime-етапу обрано кандидатний стек: `flutter_soloud` + `soundfont_kit` (документовано в `DECISIONS.md`). Залежності ще не додані: спершу потрібен окремий Android/Web spike, перевірка ініціалізації та життєвого циклу голосів.
