@@ -718,8 +718,16 @@ class _EditorState extends State<Editor> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       ActionChip(
-                        avatar: Icon(_segments == null ? Icons.account_tree_outlined : Icons.queue_music),
-                        label: Text(_segments == null ? 'Структура' : 'Сегменти · ${_segments!['order'].length}'),
+                        avatar: Icon(
+                          _segments == null
+                              ? Icons.account_tree_outlined
+                              : Icons.queue_music,
+                        ),
+                        label: Text(
+                          _segments == null
+                              ? 'Структура'
+                              : 'Сегменти · ${_segments!['order'].length}',
+                        ),
                         onPressed: openSegments,
                       ),
                       if (!preview && _segments == null) ...[
@@ -741,12 +749,16 @@ class _EditorState extends State<Editor> {
                       ],
                       IconButton(
                         tooltip: 'Скасувати зміну тексту',
-                        onPressed: undo.isEmpty || _segments != null ? null : () => history(true),
+                        onPressed: undo.isEmpty || _segments != null
+                            ? null
+                            : () => history(true),
                         icon: const Icon(Icons.undo),
                       ),
                       IconButton(
                         tooltip: 'Повторити зміну тексту',
-                        onPressed: redo.isEmpty || _segments != null ? null : () => history(false),
+                        onPressed: redo.isEmpty || _segments != null
+                            ? null
+                            : () => history(false),
                         icon: const Icon(Icons.redo),
                       ),
                       PopupMenuButton<int>(
@@ -768,7 +780,9 @@ class _EditorState extends State<Editor> {
                   ),
                   const SizedBox(height: 10),
                   if (_segments != null) ...[
-                    const Text('Сегментна композиція · текст нижче формується з порядку частин. Зміни повторюваної частини застосовуються до всіх її входжень.'),
+                    const Text(
+                      'Сегментна композиція · текст нижче формується з порядку частин. Зміни повторюваної частини застосовуються до всіх її входжень.',
+                    ),
                     const SizedBox(height: 10),
                     OutlinedButton.icon(
                       onPressed: openSegments,
