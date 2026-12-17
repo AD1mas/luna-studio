@@ -582,7 +582,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           }
         : null,
     rootPitchClass: root,
-    controller: workspaceFretboardScroll,
+    controller: expanded ? null : workspaceFretboardScroll,
     onNoteTap: (midi) => unawaited(audio.auditionNote(midi)),
   );
 
