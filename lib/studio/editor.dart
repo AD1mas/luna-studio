@@ -699,107 +699,6 @@ class _EditorState extends State<Editor> {
                     validator: (s) => s!.trim().isEmpty ? 'Додай назву' : null,
                     decoration: const InputDecoration(labelText: 'Назва пісні'),
                   ),
-                  const SizedBox(height: 12),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Тональність пісні'),
-                          const SizedBox(height: 4),
-                          Text(
-                            selectedKeyRoot == null
-                                ? 'Автоматичний контекст · тональність не зафіксована'
-                                : 'Вручну задана тональність',
-                            style: TextStyle(color: context.soft),
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: DropdownButtonFormField<int>(
-                                  key: ValueKey(
-                                    'song-key-root-$selectedKeyRoot',
-                                  ),
-                                  initialValue: selectedKeyRoot ?? -1,
-                                  isExpanded: true,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Тоніка',
-                                  ),
-                                  items: [
-                                    const DropdownMenuItem(
-                                      value: -1,
-                                      child: Text('Авто'),
-                                    ),
-                                    for (var i = 0; i < notes.length; i++)
-                                      DropdownMenuItem(
-                                        value: i,
-                                        child: Text(notes[i]),
-                                      ),
-                                  ],
-                                  onChanged: (value) {
-                                    setState(() {
-                                      selectedKeyRoot = value == null || value < 0
-                                          ? null
-                                          : value;
-                                      if (selectedKeyRoot == null) {
-                                        selectedKeyMode = null;
-                                      } else {
-                                        selectedKeyMode ??= MusicalMode.major;
-                                      }
-                                    });
-                                    change();
-                                  },
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: DropdownButtonFormField<MusicalMode>(
-                                  key: ValueKey(
-                                    'song-key-mode-$selectedKeyMode',
-                                  ),
-                                  initialValue:
-                                      selectedKeyMode ?? MusicalMode.major,
-                                  isExpanded: true,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Лад',
-                                  ),
-                                  items: const [
-                                    DropdownMenuItem(
-                                      value: MusicalMode.major,
-                                      child: Text('Мажор'),
-                                    ),
-                                    DropdownMenuItem(
-                                      value: MusicalMode.minor,
-                                      child: Text('Мінор'),
-                                    ),
-                                  ],
-                                  onChanged: selectedKeyRoot == null
-                                      ? null
-                                      : (value) {
-                                          setState(() => selectedKeyMode = value);
-                                          change();
-                                        },
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (selectedKeyRoot == null &&
-                              keySuggestions.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              'Попередня оцінка за акордами: '
-                              '${notes[keySuggestions.first.root]} '
-                              '${keySuggestions.first.mode == MusicalMode.major ? 'мажор' : 'мінор'}',
-                              style: TextStyle(color: context.soft),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
                   const SizedBox(height: 20),
                   SegmentedButton<bool>(
                     showSelectedIcon: false,
@@ -954,6 +853,108 @@ class _EditorState extends State<Editor> {
                       'Не розпізнано · ${token.allMatches(body.text).where((m) => Chord.parse(m[1]!) == null).map((m) => m[0]).toSet().join(' ')}. Залишаю як текст.',
                       style: TextStyle(color: context.colors.error),
                     ),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Тональність пісні'),
+                          const SizedBox(height: 4),
+                          Text(
+                            selectedKeyRoot == null
+                                ? 'Автоматичний контекст · тональність не зафіксована'
+                                : 'Вручну задана тональність',
+                            style: TextStyle(color: context.soft),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: DropdownButtonFormField<int>(
+                                  key: ValueKey(
+                                    'song-key-root-$selectedKeyRoot',
+                                  ),
+                                  initialValue: selectedKeyRoot ?? -1,
+                                  isExpanded: true,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Тоніка',
+                                  ),
+                                  items: [
+                                    const DropdownMenuItem(
+                                      value: -1,
+                                      child: Text('Автоматично'),
+                                    ),
+                                    for (var i = 0; i < notes.length; i++)
+                                      DropdownMenuItem(
+                                        value: i,
+                                        child: Text(notes[i]),
+                                      ),
+                                  ],
+                                  onChanged: (value) {
+                                    setState(() {
+                                      selectedKeyRoot =
+                                          value == null || value < 0
+                                          ? null
+                                          : value;
+                                      if (selectedKeyRoot == null) {
+                                        selectedKeyMode = null;
+                                      } else {
+                                        selectedKeyMode ??= MusicalMode.major;
+                                      }
+                                    });
+                                    change();
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: DropdownButtonFormField<MusicalMode>(
+                                  key: ValueKey(
+                                    'song-key-mode-$selectedKeyMode',
+                                  ),
+                                  initialValue:
+                                      selectedKeyMode ?? MusicalMode.major,
+                                  isExpanded: true,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Лад',
+                                  ),
+                                  items: const [
+                                    DropdownMenuItem(
+                                      value: MusicalMode.major,
+                                      child: Text('Мажор'),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: MusicalMode.minor,
+                                      child: Text('Мінор'),
+                                    ),
+                                  ],
+                                  onChanged: selectedKeyRoot == null
+                                      ? null
+                                      : (value) {
+                                          setState(
+                                            () => selectedKeyMode = value,
+                                          );
+                                          change();
+                                        },
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (selectedKeyRoot == null &&
+                              keySuggestions.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              'Попередня оцінка за акордами: '
+                              '${notes[keySuggestions.first.root]} '
+                              '${keySuggestions.first.mode == MusicalMode.major ? 'мажор' : 'мінор'}',
+                              style: TextStyle(color: context.soft),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 20),
                   TextFormField(
                     controller: memo,
