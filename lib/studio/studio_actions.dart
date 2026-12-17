@@ -267,7 +267,7 @@ extension _StudioActions on _StudioState {
       }
       current = previous;
     }
-    if (!mounted) return;
+    if (!mounted) return null;
     updateState(() => busy = false);
     info(
       ok
