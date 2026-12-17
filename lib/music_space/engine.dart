@@ -104,8 +104,8 @@ class BackingTrackEngine {
       for (var i = 0; i < length; i++) {
         final t = i / sampleRate;
         final progress = i / length;
-        final attack = min(1.0, t / .008);
-        final release = pow(max(0.0, 1 - progress), event.kind == 1 ? 1.7 : 2.4);
+        final attack = min(1.0, t / .008).toDouble();
+        final release = pow(max(0.0, 1 - progress), event.kind == 1 ? 1.7 : 2.4).toDouble();
         final phase = 2 * pi * frequency * t;
         final wave = switch (event.kind) {
           2 => sin(phase * (1 + 3 * exp(-28 * t))) * exp(-18 * t),
@@ -114,7 +114,7 @@ class BackingTrackEngine {
           1 => sin(phase) + .22 * sin(phase * 2) + .08 * sin(phase * 3),
           _ => sin(phase) + .18 * sin(phase * 2),
         };
-        mix[start + i] += wave * attack * release * event.velocity;
+        mix[start + i] = mix[start + i] + (wave * attack * release * event.velocity).toDouble();
       }
     }
 
