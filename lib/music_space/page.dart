@@ -30,6 +30,11 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   @override
   void dispose() { player.dispose(); progression.dispose(); super.dispose(); }
 
+  void invalidateTrack() {
+    player.stop();
+    setState(() { track = null; playing = false; });
+  }
+
   Future<void> generate() async {
     try {
       final result = BackingTrackEngine.render(
@@ -83,10 +88,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     const SizedBox(height:14),
     TextField(controller:progression,textCapitalization:TextCapitalization.characters,
       decoration:const InputDecoration(labelText:'Послідовність акордів',hintText:'Am F C G'),
-      onChanged:(_)=>setState(()=>track=null)),
+      onChanged:(_) => invalidateTrack()),
     Row(children:[const Expanded(child:Text('Темп')),Text('$bpm BPM')]),
     Slider(value:bpm.toDouble(),min:40,max:220,divisions:180,
-      onChanged:(v)=>setState(()=>bpm=v.round())),
+      onChanged:(v) => setState(() { bpm = v.round(); track = null; })),
     Row(children:[const Expanded(child:Text('Розмір')),
       DropdownButton<int>(value:meter,items:const [
         DropdownMenuItem(value:3,child:Text('3/4')),
@@ -94,14 +99,14 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         DropdownMenuItem(value:5,child:Text('5/4')),
         DropdownMenuItem(value:6,child:Text('6/4')),
         DropdownMenuItem(value:7,child:Text('7/4')),
-      ],onChanged:(v)=>setState(()=>meter=v??4))]),
+      ],onChanged:(v) => setState(() { meter = v ?? 4; track = null; }))]),
     DropdownButtonFormField<BackingStyle>(initialValue:style,
       decoration:const InputDecoration(labelText:'Стиль'),
       items:const [
         DropdownMenuItem(value:BackingStyle.acoustic,child:Text('Акустика')),
         DropdownMenuItem(value:BackingStyle.rock,child:Text('Рок')),
         DropdownMenuItem(value:BackingStyle.ballad,child:Text('Балада')),
-      ],onChanged:(v)=>setState(()=>style=v??BackingStyle.acoustic)),
+      ],onChanged:(v) => setState(() { style = v ?? BackingStyle.acoustic; track = null; })),
     const SizedBox(height:16),
     FilledButton.icon(onPressed:generate,icon:const Icon(Icons.auto_awesome),
       label:const Text('Згенерувати акомпанемент')),
