@@ -265,7 +265,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           ),
         ),
       Text(
-        'Гармонія, бас і перкусія зведені в один WAV. Редактор аранжувань відкладено.',
+        'Гармонія, бас, перкусія та додаткові верхні музичні фрази зведені в один WAV. Розмір такту задається окремо від стилю.',
         style: Theme.of(context).textTheme.bodySmall,
       ),
     ],
