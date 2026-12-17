@@ -408,7 +408,10 @@ extension _StudioPageView on _StudioState {
                           )
                         else ...[
                           sheet(),
-                          const SizedBox(height: 20),
+                          if (wide) ...[
+                            const SizedBox(height: 20),
+                            tools,
+                          ],
                         ],
                         const SizedBox(height: 40),
                       ],
