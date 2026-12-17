@@ -23,12 +23,15 @@ class ArrangementPcmRenderer {
     final frames = (arrangement.durationSeconds * sampleRate).ceil();
     final mix = Float32List(frames);
     final tracks = {for (final track in arrangement.tracks) track.id: track};
+    final hasSolo = arrangement.hasSoloTracks;
+    final audibleTracks = {
+      for (final track in arrangement.tracks)
+        if (!track.muted && (!hasSolo || track.solo) && track.volume > 0)
+          track.id: track,
+    };
     final audible = arrangement.notes.where((note) {
-      final track = tracks[note.trackId];
-      return track != null &&
-          arrangement.isTrackAudible(note.trackId) &&
-          track.volume > 0 &&
-          note.velocity > 0;
+      final track = audibleTracks[note.trackId];
+      return track != null && note.velocity > 0;
     }).toList(growable: false);
 
     for (final note in audible) {
@@ -63,7 +66,7 @@ class ArrangementPcmRenderer {
         final attack = min(1.0, t / (percussion ? .0015 : .008));
         final decay = percussion
             ? exp(-(note.midi == 42 ? 65 : 20) * t)
-            : pow(max(0.0, 1 - progress), 1.8).toDouble();
+            : (1 - progress) * (1 - progress);
         final phase = phaseStep * i;
         final wave = !percussion
             ? sin(phase) + .22 * sin(phase * 2) + .07 * sin(phase * 3)
