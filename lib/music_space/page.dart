@@ -21,6 +21,7 @@ class MusicWorkspacePage extends StatefulWidget {
 class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   final progression = TextEditingController(text: 'Am F C G');
   final fretboardScroll = ScrollController();
+  final workspaceFretboardScroll = ScrollController();
   late final ArrangementAudioBackend audio;
   Timer? _positionTimer;
 
@@ -151,6 +152,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     unawaited(audio.dispose());
     progression.dispose();
     fretboardScroll.dispose();
+    workspaceFretboardScroll.dispose();
     super.dispose();
   }
 
@@ -564,6 +566,102 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     ),
   );
 
+  Widget _workspaceFretboard({required bool expanded}) => FretboardView(
+    frets: 17,
+    cellWidth: expanded ? 58 : 42,
+    cellHeight: expanded ? 58 : 44,
+    showAllNotes: !showScaleOnly,
+    showMutedNotes: showScaleOnly,
+    highlightPitchClasses: showScaleOnly
+        ? {
+            ...ScaleDefinition.pitchClasses(
+              root,
+              scale,
+              descending: scale == MusicalScale.melodicMinor,
+            ),
+          }
+        : null,
+    rootPitchClass: root,
+    controller: workspaceFretboardScroll,
+    onNoteTap: (midi) => unawaited(audio.auditionNote(midi)),
+  );
+
+  Future<void> openFretboardFullscreen() async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog.fullscreen(
+        child: Scaffold(
+          appBar: AppBar(
+            title: const Text('Гриф'),
+            actions: [
+              IconButton(
+                tooltip: 'Підсвічування гами',
+                onPressed: () => setState(() => showScaleOnly = !showScaleOnly),
+                icon: Icon(
+                  showScaleOnly ? Icons.filter_alt : Icons.filter_alt_off,
+                ),
+              ),
+            ],
+          ),
+          body: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.all(12),
+              children: [
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    DropdownButton<int>(
+                      value: root,
+                      items: List.generate(
+                        12,
+                        (index) => DropdownMenuItem(
+                          value: index,
+                          child: Text(roots[index]),
+                        ),
+                      ),
+                      onChanged: (value) {
+                        if (value != null) setState(() => root = value);
+                      },
+                    ),
+                    DropdownButton<MusicalScale>(
+                      value: scale,
+                      items: MusicalScale.values
+                          .map(
+                            (value) => DropdownMenuItem(
+                              value: value,
+                              child: Text(ScaleDefinition.labels[value]!),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        if (value != null) setState(() => scale = value);
+                      },
+                    ),
+                    FilterChip(
+                      label: const Text('Лише ноти гами'),
+                      selected: showScaleOnly,
+                      onSelected: (value) =>
+                          setState(() => showScaleOnly = value),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _workspaceFretboard(expanded: true),
+                const SizedBox(height: 8),
+                Text(
+                  'Натискай на ноти, щоб почути їх. Прокручуй гриф горизонтально.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget generatorView() => ListView(
     padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
     children: [
@@ -614,6 +712,75 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 ),
               ],
             ),
+          ],
+        ),
+      ),
+      _sectionCard(
+        title: 'Гриф · контекст акордів',
+        subtitle: 'Гриф доступний прямо під час складання бекінгу.',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${roots[root]} · ${ScaleDefinition.labels[scale]}',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ),
+                IconButton.filledTonal(
+                  tooltip: 'Відкрити гриф на весь екран',
+                  onPressed: openFretboardFullscreen,
+                  icon: const Icon(Icons.fullscreen),
+                ),
+              ],
+            ),
+            Wrap(
+              spacing: 10,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                DropdownButton<int>(
+                  value: root,
+                  items: List.generate(
+                    12,
+                    (index) => DropdownMenuItem(
+                      value: index,
+                      child: Text(roots[index]),
+                    ),
+                  ),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => root = value);
+                      invalidateArrangement();
+                    }
+                  },
+                ),
+                DropdownButton<MusicalScale>(
+                  value: scale,
+                  items: MusicalScale.values
+                      .map(
+                        (value) => DropdownMenuItem(
+                          value: value,
+                          child: Text(ScaleDefinition.labels[value]!),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) setState(() => scale = value);
+                  },
+                ),
+                FilterChip(
+                  label: const Text('Показати гаму'),
+                  selected: showScaleOnly,
+                  onSelected: (value) =>
+                      setState(() => showScaleOnly = value),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            _workspaceFretboard(expanded: false),
           ],
         ),
       ),
@@ -743,11 +910,14 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           ],
         ),
       ),
-      _sectionCard(
-        title: 'Мікшер доріжок',
-        subtitle:
-            'Кожну партію можна заглушити, прослухати окремо або налаштувати за рівнем.',
-        child: Column(
+      Card(
+        margin: const EdgeInsets.only(bottom: 14),
+        child: ExpansionTile(
+          initiallyExpanded: false,
+          title: const Text('Мікшер'),
+          subtitle: const Text('Mute, Solo та рівні окремих партій'),
+          leading: const Icon(Icons.tune),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           children: [
             for (final track in arrangement?.tracks ?? defaultTracks)
               _trackRow(track),
