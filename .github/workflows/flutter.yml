@@ -27,7 +27,7 @@ jobs:
         run: |
           dart format --language-version=3.8 lib/music_space/soundfont_bank.dart
           git diff -- lib/music_space/soundfont_bank.dart
-          grep -A7 -E '^  (archive|posix|soundfont_kit|flutter_soloud):$' pubspec.lock
+          base64 -w0 pubspec.lock
       - run: dart format --language-version=3.8 --output=none --set-exit-if-changed lib test
       - run: dart analyze lib test
       - run: flutter test
