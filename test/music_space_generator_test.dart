@@ -45,6 +45,31 @@ void main() {
       );
     });
 
+    test('stores source chords and creates a full General MIDI drum vocabulary', () {
+      final arrangement = GenrePatternGenerator.generate(
+        id: 'rock-kit',
+        songId: 'preview',
+        name: 'Rock kit',
+        chords: [Chord.parse('Am')!, Chord.parse('F')!],
+        bpm: 110,
+        beatsPerBar: 4,
+        style: BackingStyle.rock,
+        barsPerChord: 1,
+        keyRoot: 9,
+        keyMode: MusicalMode.minor,
+      );
+
+      final drumNotes = arrangement.notes
+          .where((note) => note.trackId == 'percussion')
+          .map((note) => note.midi)
+          .toSet();
+
+      expect(arrangement.sourceChords, ['Am', 'F']);
+      expect(arrangement.generatorStyle, 'rock');
+      expect(arrangement.barsPerChord, 1);
+      expect(drumNotes, containsAll([36, 38, 42, 46, 47, 49]));
+    });
+
     test('supports compound 6/8 meter on the same quarter-note clock', () {
       final arrangement = GenrePatternGenerator.generate(
         id: 'compound',
