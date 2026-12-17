@@ -23,6 +23,8 @@ jobs:
           flutter-version: '3.44.4'
           channel: stable
       - run: flutter pub get
+      - name: Show formatted PR20 source temporarily
+        run: dart format --language-version=3.8 --output=show lib/music/book.dart test/segments_merge_test.dart
       - run: dart format --language-version=3.8 --output=none --set-exit-if-changed lib test
       - run: dart analyze lib test
       - run: flutter test
