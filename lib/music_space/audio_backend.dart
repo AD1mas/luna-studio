@@ -70,15 +70,11 @@ class ArrangementAudioBackend {
     engine.setGlobalVolume(_masterVolume);
   }
 
-  Map<String, ArrangementTrack> _audibleTracks(
-    MusicArrangement arrangement,
-  ) {
+  Map<String, ArrangementTrack> _audibleTracks(MusicArrangement arrangement) {
     final hasSolo = arrangement.hasSoloTracks;
     return {
       for (final track in arrangement.tracks)
-        if (!track.muted &&
-            (!hasSolo || track.solo) &&
-            track.volume > 0)
+        if (!track.muted && (!hasSolo || track.solo) && track.volume > 0)
           track.id: track,
     };
   }
@@ -115,10 +111,7 @@ class ArrangementAudioBackend {
       final voices = <_VoiceLayer>[];
       for (var harmonic = 0; harmonic < harmonicGains.length; harmonic++) {
         final source = await _engine.loadWaveform(WaveForm.sin, false, 1, 0);
-        _engine.setWaveformFreq(
-          source,
-          _frequency(note.midi) * (harmonic + 1),
-        );
+        _engine.setWaveformFreq(source, _frequency(note.midi) * (harmonic + 1));
         voices.add(_VoiceLayer(source, harmonicGains[harmonic]));
       }
       layers = voices;
@@ -244,8 +237,7 @@ class ArrangementAudioBackend {
 
         for (final layer in layers) {
           final voiceDuration = layer.duration ?? noteDuration;
-          final targetVolume =
-              note.velocity * track.volume * .22 * layer.gain;
+          final targetVolume = note.velocity * track.volume * .22 * layer.gain;
           final handle = _engine.playScheduled(
             layer.source,
             atTime,
@@ -464,9 +456,9 @@ class ArrangementAudioBackend {
   static Uint8List _drumSample(int midi) {
     const sampleRate = 22050;
     final duration = _drumDuration(midi);
-    final frames = (sampleRate * duration.inMicroseconds /
-            Duration.microsecondsPerSecond)
-        .round();
+    final frames =
+        (sampleRate * duration.inMicroseconds / Duration.microsecondsPerSecond)
+            .round();
     final bytes = Uint8List(44 + frames * 2);
     final data = ByteData.sublistView(bytes);
     void word(int offset, int value) =>
@@ -490,11 +482,15 @@ class ArrangementAudioBackend {
     for (var i = 0; i < frames; i++) {
       final t = i / sampleRate;
       final progress = i / frames;
-      final phase = 2 * pi * switch (midi) {
-        36 => 58.0,
-        38 => 185.0,
-        _ => 7200.0,
-      } * t;
+      final phase =
+          2 *
+          pi *
+          switch (midi) {
+            36 => 58.0,
+            38 => 185.0,
+            _ => 7200.0,
+          } *
+          t;
       final noise = _noise(i);
       final wave = switch (midi) {
         36 => sin(phase * (1 + 3 * exp(-28 * t))) * exp(-18 * t),
