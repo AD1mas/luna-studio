@@ -217,6 +217,7 @@ class ArrangementAudioBackend {
           note.durationTicks,
           arrangement.bpm,
         );
+        final targetVolume = note.velocity * track.volume * .32;
         final handle = _engine.playScheduled(
           source,
           atTime,
@@ -226,7 +227,17 @@ class ArrangementAudioBackend {
                 ? 5
                 : 18,
           ),
-          volume: note.velocity * track.volume * .32,
+          volume: 0,
+        );
+        _engine.fadeScheduled(
+          handle,
+          atTime,
+          targetVolume,
+          Duration(
+            milliseconds: track.kind == ArrangementTrackKind.percussion
+                ? 2
+                : 8,
+          ),
         );
         _handles.add(handle);
       }
@@ -314,12 +325,19 @@ class ArrangementAudioBackend {
       midi: midi,
     );
     final source = await _sourceFor(track, note);
+    final atTime = _engine.getEngineTime() + const Duration(milliseconds: 40);
     final handle = _engine.playScheduled(
       source,
-      _engine.getEngineTime() + const Duration(milliseconds: 40),
+      atTime,
       duration: const Duration(milliseconds: 650),
       fadeOut: const Duration(milliseconds: 70),
-      volume: volume,
+      volume: 0,
+    );
+    _engine.fadeScheduled(
+      handle,
+      atTime,
+      volume,
+      const Duration(milliseconds: 8),
     );
     _handles.add(handle);
   }
