@@ -50,8 +50,8 @@ class SoundFontBank {
     return player.playPreset(
       preset,
       key: midi,
-      velocity: velocity.clamp(1, 127),
-      customVolume: volume.clamp(0.0, 1.0),
+      velocity: velocity.clamp(1, 127).toInt(),
+      customVolume: volume.clamp(0.0, 1.0).toDouble(),
       atTime: atTime,
       duration: duration,
       trackVoice: false,
