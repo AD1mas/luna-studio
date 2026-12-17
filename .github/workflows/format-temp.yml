@@ -1,0 +1,26 @@
+name: Temporary Dart formatter
+on:
+  push:
+    branches: [feature/mobile-autoscroll-backing-v2]
+permissions:
+  contents: write
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/mobile-autoscroll-backing-v2
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.4'
+          channel: stable
+      - run: dart format --language-version=3.8 lib/studio/studio_page_view.dart lib/studio/studio_state.dart lib/studio/studio_playback.dart lib/music_space/engine.dart lib/music_space/page.dart test/music_space_engine_test.dart
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add lib test
+          if ! git diff --cached --quiet; then
+            git commit -m "style: format mobile playback and backing generator"
+            git push origin HEAD:feature/mobile-autoscroll-backing-v2
+          fi
