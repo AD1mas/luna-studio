@@ -373,6 +373,10 @@ extension _StudioActions on _StudioState {
   }
 
   Future<void> action(int value) async {
+    if (value == 3) {
+      await backup(true, single: true);
+      return;
+    }
     if (value == 4) {
       await recover();
       return;
