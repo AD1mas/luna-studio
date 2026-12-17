@@ -129,6 +129,6 @@ PR #16 мав успішний CI run `49771793779`: форматування, a
 - Генератор є головним екраном майстерні. Відновлено окремі блоки гармонії, ритму, стилю, тональності, мікшера та керування playback.
 - Додано окремі вкладки грифа, навчального куточка та звукової лабораторії.
 - `GenrePatternGenerator` створює багатші жанрові патерни: акустичні strums, rock backbeat, ballad pulse, blues shuffle; top-line враховує вибрану тональність.
-- `ArrangementAudioBackend` використовує `flutter_soloud` 5.6.x для синхронного realtime playback окремих голосів, look-ahead scheduling, loop, pause/resume, mute/solo і per-track gain. Повний backing WAV більше не потрібен для звичайного прослуховування.
-- На Web підключено `init_soloud.js`. COOP/COEP не ввімкнено, щоб не порушити Firebase popup auth; тому AudioWorklet не гарантований.
+- `ArrangementAudioBackend` використовує `flutter_soloud` 4.1.7 для синхронного realtime playback окремих голосів, look-ahead scheduling, loop, pause/resume, mute/solo і per-track gain. Повний backing WAV більше не потрібен для звичайного прослуховування.
+- На Web підключено loader scripts SoLoud 4.1.7. Ця версія працює через однопотоковий WASM шлях без COOP/COEP; AudioWorklet — майбутній напрямок.
 - Поточні тембри процедурні, не SoundFont. Потрібні ручні Web/Android перевірки аудіовиходу й навантаження.
