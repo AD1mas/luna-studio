@@ -10,6 +10,19 @@ void main() {
     expect(restored.body, song.body);
   });
 
+  test('conversion recognizes identical repeated chorus blocks', () {
+    final song = Song(
+      'Повтор',
+      '# Куплет\nРядок\n# Приспів\nОднаковий приспів\n# Куплет 2\nІнший рядок\n# Приспів\nОднаковий приспів',
+      '',
+    )..enableSegments();
+
+    expect(song.usesSegments, isTrue);
+    expect(song.segmentOrder.length, 4);
+    expect(song.segmentOrder[1]['id'], song.segmentOrder[3]['id']);
+    expect(song.segmentDefinitions.length, 3);
+  });
+
   test('editing one definition updates every occurrence in rendered song', () {
     final song = Song(
       'Повтори',
