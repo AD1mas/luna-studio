@@ -160,7 +160,7 @@ extension _StudioLibraryView on _StudioState {
           ListTile(
             leading: const Icon(Icons.folder_open_outlined),
             title: const Text('Файли'),
-            //subtitle: const Text('Папки, файли та імпорт'), ЦЕ ЗАЙВЕ
+            subtitle: const Text('Папки · Імпорт · Експорт · Кошик'),
             onTap: () {
               closeDrawer();
               openExplorer();
