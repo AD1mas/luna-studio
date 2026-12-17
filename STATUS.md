@@ -138,4 +138,6 @@ PR #16 мав успішний CI run `49771793779`: форматування, a
 
 
 - Оптимізація realtime: waveform sources спільно кешуються за MIDI + гармонікою; audible-track map обчислюється один раз на старті; відсортовані події проходяться послідовним cursor.
-- CI run `50082950144` пройшов повністю: Dart format, analyzer, Flutter tests, Web build і Firebase Hosting package. Workflow відновлено до read-only конфігурації з `main`; PR #21 лишається draft.
+- CI run `50083824647` пройшов повністю: Dart format, analyzer, Flutter tests, Web build і Firebase Hosting package. Workflow відновлено до read-only конфігурації з `main`; PR #21 лишається draft.
+
+- Playback UI restart handling prevents the 100 ms position timer from treating the backend's brief stop/start transition as end-of-track.
