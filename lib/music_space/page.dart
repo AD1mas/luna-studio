@@ -25,12 +25,13 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   static const rockScale = [0, 3, 5, 7, 10];
   static const bluesScale = [0, 3, 5, 6, 7, 10];
 
-  List<int> get activeScale => switch (style) {
-    BackingStyle.acoustic || BackingStyle.ballad =>
-      minorMode ? minorScale : majorScale,
-    BackingStyle.rock => rockScale,
-    BackingStyle.blues => bluesScale,
-  };
+  List<int> get activeScale {
+    if (style == BackingStyle.acoustic || style == BackingStyle.ballad) {
+      return minorMode ? minorScale : majorScale;
+    }
+    if (style == BackingStyle.rock) return rockScale;
+    return bluesScale;
+  }
   static const chordQualities = <String, String>{
     '': 'Мажор',
     'm': 'Мінор',
