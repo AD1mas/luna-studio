@@ -892,16 +892,17 @@ class _ExplorerPageState extends State<ExplorerPage> {
               }
               if (value == 'export') await widget.onExport();
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(
-                value: 'import',
-                child: ListTile(
-                  leading: Icon(Icons.file_upload_outlined),
-                  title: Text('Імпортувати файли'),
-                  contentPadding: EdgeInsets.zero,
+            itemBuilder: (_) => [
+              if (!inTrash)
+                const PopupMenuItem(
+                  value: 'import',
+                  child: ListTile(
+                    leading: Icon(Icons.file_upload_outlined),
+                    title: Text('Імпортувати файли'),
+                    contentPadding: EdgeInsets.zero,
+                  ),
                 ),
-              ),
-              PopupMenuItem(
+              const PopupMenuItem(
                 value: 'export',
                 child: ListTile(
                   leading: Icon(Icons.file_download_outlined),
