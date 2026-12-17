@@ -25,6 +25,7 @@ class ArrangementAudioBackend {
   int _nextOffsetTick = 0;
   int _noteCursor = 0;
   int _lastPositionTick = 0;
+  int _requestId = 0;
   List<ArrangementNote> _orderedNotes = const [];
 
   static const _lookAhead = Duration(milliseconds: 500);
@@ -122,8 +123,11 @@ class ArrangementAudioBackend {
       throw ArgumentError.value(masterVolume, 'masterVolume');
     }
     await stop();
+    final request = ++_requestId;
     await _ensureInitialized();
+    if (request != _requestId) return;
     await _prepareSources(arrangement);
+    if (request != _requestId) return;
 
     _arrangement = arrangement;
     _looping = looping;
@@ -222,7 +226,7 @@ class ArrangementAudioBackend {
                 ? 5
                 : 18,
           ),
-          volume: note.velocity * track.volume,
+          volume: note.velocity * track.volume * .32,
         );
         _handles.add(handle);
       }
@@ -261,6 +265,7 @@ class ArrangementAudioBackend {
   }
 
   Future<void> stop() async {
+    _requestId++;
     _scheduler?.cancel();
     _scheduler = null;
     _playing = false;
