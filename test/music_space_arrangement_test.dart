@@ -120,5 +120,18 @@ void main() {
     test('returns no suggestion for an empty note collection', () {
       expect(MusicalKeyDetector.detect([]), isEmpty);
     });
+
+    test('estimates likely keys from a chord progression', () {
+      final candidates = MusicalKeyDetector.detectChords(
+        BackingTrackEngine.parseProgression('Am F C G'),
+      );
+
+      expect(candidates, hasLength(3));
+      expect(candidates.first.root, inInclusiveRange(0, 11));
+      expect(candidates.first.score, greaterThan(candidates.last.score));
+      expect(MusicalKeyDetector.detectChords([]), isEmpty);
+    });
+
+
   });
 }
