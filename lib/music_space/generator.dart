@@ -257,9 +257,8 @@ class GenrePatternGenerator {
             BackingStyle.blues => beat.isOdd,
           };
           if (melodyOn) {
-            final chordTone = chordPitchClasses[
-              (beat + bar) % chordPitchClasses.length
-            ];
+            final chordTone =
+                chordPitchClasses[(beat + bar) % chordPitchClasses.length];
             final rawPitch = style == BackingStyle.blues
                 ? 72 + chord.root + _blues[(beat + bar) % _blues.length]
                 : 72 + chordTone;
