@@ -119,6 +119,7 @@ extension _StudioPlayback on _StudioState {
 
   void toggleAutoScroll() {
     if (autoScroll) {
+      scrollControlsVisible = true;
       stopAutoScroll();
       return;
     }
@@ -127,7 +128,10 @@ extension _StudioPlayback on _StudioState {
       return;
     }
     lastScrollTick = null;
-    updateState(() => autoScroll = true);
+    updateState(() {
+      autoScroll = true;
+      scrollControlsVisible = true;
+    });
     scrollTicker?.start();
   }
 
