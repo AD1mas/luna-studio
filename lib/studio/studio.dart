@@ -12,6 +12,7 @@ import 'package:file_picker/file_picker.dart';
 import '../music/music.dart';
 import '../music/score.dart';
 import '../music/book.dart';
+import '../music/merge_view.dart';
 import '../sync/cloud.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../shared/art.dart';
