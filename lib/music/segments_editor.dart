@@ -226,9 +226,8 @@ class _SongSegmentsEditorState extends State<SongSegmentsEditor> {
               : ReorderableListView.builder(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                   itemCount: order.length,
-                  onReorder: (oldIndex, newIndex) {
+                  onReorderItem: (oldIndex, newIndex) {
                     setState(() {
-                      if (newIndex > oldIndex) newIndex--;
                       final item = order.removeAt(oldIndex);
                       order.insert(newIndex, item);
                     });
