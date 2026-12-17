@@ -224,6 +224,10 @@ extension _StudioActions on _StudioState {
             if (preserveMemoFor?.contains(signature(incoming)) == true) {
               mergeIncoming.memo = target!.song.memo;
             }
+            if (signature(mergeIncoming) == signature(target!.song)) {
+              skipped++;
+              continue;
+            }
             final merged = await Navigator.push<Song>(
               context,
               MaterialPageRoute(
