@@ -122,9 +122,12 @@ void main() {
     });
 
     test('estimates likely keys from a chord progression', () {
-      final candidates = MusicalKeyDetector.detectChords(
-        BackingTrackEngine.parseProgression('Am F C G'),
-      );
+      final candidates = MusicalKeyDetector.detectChords([
+        Chord.parse('Am')!,
+        Chord.parse('F')!,
+        Chord.parse('C')!,
+        Chord.parse('G')!,
+      ]);
 
       expect(candidates, hasLength(3));
       expect(candidates.first.root, inInclusiveRange(0, 11));
