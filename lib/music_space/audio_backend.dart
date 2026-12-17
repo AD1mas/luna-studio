@@ -3,7 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_soloud/flutter_soloud.dart';
-import 'package:soundfont_kit/soundfont_kit.dart' show Preset, SoundFontVoice;
+import 'package:soundfont_kit/soundfont_kit.dart' show Preset;
 
 import 'arrangement.dart';
 import 'soundfont_bank.dart';
@@ -290,7 +290,7 @@ class ArrangementAudioBackend {
             final voice = await bank.play(
               preset: preset,
               midi: note.midi,
-              velocity: (note.velocity * 127).round().clamp(1, 127),
+              velocity: (note.velocity * 127).round().clamp(1, 127).toInt(),
               volume: note.velocity * track.volume * .78,
               atTime: atTime,
               duration: noteDuration,
