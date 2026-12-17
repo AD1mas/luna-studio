@@ -179,6 +179,12 @@ class _SongSegmentsEditorState extends State<SongSegmentsEditor> {
   }
 
   void detach(int index) {
+    if (definitions.length >= 100) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Досягнуто ліміту 100 частин.')),
+      );
+      return;
+    }
     final oldId = order[index];
     final original = definitions[oldId]!;
     final id = 'detached_${DateTime.now().microsecondsSinceEpoch}';
