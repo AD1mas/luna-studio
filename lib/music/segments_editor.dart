@@ -224,6 +224,7 @@ class _SongSegmentsEditorState extends State<SongSegmentsEditor> {
           child: order.isEmpty
               ? const Center(child: Text('Додай першу частину пісні.'))
               : ReorderableListView.builder(
+                  buildDefaultDragHandles: false,
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                   itemCount: order.length,
                   onReorderItem: (oldIndex, newIndex) {
@@ -239,9 +240,18 @@ class _SongSegmentsEditorState extends State<SongSegmentsEditor> {
                     return Card(
                       key: ValueKey('$index:$id'),
                       child: ListTile(
-                        leading: ReorderableDragStartListener(
-                          index: index,
-                          child: const Icon(Icons.drag_handle),
+                        leading: SizedBox(
+                          width: 52,
+                          height: 72,
+                          child: Center(
+                            child: ReorderableDragStartListener(
+                              index: index,
+                              child: const Icon(
+                                Icons.drag_handle,
+                                size: 26,
+                              ),
+                            ),
+                          ),
                         ),
                         title: Text(definition['name'] as String),
                         subtitle: Text(
