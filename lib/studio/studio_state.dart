@@ -29,6 +29,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
   Timer? timer, scrollTimer;
   double textScale = 1.0, scrollSpeed = 28;
   bool autoScroll = false, scrollControlsVisible = false;
+  bool mobileChordExpanded = false;
   Song get song => songs[current];
   void info(String s) {
     if (mounted)
@@ -139,6 +140,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
     metronomeOn = false;
     autoScroll = false;
     scrollControlsVisible = false;
+    mobileChordExpanded = false;
     playing = false;
     pos = 0;
     if (page.hasClients) page.jumpTo(0);
