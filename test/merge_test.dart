@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luna_studio/music/book.dart';
+import 'package:luna_studio/music/music.dart';
 import 'package:luna_studio/music/merge.dart';
 
 Song song(String body, {String title = 'Пісня', int bpm = 84}) =>
