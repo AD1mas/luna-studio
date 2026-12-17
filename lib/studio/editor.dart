@@ -105,6 +105,35 @@ class _EditorState extends State<Editor> {
     change();
   }
 
+  Future<void> flattenSegments() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Повернути звичайний текст?'),
+        content: const Text(
+          'Усі повтори залишаться в пісні як звичайний текст. Зв’язок між спільними частинами буде розірвано.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Залишити сегменти'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Перетворити на текст'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+    final flattened = value.renderedBody;
+    setState(() {
+      _segments = null;
+      body.text = flattened;
+    });
+    change();
+  }
+
   void history(bool back) {
     final source = back ? undo : redo;
     if (source.isEmpty) return;
@@ -746,7 +775,14 @@ class _EditorState extends State<Editor> {
                       icon: const Icon(Icons.account_tree_outlined),
                       label: const Text('Редагувати структуру та повтори'),
                     ),
-                    SelectableText(body.text.isEmpty ? 'Порожня композиція' : body.text),
+                    TextButton.icon(
+                      onPressed: flattenSegments,
+                      icon: const Icon(Icons.subject),
+                      label: const Text('Повернути звичайний текст'),
+                    ),
+                    SelectableText(
+                      body.text.isEmpty ? 'Порожня композиція' : body.text,
+                    ),
                   ] else if (preview) ...[
                     const Text(
                       'Натисни слово, щоб додати акорд, або акорд, щоб змінити його. Затисни акорд, щоб перетягнути.',
