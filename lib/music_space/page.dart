@@ -519,6 +519,190 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     }
   }
 
+  String _midiName(int midi) {
+    const names = [
+      'C',
+      'C#',
+      'D',
+      'D#',
+      'E',
+      'F',
+      'F#',
+      'G',
+      'G#',
+      'A',
+      'A#',
+      'B',
+    ];
+    return '${names[midi % 12]}${midi ~/ 12 - 1}';
+  }
+
+  Future<void> _editArrangementNote([ArrangementNote? existing]) async {
+    final current = arrangement;
+    if (current == null || current.tracks.isEmpty) return;
+    final midiController = TextEditingController(
+      text: (existing?.midi ?? 60).toString(),
+    );
+    final startController = TextEditingController(
+      text: (existing?.startTick ?? current.loopStartTick).toString(),
+    );
+    final durationController = TextEditingController(
+      text: (existing?.durationTicks ?? 480).toString(),
+    );
+    final velocityController = TextEditingController(
+      text: (existing?.velocity ?? .75).toStringAsFixed(2),
+    );
+    var selectedTrack = existing?.trackId ?? current.tracks.first.id;
+    final edited = await showDialog<ArrangementNote>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, refresh) => AlertDialog(
+          title: Text(existing == null ? 'Додати музичну подію' : 'Редагувати подію'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: selectedTrack,
+                  decoration: const InputDecoration(labelText: 'Доріжка'),
+                  items: current.tracks
+                      .map(
+                        (track) => DropdownMenuItem(
+                          value: track.id,
+                          child: Text(track.name),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) =>
+                      refresh(() => selectedTrack = value ?? selectedTrack),
+                ),
+                TextField(
+                  controller: midiController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'MIDI нота (0–127)',
+                  ),
+                ),
+                TextField(
+                  controller: startController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Початок у тіках',
+                  ),
+                ),
+                TextField(
+                  controller: durationController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Тривалість у тіках',
+                  ),
+                ),
+                TextField(
+                  controller: velocityController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Velocity (0–1)',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Час зберігається в музичних тіках, а не в секундах — зміна BPM не зсуває ноти.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Скасувати'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final midi = int.tryParse(midiController.text);
+                final start = int.tryParse(startController.text);
+                final duration = int.tryParse(durationController.text);
+                final velocity = double.tryParse(
+                  velocityController.text.replaceAll(',', '.'),
+                );
+                if (midi == null ||
+                    start == null ||
+                    duration == null ||
+                    velocity == null ||
+                    midi < 0 ||
+                    midi > 127 ||
+                    start < current.loopStartTick ||
+                    duration < 1 ||
+                    start + duration > current.loopEndTick ||
+                    !velocity.isFinite ||
+                    velocity < 0 ||
+                    velocity > 1) {
+                  return;
+                }
+                Navigator.pop(
+                  dialogContext,
+                  ArrangementNote(
+                    id: existing?.id ??
+                        'manual_${DateTime.now().microsecondsSinceEpoch}',
+                    trackId: selectedTrack,
+                    startTick: start,
+                    durationTicks: duration,
+                    midi: midi,
+                    velocity: velocity,
+                  ),
+                );
+              },
+              child: const Text('Застосувати'),
+            ),
+          ],
+        ),
+      ),
+    );
+    midiController.dispose();
+    startController.dispose();
+    durationController.dispose();
+    velocityController.dispose();
+    if (edited == null || !mounted) return;
+    final notes = [
+      ...current.notes.where((note) => note.id != edited.id),
+      edited,
+    ]..sort((a, b) {
+        final byTick = a.startTick.compareTo(b.startTick);
+        return byTick != 0 ? byTick : a.trackId.compareTo(b.trackId);
+      });
+    final updated = current.copyWith(notes: notes);
+    final wasPlaying = playing;
+    final position = wasPlaying ? audio.positionTick : resumeTick;
+    setState(() => arrangement = updated);
+    if (wasPlaying) {
+      await _restartPlayback(
+        updated: updated,
+        fromTick: position,
+        useLoop: looping,
+      );
+    }
+  }
+
+  Future<void> _deleteArrangementNote(ArrangementNote note) async {
+    final current = arrangement;
+    if (current == null) return;
+    final updated = current.copyWith(
+      notes: current.notes.where((item) => item.id != note.id).toList(),
+    );
+    final wasPlaying = playing;
+    final position = wasPlaying ? audio.positionTick : resumeTick;
+    setState(() => arrangement = updated);
+    if (wasPlaying) {
+      await _restartPlayback(
+        updated: updated,
+        fromTick: position,
+        useLoop: looping,
+      );
+    }
+  }
+
   Future<void> _restartPlayback({
     required MusicArrangement updated,
     required int fromTick,
@@ -1285,6 +1469,53 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           ),
         ),
       ],
+      if (arrangement != null)
+        Card(
+          margin: const EdgeInsets.only(top: 12),
+          child: ExpansionTile(
+            title: const Text('Редактор музичних подій'),
+            subtitle: Text(
+              '${arrangement!.notes.length} нотних та ударних подій · редагування окремо',
+            ),
+            leading: const Icon(Icons.edit_note),
+            childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton.tonalIcon(
+                  onPressed: () => _editArrangementNote(),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Додати подію'),
+                ),
+              ),
+              for (final note in arrangement!.notes.take(100))
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    '${arrangement!.tracks.firstWhere((track) => track.id == note.trackId).name} · ${_midiName(note.midi)}',
+                  ),
+                  subtitle: Text(
+                    'Тактова позиція: ${note.startTick} ticks · довжина ${note.durationTicks} · velocity ${note.velocity.toStringAsFixed(2)}',
+                  ),
+                  onTap: () => _editArrangementNote(note),
+                  trailing: IconButton(
+                    tooltip: 'Видалити подію',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => _deleteArrangementNote(note),
+                  ),
+                ),
+              if (arrangement!.notes.length > 100)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    'Показано 100 із ${arrangement!.notes.length}. Усі події зберігаються в послідовності.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+            ],
+          ),
+        ),
       Card(
         margin: const EdgeInsets.only(top: 12, bottom: 20),
         child: ExpansionTile(
