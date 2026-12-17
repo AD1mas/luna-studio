@@ -423,3 +423,16 @@ Solo має коректно ізолювати вибрану доріжку а
 - Налаштування та аранжування зберігаються й відновлюються після перезапуску.
 - Інтерфейс залишається чуйним під час генерації, редагування та відтворення на підтримуваних платформах.
 
+
+## 10.16 Implemented foundation in PR #21
+
+The first event-based implementation slice is now present in code:
+
+- `GenrePatternGenerator` produces editable `ArrangementNote` events on the shared integer-tick timeline. It does not render a full WAV/PCM buffer.
+- Initial pattern templates cover acoustic, rock, ballad and blues, with separate percussion, bass, harmony and melody tracks.
+- Meter numerator/denominator are represented in musical ticks; the generator supports 4/4 and compound 6/8 timing.
+- `ArrangementTransport` converts elapsed time to ticks, emits events in half-open windows to avoid duplicates, supports seek and looping, and respects track mute/solo.
+- Arrangement tracks persist mute, solo and volume metadata. Volume is data-only until the audio mixer is implemented.
+- The song model now supports an optional manually selected tonic + major/minor mode, with a chord-based ranked suggestion when unset. Scale definitions are separate from key and genre.
+
+This is deliberately **not yet the finished audio engine**. The transport is deterministic scheduling logic with no real audio backend. The existing `MusicWorkspacePage` still uses its legacy WAV/PCM preview path. The next implementation stage is an audio-voice backend and look-ahead scheduler that can play simultaneous instrument events on the shared clock, followed by DAW timeline UI integration. Do not claim that normal backing playback has already moved away from WAV rendering.
