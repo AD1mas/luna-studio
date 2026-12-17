@@ -1,0 +1,247 @@
+import 'package:flutter/material.dart';
+import 'book.dart';
+import 'merge.dart';
+
+class SongMergePage extends StatefulWidget {
+  final Song local;
+  final Song incoming;
+  final Song? base;
+
+  const SongMergePage({
+    super.key,
+    required this.local,
+    required this.incoming,
+    this.base,
+  });
+
+  @override
+  State<SongMergePage> createState() => _SongMergePageState();
+}
+
+class _SongMergePageState extends State<SongMergePage>
+    with SingleTickerProviderStateMixin {
+  late final tabs = TabController(length: 3, vsync: this);
+  late final title = TextEditingController(text: widget.local.title);
+  late final body = TextEditingController(
+    text: widget.base == null
+        ? widget.local.body
+        : mergeSongs(widget.base!, widget.local, widget.incoming).merged.body,
+  );
+  late final memo = TextEditingController(text: widget.local.memo);
+  late Song chosen = widget.local;
+  late final result = widget.base == null
+      ? null
+      : mergeSongs(widget.base!, widget.local, widget.incoming);
+  bool get canMerge => widget.base != null;
+
+  @override
+  void dispose() {
+    tabs.dispose();
+    title.dispose();
+    body.dispose();
+    memo.dispose();
+    super.dispose();
+  }
+
+  void select(Song source) {
+    setState(() {
+      chosen = source;
+      title.text = source.title;
+      body.text = source.body;
+      memo.text = source.memo;
+    });
+    tabs.animateTo(2);
+  }
+
+  void save() {
+    Navigator.pop(
+      context,
+      Song(
+        title.text.trim(),
+        body.text,
+        memo.text,
+        shift: chosen.shift,
+        bpm: chosen.bpm,
+        meterNumerator: chosen.meterNumerator,
+        meterDenominator: chosen.meterDenominator,
+        rhythmType: chosen.rhythmType,
+        rhythmPattern: [...chosen.rhythmPattern],
+        sectionRhythms: Map<String, dynamic>.from(chosen.sectionRhythms),
+      ),
+    );
+  }
+
+  Widget preview(Song song) => ListView(
+    padding: const EdgeInsets.all(16),
+    children: [
+      Text(song.title, style: Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height: 8),
+      Text(
+        '${song.bpm} BPM · ${song.meterNumerator}/${song.meterDenominator} · тон ${song.shift}',
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+      const SizedBox(height: 16),
+      SelectableText(song.body.isEmpty ? 'Порожній текст' : song.body),
+      if (song.memo.isNotEmpty) ...[
+        const Divider(height: 28),
+        Text('Нотатки', style: Theme.of(context).textTheme.titleSmall),
+        SelectableText(song.memo),
+      ],
+      const SizedBox(height: 24),
+      FilledButton.icon(
+        onPressed: () => select(song),
+        icon: const Icon(Icons.copy_all_outlined),
+        label: const Text('Використати цю версію'),
+      ),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final conflicts = result?.conflicts ?? const [];
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Порівняння композицій'),
+        bottom: TabBar(
+          controller: tabs,
+          isScrollable: true,
+          tabs: const [
+            Tab(text: 'Моя версія'),
+            Tab(text: 'Надійшла'),
+            Tab(text: 'Об’єднання'),
+          ],
+        ),
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            if (!canMerge)
+              const MaterialBanner(
+                content: Text(
+                  'Спільної базової редакції немає. Автоматичне злиття вимкнено — обери одну версію або відредагуй третю вручну.',
+                ),
+                actions: [SizedBox.shrink()],
+              )
+            else if (conflicts.isNotEmpty)
+              MaterialBanner(
+                content: Text(
+                  'Неузгоджених змін: ${conflicts.length}. Початковий варіант об’єднання зберігає твої зміни в конфліктних місцях. Перевір результат.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => tabs.animateTo(2),
+                    child: const Text('Переглянути'),
+                  ),
+                ],
+              )
+            else
+              const MaterialBanner(
+                content: Text(
+                  'Зміни з обох редакцій можна об’єднати автоматично. Перевір результат перед збереженням.',
+                ),
+                actions: [SizedBox.shrink()],
+              ),
+            Expanded(
+              child: TabBarView(
+                controller: tabs,
+                children: [
+                  preview(widget.local),
+                  preview(widget.incoming),
+                  ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      TextField(
+                        controller: title,
+                        decoration: const InputDecoration(labelText: 'Назва'),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: body,
+                        minLines: 12,
+                        maxLines: null,
+                        keyboardType: TextInputType.multiline,
+                        decoration: const InputDecoration(
+                          labelText: 'Об’єднаний текст',
+                          alignLabelWithHint: true,
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: memo,
+                        minLines: 2,
+                        maxLines: 5,
+                        decoration: const InputDecoration(
+                          labelText: 'Нотатки',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      if (canMerge && conflicts.isNotEmpty) ...[
+                        const SizedBox(height: 18),
+                        Text(
+                          'Конфліктні поля',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        for (final conflict in conflicts)
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    conflict.field,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  Text('Було: ${conflict.base}'),
+                                  Text('Моє: ${conflict.local}'),
+                                  Text('Надійшло: ${conflict.incoming}'),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                      if (canMerge)
+                        ExpansionTile(
+                          title: const Text('Спільна базова редакція'),
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: SelectableText(widget.base!.body),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Скасувати'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: save,
+                      icon: const Icon(Icons.check),
+                      label: const Text('Зберегти результат'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
