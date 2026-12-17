@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'book.dart';
 import 'merge.dart';
@@ -199,6 +200,30 @@ class _SongMergePageState extends State<SongMergePage>
                             ),
                           ),
                       ],
+                      ExpansionTile(
+                        title: const Text('Структура JSON'),
+                        subtitle: const Text('Дані, які реально зберігає Luna'),
+                        children: [
+                          for (final entry in [
+                            ('Моя версія', widget.local),
+                            ('Надійшла', widget.incoming),
+                            if (widget.base != null) ('Базова', widget.base!),
+                          ])
+                            ExpansionTile(
+                              title: Text(entry.$1),
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.all(12),
+                                  child: SelectableText(
+                                    const JsonEncoder.withIndent('  ')
+                                        .convert(entry.$2.toJson()),
+                                    style: Theme.of(context).textTheme.bodySmall,
+                                  ),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
                       if (canMerge)
                         ExpansionTile(
                           title: const Text('Спільна базова редакція'),
