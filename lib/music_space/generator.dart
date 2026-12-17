@@ -14,6 +14,7 @@ class GenrePatternGenerator {
     required List<Chord> chords,
     required int bpm,
     required int beatsPerBar,
+    int meterDenominator = 4,
     required BackingStyle style,
     int barsPerChord = 2,
     int? keyRoot,
@@ -27,6 +28,9 @@ class GenrePatternGenerator {
     }
     if (beatsPerBar < 3 || beatsPerBar > 7) {
       throw ArgumentError.value(beatsPerBar, 'beatsPerBar');
+    }
+    if (!const [2, 4, 8, 16].contains(meterDenominator)) {
+      throw ArgumentError.value(meterDenominator, 'meterDenominator');
     }
     if (barsPerChord < 1 || barsPerChord > 8) {
       throw ArgumentError.value(barsPerChord, 'barsPerChord');
@@ -59,7 +63,7 @@ class GenrePatternGenerator {
       ),
     ];
 
-    final beatTicks = _ticksPerQuarter;
+    final beatTicks = _ticksPerQuarter * 4 ~/ meterDenominator;
     final barTicks = beatTicks * beatsPerBar;
     final loopEndTick = chords.length * barsPerChord * barTicks;
     final notes = <ArrangementNote>[];
@@ -100,11 +104,16 @@ class GenrePatternGenerator {
         for (var beat = 0; beat < beatsPerBar; beat++) {
           final at = barStart + beat * beatTicks;
           final midpoint = beatsPerBar ~/ 2;
-          final strong = beat == 0 || (beatsPerBar == 4 && beat == 2);
+          final strong =
+              beat == 0 ||
+              (beatsPerBar == 4 && beat == 2) ||
+              (meterDenominator == 8 && beatsPerBar == 6 && beat == midpoint);
 
           final bassOn = switch (style) {
             BackingStyle.ballad => beat == 0 || beat == midpoint,
-            BackingStyle.blues => beat == 0 || beat == 2 % beatsPerBar,
+            BackingStyle.blues =>
+              beat == 0 ||
+              beat == (meterDenominator == 8 ? midpoint : 2 % beatsPerBar),
             _ => strong,
           };
           if (bassOn) {
@@ -121,7 +130,9 @@ class GenrePatternGenerator {
             BackingStyle.acoustic => true,
             BackingStyle.rock => strong,
             BackingStyle.ballad => beat == 0 || beat == midpoint,
-            BackingStyle.blues => beat == 0 || beat == 2 % beatsPerBar,
+            BackingStyle.blues =>
+              beat == 0 ||
+              beat == (meterDenominator == 8 ? midpoint : 2 % beatsPerBar),
           };
           if (harmonyOn) {
             for (
@@ -167,7 +178,9 @@ class GenrePatternGenerator {
           }
 
           final kick = beat == 0 || (beatsPerBar >= 4 && beat == midpoint);
-          final snare = beatsPerBar >= 4
+          final snare = meterDenominator == 8 && beatsPerBar == 6
+              ? beat == midpoint
+              : beatsPerBar >= 4
               ? beat == 1 || beat == beatsPerBar - 1
               : beatsPerBar == 3 && beat == 2;
           final percussionOn =
@@ -211,7 +224,7 @@ class GenrePatternGenerator {
       name: name,
       bpm: bpm,
       meterNumerator: beatsPerBar,
-      meterDenominator: 4,
+      meterDenominator: meterDenominator,
       loopEndTick: loopEndTick,
       keyRoot: keyRoot,
       keyMode: keyMode,
