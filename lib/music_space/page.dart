@@ -441,7 +441,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       error = null;
     });
     try {
-      final bank = await audio.loadSoundFont(bytes);
+      await audio.loadSoundFont(bytes);
       if (!mounted) return;
       setState(() {
         soundFontFilename = file.name;
