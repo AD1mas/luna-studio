@@ -29,7 +29,7 @@ void main() {
         360,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('Мікшер доріжок'), findsOneWidget);
+      expect(find.text('Мікшер'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('Згенерувати акомпанемент'),
         360,
