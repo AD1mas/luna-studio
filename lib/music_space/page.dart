@@ -4,6 +4,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import '../music/music.dart';
 import 'engine.dart';
+import 'fretboard.dart';
 
 class MusicWorkspacePage extends StatefulWidget {
   const MusicWorkspacePage({super.key});
@@ -117,36 +118,33 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       style:Theme.of(context).textTheme.bodySmall),
   ]);
 
-  Widget fretboard() => ListView(padding:const EdgeInsets.all(20),children:[
-    Text('Гітарний гриф',style:Theme.of(context).textTheme.headlineSmall),
-    const Text('Усі ноти стандартного строю на 18 ладах. Натисни ноту, щоб почути її.'),
-    SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Показати лише мажорну гаму'),
-      value:scaleOnly,onChanged:(v)=>setState(()=>scaleOnly=v)),
-    if(scaleOnly) DropdownButtonFormField<int>(initialValue:root,
-      decoration:const InputDecoration(labelText:'Тоніка'),
-      items:List.generate(12,(i)=>DropdownMenuItem(value:i,child:Text(roots[i]))),
-      onChanged:(v)=>setState(()=>root=v??9)),
-    Container(margin:const EdgeInsets.only(top:12),padding:const EdgeInsets.all(8),
-      decoration:BoxDecoration(color:const Color(0xff28252d),borderRadius:BorderRadius.circular(16)),
-      child:SingleChildScrollView(scrollDirection:Axis.horizontal,child:Column(children:[
-        Row(children:[const SizedBox(width:30),for(var f=0;f<=17;f++)
-          SizedBox(width:52,child:Text('$f',textAlign:TextAlign.center,style:const TextStyle(color:Colors.white70)))]),
-        for(var s=5;s>=0;s--) Row(children:[
-          SizedBox(width:30,child:Text((6-s).toString(),style:const TextStyle(color:Colors.white70))),
-          for(var f=0;f<=17;f++) Builder(builder:(_){
-            final midi=tuning[s]+f,pitch=midi%12;
-            final visible=!scaleOnly||scale.contains((pitch-root+12)%12);
-            return InkWell(onTap:()=>playTone(midi),child:Container(width:52,height:46,
-              decoration:BoxDecoration(color:f==0?const Color(0xff39333f):const Color(0xff302c35),
-                border:Border(right:BorderSide(color:Colors.white.withValues(alpha:.25)),
-                  bottom:BorderSide(color:Colors.white.withValues(alpha:.25),width:.7))),
-              child:Center(child:visible?CircleAvatar(radius:15,
-                backgroundColor:scaleOnly&&pitch==root?const Color(0xffa6d6bd):const Color(0xffe5c18d),
-                child:Text(notes[pitch],style:const TextStyle(color:Color(0xff25212b),fontSize:11)))
-                :const SizedBox.shrink())));
-          }),
-        ]),
-      ]))),
+  Widget fretboard() => ListView(padding: const EdgeInsets.all(20), children: [
+    Text('Гітарний гриф', style: Theme.of(context).textTheme.headlineSmall),
+    const Text('Ноти на всіх струнах стандартного строю. Натисни ноту, щоб почути її.'),
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: const Text('Показати лише мажорну гаму'),
+      value: scaleOnly,
+      onChanged: (v) => setState(() => scaleOnly = v),
+    ),
+    if (scaleOnly) DropdownButtonFormField<int>(
+      initialValue: root,
+      decoration: const InputDecoration(labelText: 'Тоніка'),
+      items: List.generate(12, (i) => DropdownMenuItem(value: i, child: Text(roots[i]))),
+      onChanged: (v) => setState(() => root = v ?? 9),
+    ),
+    const SizedBox(height: 12),
+    FretboardView(
+      frets: 17,
+      cellWidth: 52,
+      cellHeight: 46,
+      showAllNotes: !scaleOnly,
+      highlightPitchClasses: scaleOnly
+          ? {for (final interval in scale) (root + interval) % 12}
+          : null,
+      rootPitchClass: root,
+      onNoteTap: playTone,
+    ),
   ]);
 
   Widget audioCheck() => ListView(padding:const EdgeInsets.all(20),children:[
