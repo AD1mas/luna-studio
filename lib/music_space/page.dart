@@ -32,6 +32,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     if (style == BackingStyle.rock) return rockScale;
     return bluesScale;
   }
+
   static const chordQualities = <String, String>{
     '': 'Мажор',
     'm': 'Мінор',
