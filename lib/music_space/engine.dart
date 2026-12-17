@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import '../music/music.dart';
 
-enum BackingStyle { acoustic, rock, ballad }
+enum BackingStyle { acoustic, rock, ballad, blues }
 
 class BackingTrack {
   final Uint8List wav;
@@ -68,6 +68,8 @@ class BackingTrackEngine {
           final strong = b == 0 || (beatsPerBar == 4 && b == 2);
           final bassOn = style == BackingStyle.ballad
               ? b == 0 || b == beatsPerBar ~/ 2
+              : style == BackingStyle.blues
+              ? b == 0 || b == 2 % beatsPerBar
               : strong;
           if (bassOn)
             events.add(_Event(at, beat * .82, b == 0 ? root : fifth, .62, 0));
@@ -76,6 +78,7 @@ class BackingTrackEngine {
             BackingStyle.acoustic => true,
             BackingStyle.rock => strong,
             BackingStyle.ballad => b == 0 || b == beatsPerBar ~/ 2,
+            BackingStyle.blues => b == 0 || b == 2 % beatsPerBar,
           };
           if (chordOn) {
             final pitches = chord.tones.take(4).toList();
@@ -114,6 +117,11 @@ class BackingTrackEngine {
                 events.add(
                   _Event(at + beat * .12, beat * .7, leadPitch + 12, .22, 5),
                 );
+              }
+            case BackingStyle.blues:
+              if (b.isOdd) {
+                final blueNote = 72 + [0, 3, 5, 6, 7, 10][(b + bar) % 6];
+                events.add(_Event(at + beat * .16, beat * .48, blueNote, .27, 5));
               }
           }
 
