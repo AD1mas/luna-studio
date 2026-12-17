@@ -3,8 +3,10 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_soloud/flutter_soloud.dart';
+import 'package:soundfont_kit/soundfont_kit.dart' show Preset, SoundFontVoice;
 
 import 'arrangement.dart';
+import 'soundfont_bank.dart';
 
 class _VoiceLayer {
   final AudioSource source;
@@ -24,6 +26,8 @@ class ArrangementAudioBackend {
   final Set<AudioSource> _ownedSources = {};
   final List<SoundHandle> _handles = [];
   Map<String, ArrangementTrack> _activeTracks = {};
+  SoundFontBank? _soundFontBank;
+  final Map<String, Preset> _trackPresets = {};
 
   Timer? _scheduler;
   MusicArrangement? _arrangement;
@@ -46,6 +50,28 @@ class ArrangementAudioBackend {
   static const _startLead = Duration(milliseconds: 180);
 
   bool get isPlaying => _playing;
+
+  SoundFontBank? get soundFontBank => _soundFontBank;
+
+  Preset? presetForTrack(String trackId) => _trackPresets[trackId];
+
+  Future<SoundFontBank> loadSoundFont(Uint8List bytes) async {
+    await _ensureInitialized();
+    final loaded = await SoundFontBank.load(bytes);
+    final previous = _soundFontBank;
+    _soundFontBank = loaded;
+    _trackPresets.clear();
+    if (previous != null) await previous.dispose();
+    return loaded;
+  }
+
+  void setTrackPreset(String trackId, Preset? preset) {
+    if (preset == null) {
+      _trackPresets.remove(trackId);
+    } else {
+      _trackPresets[trackId] = preset;
+    }
+  }
 
   int get positionTick {
     final arrangement = _arrangement;
@@ -135,9 +161,20 @@ class ArrangementAudioBackend {
   Future<void> _prepareSources(MusicArrangement arrangement) async {
     final audibleTracks = _audibleTracks(arrangement);
     final needed = <String>{};
+    final preparedSoundFontTracks = <String>{};
     for (final note in arrangement.notes) {
       final track = audibleTracks[note.trackId];
       if (track == null || note.velocity <= 0) continue;
+
+      final preset = _trackPresets[track.id];
+      final bank = _soundFontBank;
+      if (preset != null && bank != null) {
+        if (preparedSoundFontTracks.add(track.id)) {
+          await bank.preload(preset);
+        }
+        continue;
+      }
+
       final key = _sourceKey(track, note);
       if (!needed.add(key)) continue;
       await _sourceFor(track, note);
@@ -238,8 +275,6 @@ class ArrangementAudioBackend {
         if (note.startTick < chunkStart || note.velocity <= 0) continue;
         final track = audibleTracks[note.trackId];
         if (track == null) continue;
-        final layers = _sources[_sourceKey(track, note)];
-        if (layers == null || layers.isEmpty) continue;
         final noteOffset = offsetStart + note.startTick - chunkStart;
         final atTime =
             _baseTime + _durationForTicks(noteOffset, arrangement.bpm);
@@ -247,6 +282,31 @@ class ArrangementAudioBackend {
           note.durationTicks,
           arrangement.bpm,
         );
+
+        final preset = _trackPresets[track.id];
+        final bank = _soundFontBank;
+        if (preset != null && bank != null) {
+          try {
+            final voice = await bank.play(
+              preset: preset,
+              midi: note.midi,
+              velocity: (note.velocity * 127).round().clamp(1, 127),
+              volume: note.velocity * track.volume * .78,
+              atTime: atTime,
+              duration: noteDuration,
+            );
+            if (voice.handles.isNotEmpty) {
+              _handles.addAll(voice.handles);
+              continue;
+            }
+          } catch (_) {
+            // Keep the procedural instrument as a fallback for this note.
+          }
+        }
+
+        final layers =
+            _sources[_sourceKey(track, note)] ?? await _sourceFor(track, note);
+        if (layers.isEmpty) continue;
 
         for (final layer in layers) {
           final voiceDuration = layer.duration ?? noteDuration;
@@ -399,6 +459,24 @@ class ArrangementAudioBackend {
       durationTicks: 960,
       midi: midi,
     );
+    final bank = _soundFontBank;
+    final preset = _trackPresets['melody'];
+    if (bank != null && preset != null) {
+      try {
+        final voice = await bank.play(
+          preset: preset,
+          midi: midi,
+          velocity: 100,
+          volume: volume,
+          duration: const Duration(milliseconds: 650),
+        );
+        _handles.addAll(voice.handles);
+        if (voice.handles.isNotEmpty) return;
+      } catch (_) {
+        // Fall back to the procedural audition voice.
+      }
+    }
+
     final layers = await _sourceFor(track, note);
     final atTime = _engine.getEngineTime() + const Duration(milliseconds: 40);
     for (final layer in layers) {
@@ -428,6 +506,10 @@ class ArrangementAudioBackend {
 
   Future<void> dispose() async {
     await stop();
+    final bank = _soundFontBank;
+    _soundFontBank = null;
+    if (bank != null) await bank.dispose();
+
     final engine = _engineInstance;
     if (engine != null && engine.isInitialized) {
       for (final source in _ownedSources) {
