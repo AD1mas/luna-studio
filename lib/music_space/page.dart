@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:soundfont_kit/soundfont_kit.dart' show Preset;
 
 import '../music/music.dart';
 import 'arrangement.dart';
@@ -35,6 +37,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   bool minorMode = true;
   bool showScaleOnly = false;
   bool generating = false;
+  bool loadingSoundFont = false;
+  String? soundFontFilename;
+  final Map<String, Preset?> selectedPresets = {};
   double volume = .8;
   BackingStyle style = BackingStyle.acoustic;
   MusicalScale scale = MusicalScale.naturalMinor;
@@ -411,6 +416,61 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       fromTick: position,
       useLoop: looping,
     );
+  }
+
+  Future<void> importSoundFont() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['sf2', 'sf3'],
+      withData: true,
+    );
+    if (result == null || result.files.isEmpty) return;
+    final file = result.files.single;
+    final bytes = file.bytes;
+    if (bytes == null || bytes.isEmpty) {
+      if (mounted) {
+        setState(() => error = 'Не вдалося прочитати файл SoundFont.');
+      }
+      return;
+    }
+
+    await stopPlayback();
+    if (!mounted) return;
+    setState(() {
+      loadingSoundFont = true;
+      error = null;
+    });
+    try {
+      final bank = await audio.loadSoundFont(bytes);
+      if (!mounted) return;
+      setState(() {
+        soundFontFilename = file.name;
+        selectedPresets
+          ..clear()
+          ..addAll({
+            'bass': bank.presets.first,
+            'harmony': bank.presets.first,
+            'melody': bank.presets.first,
+          });
+      });
+      for (final entry in selectedPresets.entries) {
+        audio.setTrackPreset(entry.key, entry.value);
+      }
+    } catch (exception) {
+      if (mounted) {
+        setState(() => error = 'Не вдалося завантажити SoundFont: $exception');
+      }
+    } finally {
+      if (mounted) setState(() => loadingSoundFont = false);
+    }
+  }
+
+  Future<void> selectSoundFontPreset(String trackId, Preset? preset) async {
+    if (playing) await stopPlayback();
+    audio.setTrackPreset(trackId, preset);
+    if (mounted) {
+      setState(() => selectedPresets[trackId] = preset);
+    }
   }
 
   void updateMasterVolume(double value) {
@@ -1010,6 +1070,74 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         'Перевір відгук аудіовиходу окремими нотами. Генератор використовує синхронний багатоголосий рушій, а не один довгий WAV-буфер.',
       ),
       const SizedBox(height: 16),
+      _sectionCard(
+        title: 'SoundFont — реальні інструменти',
+        subtitle:
+            'Завантаж SF2 або SF3 і признач окремий тембр басу, гармонії та мелодії. Ударні поки залишаються процедурними.',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    soundFontFilename ?? 'SoundFont ще не завантажено',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.tonalIcon(
+                  onPressed: loadingSoundFont ? null : importSoundFont,
+                  icon: loadingSoundFont
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.folder_open),
+                  label: Text(loadingSoundFont ? 'Завантаження…' : 'Відкрити'),
+                ),
+              ],
+            ),
+            if (audio.soundFontBank != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                '${audio.soundFontBank!.name} · ${audio.soundFontBank!.presets.length} пресетів',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 10),
+              for (final track in const [
+                (id: 'bass', label: 'Бас'),
+                (id: 'harmony', label: 'Гармонія'),
+                (id: 'melody', label: 'Мелодія'),
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: DropdownButtonFormField<Preset>(
+                    initialValue: selectedPresets[track.id],
+                    isExpanded: true,
+                    decoration: InputDecoration(labelText: track.label),
+                    items: audio.soundFontBank!.presets
+                        .map(
+                          (preset) => DropdownMenuItem(
+                            value: preset,
+                            child: Text(
+                              '${preset.name} · ${preset.program}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (preset) =>
+                        selectSoundFontPreset(track.id, preset),
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
       _sectionCard(
         title: 'Тестові ноти',
         subtitle:
