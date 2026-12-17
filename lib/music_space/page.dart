@@ -1175,6 +1175,23 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                   ),
                 ],
               ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _saveCurrentArrangement,
+                    icon: const Icon(Icons.save_outlined),
+                    label: const Text('Зберегти послідовність'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _copyArrangementSequence,
+                    icon: const Icon(Icons.data_object),
+                    label: const Text('Копіювати JSON'),
+                  ),
+                ],
+              ),
               const SizedBox(height: 6),
               LinearProgressIndicator(
                 value: arrangement!.loopEndTick == arrangement!.loopStartTick
@@ -1194,6 +1211,51 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           ),
         ),
       ],
+      Card(
+        margin: const EdgeInsets.only(top: 12, bottom: 20),
+        child: ExpansionTile(
+          title: const Text('Збережені бекінги'),
+          subtitle: Text(
+            loadingSavedArrangements
+                ? 'Завантажую бібліотеку…'
+                : '${savedArrangements.length} послідовностей',
+          ),
+          leading: const Icon(Icons.library_music),
+          children: [
+            if (savedArrangements.isEmpty && !loadingSavedArrangements)
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text('Тут з’являться збережені музичні послідовності.'),
+              ),
+            for (final saved in savedArrangements)
+              ListTile(
+                title: Text(saved.name),
+                subtitle: Text(
+                  '${saved.sourceChords.isEmpty ? 'Без початкових акордів' : saved.sourceChords.join(' – ')} · ${saved.bpm} BPM · ${saved.notes.length} подій',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onTap: () => _restoreArrangement(saved),
+                trailing: IconButton(
+                  tooltip: 'Видалити послідовність',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => _deleteSavedArrangement(saved),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: _importArrangementSequence,
+                  icon: const Icon(Icons.input),
+                  label: const Text('Імпортувати JSON'),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     ],
   );
 
