@@ -127,93 +127,128 @@ extension _StudioActions on _StudioState {
     );
   }
 
-  Future<void> importSongs(List<Song> batch) async {
-    final seen = lib.tracks.map((t) => signature(t.song)).toSet();
-    final names = lib.tracks
-        .map((t) => t.song.title.trim().toLowerCase())
-        .toSet();
-    final add = <Song>[];
-    int binMatches = 0, sameNames = 0;
-    for (final song in batch) {
-      if (!seen.add(signature(song))) {
-        if (lib.tracks.any(
-          (track) => track.trash && signature(track.song) == signature(song),
-        )) {
-          binMatches++;
-        }
+  Future<void> importSongs(List<Song> batch, {String folder = ''}) async {
+    final added = <Track>[];
+    final updates = <(Track, Song, List<Song>)>[];
+    var skipped = 0;
+
+    for (final incoming in batch) {
+      if (lib.tracks.any((track) => signature(track.song) == signature(incoming))) {
+        skipped++;
         continue;
       }
-      if (!names.add(song.title.trim().toLowerCase())) sameNames++;
-      add.add(song);
+      final matches = lib.active
+          .where((track) =>
+              track.song.title.trim().toLowerCase() ==
+              incoming.title.trim().toLowerCase())
+          .toList();
+
+      if (matches.isNotEmpty) {
+        Track? target;
+        if (matches.length == 1) {
+          target = matches.single;
+        } else {
+          target = await showDialog<Track>(
+            context: context,
+            builder: (ctx) => SimpleDialog(
+              title: Text('Однакова назва · ${incoming.title}'),
+              children: [
+                for (final candidate in matches)
+                  SimpleDialogOption(
+                    onPressed: () => Navigator.pop(ctx, candidate),
+                    child: Text(
+                      '${candidate.song.title}\n${candidate.folder.isEmpty ? 'Моя бібліотека' : lib.folderPath(candidate.folder)}',
+                    ),
+                  ),
+                SimpleDialogOption(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Не оновлювати'),
+                ),
+              ],
+            ),
+          );
+        }
+        if (!mounted) return;
+        if (target != null) {
+          final decision = await showDialog<int>(
+            context: context,
+            builder: (ctx) => LunaDialog(
+              title: Text('Знайдено «${target!.song.title}»'),
+              content: const Text(
+                'Це може бути нова редакція наявної композиції. Можна порівняти тексти, додати окремою копією або пропустити файл.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, 0),
+                  child: const Text('Пропустити'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, 1),
+                  child: const Text('Додати копією'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx, 2),
+                  child: const Text('Порівняти й оновити'),
+                ),
+              ],
+            ),
+          );
+          if (!mounted || decision == null || decision == 0) {
+            skipped++;
+            continue;
+          }
+          if (decision == 2) {
+            final merged = await Navigator.push<Song>(
+              context,
+              MaterialPageRoute(
+                builder: (_) => SongMergePage(
+                  local: target!.song,
+                  incoming: incoming,
+                  base: target.base,
+                ),
+              ),
+            );
+            if (!mounted) return;
+            if (merged == null) {
+              skipped++;
+              continue;
+            }
+            updates.add((target, cloneSong(target.song), [...target.history]));
+            target.remember(target.song);
+            target.song = merged;
+            continue;
+          }
+        }
+      }
+      added.add(Track(cloneSong(incoming), folder: folder));
     }
-    final choice = await showDialog<int>(
-      context: context,
-      builder: (ctx) => LunaDialog(
-        title: const Text('Імпорт пісень'),
-        content: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Нові · ${add.length}    Пропущено копій · ${batch.length - add.length}',
-            ),
-            if (binMatches > 0)
-              Text('У кошику · $binMatches. Віднови їх окремо.'),
-            if (sameNames > 0)
-              Text(
-                'Збігів назв · $sameNames. Різні версії збережуться окремо.',
-              ),
-            for (final s in add.take(10))
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.music_note),
-                title: Text(s.title),
-              ),
-            if (add.length > 10) Text('І ще ${add.length - 10}'),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Закрити'),
-          ),
-          if (binMatches > 0)
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, 1),
-              child: const Text('Переглянути кошик'),
-            ),
-          if (add.isNotEmpty)
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, 2),
-              child: Text('Додати · ${add.length}'),
-            ),
-        ],
-      ),
-    );
-    if (!mounted || choice == null) return;
-    if (choice == 1) {
-      await openExplorer();
+
+    if (added.isEmpty && updates.isEmpty) {
+      info('Нових змін немає · пропущено $skipped');
       return;
     }
-    final before = current;
-    final added = add.map((song) => Track(song)).toList();
+    final previous = current;
     updateState(() {
       busy = true;
       reset();
-      current = tracks.length;
       lib.tracks.addAll(added);
+      if (added.isNotEmpty) current = tracks.length - 1;
     });
     final ok = await save();
     if (!ok) {
       lib.tracks.removeWhere(added.contains);
-      current = before;
+      for (final (track, oldSong, oldHistory) in updates) {
+        track.song = oldSong;
+        track.history = oldHistory;
+      }
+      current = previous;
     }
     if (!mounted) return;
     updateState(() => busy = false);
     info(
       ok
-          ? 'Додано пісень · ${add.length}'
-          : 'Імпорт скасовано. Не вдалося записати дані.',
+          ? 'Імпортовано нових · ${added.length} · оновлено · ${updates.length} · пропущено · $skipped'
+          : 'Імпорт скасовано. Початкові композиції не змінено.',
     );
   }
 
