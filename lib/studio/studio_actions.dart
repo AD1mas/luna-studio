@@ -142,6 +142,8 @@ extension _StudioActions on _StudioState {
     var preferredUsed = false;
 
     for (final incoming in batch) {
+      final usePreferred = !preferredUsed && preferredTargetId != null;
+      if (usePreferred) preferredUsed = true;
       if (lib.tracks.any((track) => signature(track.song) == signature(incoming))) {
         skipped++;
         continue;
@@ -150,7 +152,7 @@ extension _StudioActions on _StudioState {
       final sourceMatches = sourceId == null
           ? <Track>[]
           : lib.active.where((track) => track.id == sourceId).toList();
-      final preferredMatches = preferredUsed || preferredTargetId == null
+      final preferredMatches = !usePreferred
           ? <Track>[]
           : lib.active
                 .where((track) => track.id == preferredTargetId)
@@ -196,9 +198,6 @@ extension _StudioActions on _StudioState {
           continue;
         }
         if (target != null) {
-          if (preferredTargetId != null && target.id == preferredTargetId) {
-            preferredUsed = true;
-          }
           final decision = await showDialog<int>(
             context: context,
             builder: (ctx) => LunaDialog(
@@ -673,19 +672,16 @@ extension _StudioActions on _StudioState {
           );
           final name = title.firstMatch(text)?[1] ?? src.name.split('.').first;
           if (targetTrackId != null) {
+            final incoming = Song(
+              name,
+              convertScore(text.replaceFirst(title, '').trim()),
+              '',
+            );
             await importSongs(
-              [Song(
-                name,
-                convertScore(text.replaceFirst(title, '').trim()),
-                '',
-              )],
+              [incoming],
               folder: folder,
               preferredTargetId: targetTrackId,
-              preserveMemoFor: {signature(Song(
-                name,
-                convertScore(text.replaceFirst(title, '').trim()),
-                '',
-              ))},
+              preserveMemoFor: {signature(incoming)},
             );
             return;
           }
