@@ -135,7 +135,5 @@ void main() {
       expect(candidates.first.score, greaterThan(candidates.last.score));
       expect(MusicalKeyDetector.detectChords([]), isEmpty);
     });
-
-
   });
 }
