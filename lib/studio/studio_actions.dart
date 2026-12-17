@@ -405,12 +405,20 @@ extension _StudioActions on _StudioState {
             ? (destination.isEmpty ? null : destination)
             : folderMap[raw['parentId'] as String];
         final name = raw['name'] as String;
-        final existing = lib.childrenOf(parent).where(
-          (item) => item.name.toLowerCase() == name.toLowerCase(),
+        final siblings = lib.childrenOf(parent);
+        final existing = siblings.where(
+          (item) => !item.trash && item.name.toLowerCase() == name.toLowerCase(),
         );
+        var importedName = name;
+        var suffix = 2;
+        while (existing.isEmpty &&
+            siblings.any((item) => item.name.toLowerCase() == importedName.toLowerCase())) {
+          importedName = '$name (імпорт $suffix)';
+          suffix++;
+        }
         final target = existing.isNotEmpty
             ? existing.first
-            : lib.createFolder(name, parentId: parent);
+            : lib.createFolder(importedName, parentId: parent);
         folderMap[oldId] = target.id;
         pending.remove(raw);
       }
