@@ -141,8 +141,11 @@ class _SongSegmentsEditorState extends State<SongSegmentsEditor> {
         ],
       ),
     );
-    if (saved == true && mounted && name.text.trim().isNotEmpty &&
-        definitions.length < 100 && order.length < 500) {
+    if (saved == true &&
+        mounted &&
+        name.text.trim().isNotEmpty &&
+        definitions.length < 100 &&
+        order.length < 500) {
       setState(() {
         final id = 'segment_${DateTime.now().microsecondsSinceEpoch}';
         definitions[id] = {'name': name.text.trim(), 'body': body.text};
