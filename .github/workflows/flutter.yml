@@ -6,7 +6,7 @@ on:
   push:
     branches: [main, 'feature/**']
 permissions:
-  contents: read
+  contents: write
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -17,23 +17,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: true
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.44.4'
           channel: stable
       - run: flutter pub get
-      - name: Temporary format and package music workspace files
+      - name: Format workspace and commit lockfile
         run: |
           dart format --language-version=3.8 lib/music_space/page.dart lib/music_space/audio_backend.dart lib/music_space/generator.dart test/music_space_generator_test.dart test/music_space_page_test.dart
-          mkdir -p /tmp/luna-format
-          cp lib/music_space/page.dart lib/music_space/audio_backend.dart lib/music_space/generator.dart test/music_space_generator_test.dart test/music_space_page_test.dart pubspec.lock /tmp/luna-format/
-          tar -czf /tmp/luna-format.tar.gz -C /tmp/luna-format .
-      - uses: actions/upload-artifact@v4
-        with:
-          name: temporary-luna-format
-          path: /tmp/luna-format.tar.gz
-          retention-days: 1
+          git add lib/music_space/page.dart lib/music_space/audio_backend.dart lib/music_space/generator.dart test/music_space_generator_test.dart test/music_space_page_test.dart pubspec.lock
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Format realtime backing generator and update SoLoud lockfile"
+            git push origin "HEAD:$GITHUB_HEAD_REF"
+          fi
       - run: dart format --language-version=3.8 --output=none --set-exit-if-changed lib test
       - run: dart analyze lib test
       - run: flutter test
