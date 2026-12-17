@@ -9,30 +9,33 @@ import 'package:luna_studio/music_space/renderer.dart';
 
 void main() {
   group('ArrangementPcmRenderer', () {
-    test('renders the event generator output as a synchronized WAV preview', () {
-      final arrangement = GenrePatternGenerator.generate(
-        id: 'preview',
-        songId: 'song',
-        name: 'Preview',
-        chords: [Chord.parse('Am')!, Chord.parse('F')!],
-        bpm: 120,
-        beatsPerBar: 6,
-        meterDenominator: 8,
-        style: BackingStyle.ballad,
-        barsPerChord: 1,
-      );
+    test(
+      'renders the event generator output as a synchronized WAV preview',
+      () {
+        final arrangement = GenrePatternGenerator.generate(
+          id: 'preview',
+          songId: 'song',
+          name: 'Preview',
+          chords: [Chord.parse('Am')!, Chord.parse('F')!],
+          bpm: 120,
+          beatsPerBar: 6,
+          meterDenominator: 8,
+          style: BackingStyle.ballad,
+          barsPerChord: 1,
+        );
 
-      final rendered = ArrangementPcmRenderer.render(arrangement);
+        final rendered = ArrangementPcmRenderer.render(arrangement);
 
-      expect(rendered.duration, const Duration(seconds: 3));
-      expect(rendered.eventCount, arrangement.notes.length);
-      expect(rendered.wav.length, greaterThan(44));
-      expect(rendered.wav.take(4).toList(), [0x52, 0x49, 0x46, 0x46]);
-      expect(
-        ByteData.sublistView(rendered.wav).getUint32(40, Endian.little),
-        rendered.wav.length - 44,
-      );
-    });
+        expect(rendered.duration, const Duration(seconds: 3));
+        expect(rendered.eventCount, arrangement.notes.length);
+        expect(rendered.wav.length, greaterThan(44));
+        expect(rendered.wav.take(4).toList(), [0x52, 0x49, 0x46, 0x46]);
+        expect(
+          ByteData.sublistView(rendered.wav).getUint32(40, Endian.little),
+          rendered.wav.length - 44,
+        );
+      },
+    );
 
     test('honors mute, solo and per-track volume during rendering', () {
       const arrangement = MusicArrangement(
