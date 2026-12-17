@@ -128,7 +128,11 @@ extension _StudioActions on _StudioState {
     );
   }
 
-  Future<void> importSongs(List<Song> batch, {String folder = ''}) async {
+  Future<void> importSongs(
+    List<Song> batch, {
+    String folder = '',
+    Map<String, String>? folders,
+  }) async {
     final added = <Track>[];
     final updates = <(Track, Song, List<Song>)>[];
     var skipped = 0;
@@ -170,6 +174,10 @@ extension _StudioActions on _StudioState {
           );
         }
         if (!mounted) return;
+        if (matches.length > 1 && target == null) {
+          skipped++;
+          continue;
+        }
         if (target != null) {
           final decision = await showDialog<int>(
             context: context,
@@ -221,7 +229,10 @@ extension _StudioActions on _StudioState {
           }
         }
       }
-      added.add(Track(cloneSong(incoming), folder: folder));
+      added.add(Track(
+        cloneSong(incoming),
+        folder: folders?[signature(incoming)] ?? folder,
+      ));
     }
 
     if (added.isEmpty && updates.isEmpty) {
@@ -360,24 +371,23 @@ extension _StudioActions on _StudioState {
         pending.remove(raw);
       }
     }
-    final grouped = <String, List<Song>>{};
+    final imported = <Song>[];
+    final destinations = <String, String>{};
     for (final raw in package['songs'] as List) {
       final item = Map<String, dynamic>.from(raw as Map);
       final folderId = folderMap[item['folder'] as String?];
       if (folderId == null) throw const FormatException();
       final songJson = Map<String, dynamic>.from(item['song'] as Map);
       final parsed = unpack(jsonEncode({'version': 1, 'songs': [songJson]})).single;
-      grouped.putIfAbsent(folderId, () => []).add(parsed);
+      imported.add(parsed);
+      destinations[signature(parsed)] = folderId;
     }
-    if (grouped.isEmpty) {
-      if (!await save()) {
-        lib.folders..clear()..addAll(oldFolders);
-        throw StateError('save-failed');
-      }
-    } else {
-      for (final entry in grouped.entries) {
-        await importSongs(entry.value, folder: entry.key);
-      }
+    if (imported.isNotEmpty) {
+      await importSongs(imported, folders: destinations);
+    }
+    if (!await save()) {
+      lib.folders..clear()..addAll(oldFolders);
+      throw StateError('save-failed');
     }
   }
 
