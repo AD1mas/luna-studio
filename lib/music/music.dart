@@ -54,10 +54,7 @@ class ScaleDefinition {
     MusicalScale.locrian: 'Локрійський лад',
   };
 
-  static List<int> intervals(
-    MusicalScale scale, {
-    bool descending = false,
-  }) {
+  static List<int> intervals(MusicalScale scale, {bool descending = false}) {
     if (scale == MusicalScale.melodicMinor && descending) {
       return _ascending[MusicalScale.naturalMinor]!;
     }
@@ -70,9 +67,10 @@ class ScaleDefinition {
     bool descending = false,
   }) {
     final root = ((tonic % 12) + 12) % 12;
-    return intervals(scale, descending: descending)
-        .map((interval) => (root + interval) % 12)
-        .toList(growable: false);
+    return intervals(
+      scale,
+      descending: descending,
+    ).map((interval) => (root + interval) % 12).toList(growable: false);
   }
 }
 
