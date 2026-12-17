@@ -436,3 +436,12 @@ The first event-based implementation slice is now present in code:
 - The song model now supports an optional manually selected tonic + major/minor mode, with a chord-based ranked suggestion when unset. Scale definitions are separate from key and genre.
 
 This is deliberately **not yet the finished audio engine**. The transport is deterministic scheduling logic with no real audio backend. The existing `MusicWorkspacePage` still uses its legacy WAV/PCM preview path. The next implementation stage is an audio-voice backend and look-ahead scheduler that can play simultaneous instrument events on the shared clock, followed by DAW timeline UI integration. Do not claim that normal backing playback has already moved away from WAV rendering.
+
+
+## 10.17 Backing generator integration and preview renderer
+
+The music workspace now routes backing generation through `GenrePatternGenerator`: chord progressions become editable note events on a shared integer-tick timeline before any audio preview is produced. The workspace exposes the numerator and denominator independently (including 6/8), and displays the generated track/event structure.
+
+`ArrangementPcmRenderer` renders the event arrangement to a synchronized offline WAV preview. It applies track mute/solo and per-track volume from the arrangement model, plus master volume. Track filtering is precomputed once per render and note release envelopes use arithmetic rather than a per-sample power operation to reduce CPU work.
+
+This is an integration milestone, not the final real-time engine: playback still submits one rendered preview buffer to the audio player. The event transport is not yet connected to a native/WebAudio voice backend, and the workspace does not yet schedule individual voices live. The legacy `BackingTrackEngine.render` remains for compatibility/tests, while the workspace preview now uses the event generator + arrangement renderer.
