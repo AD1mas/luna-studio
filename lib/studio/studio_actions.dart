@@ -320,39 +320,53 @@ extension _StudioActions on _StudioState {
     await save();
   }
 
-  Future<void> exportFolder(Folder folder) async {
+  Future<void> exportFolder(Folder folder) async =>
+      exportBundle(folder: folder);
+
+  Future<void> exportLibrary() async => exportBundle();
+
+  Future<void> exportBundle({Folder? folder}) async {
     try {
-      final tree = lib.folderTree(folder.id);
+      final tree = folder == null
+          ? lib.folders.where((item) => !lib.isFolderTrashed(item.id)).toList()
+          : lib.folderTree(folder.id)
+                .where((item) => !lib.isFolderTrashed(item.id))
+                .toList();
       final ids = tree.map((item) => item.id).toSet();
       final package = {
-        'format': 'luna.folder',
+        'format': 'luna.bundle',
         'version': 1,
         'folders': [
           for (final item in tree)
             {
               ...item.toJson(includeTrash: false),
-              if (item.id == folder.id) 'parentId': null,
+              if (folder != null && item.id == folder.id) 'parentId': null,
             },
         ],
         'songs': [
-          for (final track in lib.active.where((track) => ids.contains(track.folder)))
+          for (final track in lib.active.where((track) =>
+              folder == null
+                  ? (track.folder.isEmpty || ids.contains(track.folder))
+                  : ids.contains(track.folder)))
             {'folder': track.folder, 'id': track.id, 'song': track.song.toJson()},
         ],
       };
       await FilePicker.platform.saveFile(
-        dialogTitle: 'Експорт папки',
-        fileName: 'Luna-${folder.name}.luna.json',
+        dialogTitle: folder == null ? 'Експорт бібліотеки' : 'Експорт папки',
+        fileName: folder == null
+            ? 'Luna-library.luna.json'
+            : 'Luna-${folder.name}.luna.json',
         bytes: Uint8List.fromList(utf8.encode(jsonEncode(package))),
       );
     } catch (_) {
-      info('Не вдалося експортувати папку.');
+      info('Не вдалося експортувати дані.');
     }
   }
 
   Future<void> importFolderPackage(
     Map<String, dynamic> package, String destination,
   ) async {
-    if (package['format'] != 'luna.folder' || package['version'] != 1 ||
+    if (package['format'] != 'luna.bundle' || package['version'] != 1 ||
         package['folders'] is! List || package['songs'] is! List) {
       throw const FormatException();
     }
@@ -389,7 +403,10 @@ extension _StudioActions on _StudioState {
     final sourceIds = <String, String>{};
     for (final raw in package['songs'] as List) {
       final item = Map<String, dynamic>.from(raw as Map);
-      final folderId = folderMap[item['folder'] as String?];
+      final sourceFolder = item['folder'] as String?;
+      final folderId = sourceFolder == null || sourceFolder.isEmpty
+          ? destination
+          : folderMap[sourceFolder];
       if (folderId == null) throw const FormatException();
       final songJson = Map<String, dynamic>.from(item['song'] as Map);
       final parsed = unpack(jsonEncode({'version': 1, 'songs': [songJson]})).single;
@@ -420,7 +437,7 @@ extension _StudioActions on _StudioState {
             folder: track.folder,
             targetTrackId: track.id,
           ),
-          onExport: () => backup(true),
+          onExport: exportLibrary,
           onExportTrack: (track) => backup(
             true,
             single: true,
@@ -603,7 +620,7 @@ extension _StudioActions on _StudioState {
         final text = utf8.decode(src.bytes!);
         if (src.extension?.toLowerCase() == 'json') {
           final decoded = jsonDecode(text);
-          if (decoded is Map && decoded['format'] == 'luna.folder') {
+          if (decoded is Map && decoded['format'] == 'luna.bundle') {
             await importFolderPackage(Map<String, dynamic>.from(decoded), folder);
           } else if (decoded is Map && decoded['format'] == 'luna.song') {
             if (decoded['version'] != 1 || decoded['song'] is! Map) {
