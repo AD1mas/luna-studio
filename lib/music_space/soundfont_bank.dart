@@ -23,17 +23,12 @@ class SoundFontBank {
 
   static Future<SoundFontBank> load(Uint8List bytes) async {
     if (!SoLoud.instance.isInitialized) {
-      await SoLoud.instance.init(
-        bufferSize: 512,
-        lowLatency: true,
-      );
+      await SoLoud.instance.init(bufferSize: 512, lowLatency: true);
     }
 
     final file = await SoundFontFile.fromBytes(bytes);
     if (file.presets.isEmpty) {
-      throw const FormatException(
-        'У SoundFont не знайдено жодного пресета.',
-      );
+      throw const FormatException('У SoundFont не знайдено жодного пресета.');
     }
 
     final player = file.createPlayer(
