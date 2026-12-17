@@ -58,9 +58,11 @@ class FretboardView extends StatelessWidget {
   Widget _cell(BuildContext context, int stringIndex, int fret, Color cell, Color muted) {
     final midi = tuning[stringIndex] + fret;
     final pitch = midi % 12;
-    final selected = showAllNotes ? true : highlightPitchClasses != null
+    final selected = highlightPitchClasses != null
         ? highlightPitchClasses!.contains(pitch)
-        : fingering != null && fingering![stringIndex] == fret;
+        : showAllNotes
+            ? true
+            : fingering != null && fingering![stringIndex] == fret;
     final isRoot = rootPitchClass == pitch;
     return InkWell(
       onTap: onNoteTap == null ? null : () => onNoteTap!(midi),
