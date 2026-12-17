@@ -7,6 +7,7 @@ import '../library/models.dart';
 import 'dart:async';
 import '../music/music.dart';
 import '../music/score.dart';
+import '../music/segments_editor.dart';
 
 // Keep text and selection offsets intact when the offline font lacks accidentals.
 class ScoreController extends TextEditingController {
@@ -51,6 +52,7 @@ class _EditorState extends State<Editor> {
   final key = GlobalKey<FormState>();
   Timer? timer;
   bool dirty = false, failed = false, leaving = false;
+  Map<String, dynamic>? _segments;
   Song get value => Song(
     title.text,
     body.text,
@@ -62,6 +64,7 @@ class _EditorState extends State<Editor> {
     rhythmType: widget.song.rhythmType,
     rhythmPattern: [...widget.song.rhythmPattern],
     sectionRhythms: Map<String, dynamic>.from(widget.song.sectionRhythms),
+    segments: _segments,
   );
   final focus = FocusNode();
   bool preview = false;
@@ -81,6 +84,30 @@ class _EditorState extends State<Editor> {
       }
       previous = body.value;
     });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _segments = widget.song.segments == null
+        ? null
+        : cloneSegments(widget.song.segments!);
+  }
+
+  Future<void> openSegments() async {
+    final source = value;
+    if (!source.usesSegments) source.enableSegments();
+    final updated = await Navigator.push<Song>(
+      context,
+      MaterialPageRoute(builder: (_) => SongSegmentsEditor(song: source)),
+    );
+    if (!mounted || updated == null) return;
+    setState(() {
+      _segments = cloneSegments(updated.segments!);
+      body.text = updated.body;
+      dirty = true;
+    });
+    change();
   }
 
   void history(bool back) {
@@ -668,6 +695,11 @@ class _EditorState extends State<Editor> {
                     children: [
                       if (!preview) ...[
                         ActionChip(
+                          avatar: Icon(_segments == null ? Icons.account_tree_outlined : Icons.queue_music),
+                          label: Text(_segments == null ? 'Структура' : 'Сегменти · ${_segments!['order'].length}'),
+                          onPressed: openSegments,
+                        ),
+                        ActionChip(
                           avatar: const Icon(Icons.add),
                           label: const Text('Акорд'),
                           onPressed: editAtCursor,
@@ -711,7 +743,16 @@ class _EditorState extends State<Editor> {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  if (preview) ...[
+                  if (_segments != null) ...[
+                    const Text('Сегментна композиція · текст нижче формується з порядку частин. Зміни повторюваної частини застосовуються до всіх її входжень.'),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: openSegments,
+                      icon: const Icon(Icons.account_tree_outlined),
+                      label: const Text('Редагувати структуру та повтори'),
+                    ),
+                    SelectableText(body.text.isEmpty ? 'Порожня композиція' : body.text),
+                  ] else if (preview) ...[
                     const Text(
                       'Натисни слово, щоб додати акорд, або акорд, щоб змінити його. Затисни акорд, щоб перетягнути.',
                     ),
