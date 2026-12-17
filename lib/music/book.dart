@@ -5,6 +5,8 @@ class Song {
   String title, body, memo;
   int shift, bpm, meterNumerator, meterDenominator;
   String rhythmType;
+  int? keyRoot;
+  MusicalMode? keyMode;
   List<String> rhythmPattern;
   Map<String, dynamic> sectionRhythms;
   Map<String, dynamic>? segments;
@@ -18,6 +20,8 @@ class Song {
     this.meterNumerator = 4,
     this.meterDenominator = 4,
     this.rhythmType = 'strum',
+    this.keyRoot,
+    this.keyMode,
     List<String>? rhythmPattern,
     Map<String, dynamic>? sectionRhythms,
     Map<String, dynamic>? segments,
@@ -109,6 +113,8 @@ class Song {
     'meterNumerator': meterNumerator,
     'meterDenominator': meterDenominator,
     'rhythmType': rhythmType,
+    if (keyRoot != null) 'keyRoot': keyRoot,
+    if (keyMode != null) 'keyMode': keyMode!.name,
     'rhythmPattern': rhythmPattern,
     'sectionRhythms': sectionRhythms,
     if (segments != null) 'segments': cloneSegments(segments!),
@@ -220,6 +226,10 @@ List<Song> unpack(String raw) {
         meterNumerator: s['meterNumerator'] ?? 4,
         meterDenominator: s['meterDenominator'] ?? 4,
         rhythmType: s['rhythmType'] ?? 'strum',
+        keyRoot: s['keyRoot'] as int?,
+        keyMode: s['keyMode'] == null
+            ? null
+            : MusicalMode.values.byName(s['keyMode'] as String),
         rhythmPattern: List<String>.from(s['rhythmPattern'] ?? const []),
         sectionRhythms: Map<String, dynamic>.from(
           s['sectionRhythms'] ?? const {},
@@ -236,6 +246,8 @@ List<Song> unpack(String raw) {
             s.bpm < 40 ||
             s.bpm > 200 ||
             s.shift.abs() > 12 ||
+            (s.keyRoot != null && (s.keyRoot! < 0 || s.keyRoot! > 11)) ||
+            ((s.keyRoot == null) != (s.keyMode == null)) ||
             s.meterNumerator < 2 ||
             s.meterNumerator > 12 ||
             !const [2, 4, 8, 16].contains(s.meterDenominator) ||
@@ -270,6 +282,8 @@ String shareScore(Song song) => pack([
     meterNumerator: song.meterNumerator,
     meterDenominator: song.meterDenominator,
     rhythmType: song.rhythmType,
+    keyRoot: song.keyRoot,
+    keyMode: song.keyMode,
     rhythmPattern: [...song.rhythmPattern],
     sectionRhythms: Map<String, dynamic>.from(song.sectionRhythms),
     segments: song.segments,
