@@ -119,7 +119,7 @@ extension _StudioActions on _StudioState {
         ..clear()
         ..addAll(removed);
     }
-    if (!mounted) return;
+    if (!mounted) return null;
     updateState(() => busy = false);
     info(
       ok
@@ -128,7 +128,7 @@ extension _StudioActions on _StudioState {
     );
   }
 
-  Future<void> importSongs(
+  Future<bool?> importSongs(
     List<Song> batch, {
     String folder = '',
     Map<String, String>? folders,
@@ -184,7 +184,7 @@ extension _StudioActions on _StudioState {
             ),
           );
         }
-        if (!mounted) return;
+        if (!mounted) return null;
         if (matches.length > 1 && target == null) {
           skipped++;
           continue;
@@ -229,7 +229,7 @@ extension _StudioActions on _StudioState {
                 ),
               ),
             );
-            if (!mounted) return;
+            if (!mounted) return null;
             if (merged == null) {
               skipped++;
               continue;
@@ -249,7 +249,7 @@ extension _StudioActions on _StudioState {
 
     if (added.isEmpty && updates.isEmpty) {
       info('Нових змін немає · пропущено $skipped');
-      return;
+      return false;
     }
     final previous = current;
     updateState(() {
@@ -274,6 +274,7 @@ extension _StudioActions on _StudioState {
           ? 'Імпортовано нових · ${added.length} · оновлено · ${updates.length} · пропущено · $skipped'
           : 'Імпорт скасовано. Початкові композиції не змінено.',
     );
+    return ok;
   }
 
   List<Track> get visibleTracks {
@@ -396,10 +397,11 @@ extension _StudioActions on _StudioState {
       destinations[signature(parsed)] = folderId;
       if (item['id'] is String) sourceIds[signature(parsed)] = item['id'] as String;
     }
-    if (imported.isNotEmpty) {
-      await importSongs(imported, folders: destinations, sourceIds: sourceIds);
-    }
-    if (!await save()) {
+    final importedResult = imported.isEmpty
+        ? false
+        : await importSongs(imported, folders: destinations, sourceIds: sourceIds);
+    if (importedResult == null ||
+        (importedResult == false && !await save())) {
       lib.folders..clear()..addAll(oldFolders);
       throw StateError('save-failed');
     }
