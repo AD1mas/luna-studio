@@ -14,10 +14,6 @@ dependencies:
   flutter_soloud: 5.6.0
   soundfont_kit: 1.1.0
   file_picker: ^10.3.2
-dependency_overrides:
-  # Compatibility probe: SoundFont Kit 1.1.0 uses APIs present in SoLoud 4.1.7,
-  # despite its published lower bound requiring SoLoud 5.1.5.
-  flutter_soloud: 4.1.7
 dev_dependencies:
   flutter_test:
     sdk: flutter
