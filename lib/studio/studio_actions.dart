@@ -387,6 +387,7 @@ extension _StudioActions on _StudioState {
       throw const FormatException();
     }
     final oldFolders = [...lib.folders];
+    try {
     final folderMap = <String, String>{};
     final pending = [
       for (final raw in package['folders'] as List)
@@ -435,8 +436,11 @@ extension _StudioActions on _StudioState {
         : await importSongs(imported, folders: destinations, sourceIds: sourceIds);
     if (importedResult == null ||
         (importedResult == false && !await save())) {
-      lib.folders..clear()..addAll(oldFolders);
       throw StateError('save-failed');
+    }
+    } catch (_) {
+      lib.folders..clear()..addAll(oldFolders);
+      rethrow;
     }
   }
 
