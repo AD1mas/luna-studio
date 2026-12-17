@@ -761,8 +761,9 @@ class _EditorState extends State<Editor> {
                             : () => history(false),
                         icon: const Icon(Icons.redo),
                       ),
-                      PopupMenuButton<int>(
-                        tooltip: 'Каподастр',
+                      if (_segments == null)
+                        PopupMenuButton<int>(
+                          tooltip: 'Каподастр',
                         onSelected: (v) => whole(withCapo(body.text, v)),
                         itemBuilder: (_) => [
                           for (int n = 0; n <= 12; n++)
