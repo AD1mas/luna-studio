@@ -293,12 +293,39 @@ class GenrePatternGenerator {
                 ? beat.isEven || compoundSixEight
                 : true;
             if (hatOn) {
+              final openHat =
+                  style == BackingStyle.rock && beat == beatsPerBar - 1;
               add(
                 trackId: 'percussion',
                 startTick: at,
-                durationTicks: 72,
-                midi: 42,
+                durationTicks: openHat ? 180 : 72,
+                midi: openHat ? 46 : 42,
                 velocity: style == BackingStyle.ballad ? .2 : .34,
+              );
+            }
+
+            // A crash marks the beginning of the first generated section.
+            if (chordIndex == 0 && bar == 0 && beat == 0) {
+              add(
+                trackId: 'percussion',
+                startTick: at,
+                durationTicks: 600,
+                midi: 49,
+                velocity: style == BackingStyle.rock ? .68 : .48,
+              );
+            }
+
+            // Short tom pickup into each new chord after the first one.
+            if (style != BackingStyle.ballad &&
+                bar == barsPerChord - 1 &&
+                beat == beatsPerBar - 1 &&
+                chordIndex < chords.length - 1) {
+              add(
+                trackId: 'percussion',
+                startTick: at,
+                durationTicks: 150,
+                midi: style == BackingStyle.rock ? 47 : 45,
+                velocity: style == BackingStyle.rock ? .42 : .28,
               );
             }
             if (meterDenominator == 4 &&
