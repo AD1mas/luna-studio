@@ -53,10 +53,7 @@ void main() {
       expect(arrangement.ticksForSubdivision(2), 480);
       expect(arrangement.ticksForSubdivision(3), 320);
       expect(arrangement.ticksForSubdivision(4), 240);
-      expect(
-        arrangement.quantizeTick(350, subdivisionsPerQuarter: 3),
-        320,
-      );
+      expect(arrangement.quantizeTick(350, subdivisionsPerQuarter: 3), 320);
     });
 
     test('rejects notes that reference missing tracks or exceed the loop', () {
@@ -109,7 +106,15 @@ void main() {
   group('MusicalKeyDetector', () {
     test('returns ranked key candidates for a C major collection', () {
       final candidates = MusicalKeyDetector.detect([
-        60, 64, 67, 72, 76, 79, 84, 88, 91,
+        60,
+        64,
+        67,
+        72,
+        76,
+        79,
+        84,
+        88,
+        91,
       ]);
 
       expect(candidates, isNotEmpty);
