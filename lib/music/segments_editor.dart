@@ -141,7 +141,8 @@ class _SongSegmentsEditorState extends State<SongSegmentsEditor> {
         ],
       ),
     );
-    if (saved == true && mounted && name.text.trim().isNotEmpty) {
+    if (saved == true && mounted && name.text.trim().isNotEmpty &&
+        definitions.length < 100 && order.length < 500) {
       setState(() {
         final id = 'segment_${DateTime.now().microsecondsSinceEpoch}';
         definitions[id] = {'name': name.text.trim(), 'body': body.text};
@@ -167,7 +168,9 @@ class _SongSegmentsEditorState extends State<SongSegmentsEditor> {
         ],
       ),
     );
-    if (selected != null && mounted) setState(() => order.add(selected));
+    if (selected != null && mounted && order.length < 500) {
+      setState(() => order.add(selected));
+    }
   }
 
   void detach(int index) {
@@ -185,6 +188,7 @@ class _SongSegmentsEditorState extends State<SongSegmentsEditor> {
 
   void removeOccurrence(int index) {
     final id = order[index];
+    if (order.length <= 1) return;
     setState(() {
       order.removeAt(index);
       if (!order.contains(id)) definitions.remove(id);
@@ -259,10 +263,11 @@ class _SongSegmentsEditorState extends State<SongSegmentsEditor> {
                                 value: 'detach',
                                 child: Text('Від’єднати цей повтор'),
                               ),
-                            const PopupMenuItem(
-                              value: 'remove',
-                              child: Text('Прибрати з порядку пісні'),
-                            ),
+                            if (order.length > 1)
+                              const PopupMenuItem(
+                                value: 'remove',
+                                child: Text('Прибрати з порядку пісні'),
+                              ),
                           ],
                         ),
                       ),
@@ -280,12 +285,16 @@ class _SongSegmentsEditorState extends State<SongSegmentsEditor> {
               alignment: WrapAlignment.center,
               children: [
                 OutlinedButton.icon(
-                  onPressed: addDefinition,
+                  onPressed: definitions.length >= 100 || order.length >= 500
+                      ? null
+                      : addDefinition,
                   icon: const Icon(Icons.add),
                   label: const Text('Нова частина'),
                 ),
                 OutlinedButton.icon(
-                  onPressed: definitions.isEmpty ? null : reuseExisting,
+                  onPressed: definitions.isEmpty || order.length >= 500
+                      ? null
+                      : reuseExisting,
                   icon: const Icon(Icons.repeat),
                   label: const Text('Повторити частину'),
                 ),
