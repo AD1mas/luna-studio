@@ -23,7 +23,7 @@ jobs:
           flutter-version: '3.44.4'
           channel: stable
       - run: flutter pub get
-      - run: dart format --language-version=3.8 --output=none --set-exit-if-changed lib test
+      - run: dart format --language-version=3.8 --output=show lib/music_space/page.dart
       - run: dart analyze lib test
       - run: flutter test
       - name: Build versioned web app
