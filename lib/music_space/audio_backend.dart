@@ -276,7 +276,11 @@ class ArrangementAudioBackend {
       final step = min(targetOffset - _nextOffsetTick, available);
       if (step <= 0) break;
       final chunkEnd = chunkStart + step;
+      final pendingVoices = <Future<void>>[];
 
+      // Dispatch every event in this time window together. Each voice keeps
+      // its own absolute engine timestamp, so chords, bass and drums overlap
+      // instead of waiting for the previous instrument's async setup.
       while (_noteCursor < _orderedNotes.length &&
           _orderedNotes[_noteCursor].startTick < chunkEnd) {
         final note = _orderedNotes[_noteCursor++];
@@ -290,50 +294,18 @@ class ArrangementAudioBackend {
           note.durationTicks,
           arrangement.bpm,
         );
-
-        final preset = _trackPresets[track.id];
-        final bank = _soundFontBank;
-        if (preset != null && bank != null) {
-          try {
-            final voice = await bank.play(
-              preset: preset,
-              midi: note.midi,
-              velocity: (note.velocity * 127).round().clamp(1, 127).toInt(),
-              volume: note.velocity * track.volume * .78,
-              atTime: atTime,
-              duration: noteDuration,
-            );
-            if (voice.handles.isNotEmpty) {
-              _handles.addAll(voice.handles);
-              continue;
-            }
-          } catch (_) {
-            // Keep the procedural instrument as a fallback for this note.
-          }
-        }
-
-        final layers =
-            _sources[_sourceKey(track, note)] ?? await _sourceFor(track, note);
-        if (layers.isEmpty) continue;
-
-        for (final layer in layers) {
-          final voiceDuration = layer.duration ?? noteDuration;
-          final targetVolume = note.velocity * track.volume * .22 * layer.gain;
-          final handle = _engine.playScheduled(
-            layer.source,
-            atTime,
-            duration: voiceDuration,
-            volume: 0,
-          );
-          _scheduleEnvelope(
-            handle: handle,
+        pendingVoices.add(
+          _scheduleNoteVoice(
+            note: note,
+            track: track,
             atTime: atTime,
-            duration: voiceDuration,
-            targetVolume: targetVolume,
-            percussion: track.kind == ArrangementTrackKind.percussion,
-          );
-          _handles.add(handle);
-        }
+            noteDuration: noteDuration,
+          ),
+        );
+      }
+
+      if (pendingVoices.isNotEmpty) {
+        await Future.wait(pendingVoices);
       }
 
       _nextLocalTick = chunkEnd;
@@ -346,6 +318,55 @@ class ArrangementAudioBackend {
           _schedulingComplete = true;
         }
       }
+    }
+  }
+
+  Future<void> _scheduleNoteVoice({
+    required ArrangementNote note,
+    required ArrangementTrack track,
+    required Duration atTime,
+    required Duration noteDuration,
+  }) async {
+    final preset = _trackPresets[track.id];
+    final bank = _soundFontBank;
+    if (preset != null && bank != null) {
+      try {
+        final voice = await bank.play(
+          preset: preset,
+          midi: note.midi,
+          velocity: (note.velocity * 127).round().clamp(1, 127).toInt(),
+          volume: note.velocity * track.volume * .78,
+          atTime: atTime,
+          duration: noteDuration,
+        );
+        if (voice.handles.isNotEmpty) {
+          _handles.addAll(voice.handles);
+          return;
+        }
+      } catch (_) {
+        // Keep the procedural instrument as a fallback for this note.
+      }
+    }
+
+    final layers =
+        _sources[_sourceKey(track, note)] ?? await _sourceFor(track, note);
+    for (final layer in layers) {
+      final voiceDuration = layer.duration ?? noteDuration;
+      final targetVolume = note.velocity * track.volume * .22 * layer.gain;
+      final handle = _engine.playScheduled(
+        layer.source,
+        atTime,
+        duration: voiceDuration,
+        volume: 0,
+      );
+      _scheduleEnvelope(
+        handle: handle,
+        atTime: atTime,
+        duration: voiceDuration,
+        targetVolume: targetVolume,
+        percussion: track.kind == ArrangementTrackKind.percussion,
+      );
+      _handles.add(handle);
     }
   }
 
