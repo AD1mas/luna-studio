@@ -75,6 +75,9 @@ class _EditorState extends State<Editor> {
   @override
   void initState() {
     super.initState();
+    _segments = widget.song.segments == null
+        ? null
+        : cloneSegments(widget.song.segments!);
     previous = body.value;
     body.addListener(() {
       if (!replay && previous.text != body.text) {
@@ -84,14 +87,6 @@ class _EditorState extends State<Editor> {
       }
       previous = body.value;
     });
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _segments = widget.song.segments == null
-        ? null
-        : cloneSegments(widget.song.segments!);
   }
 
   Future<void> openSegments() async {
