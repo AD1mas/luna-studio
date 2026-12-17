@@ -112,10 +112,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 decoration: const InputDecoration(labelText: 'Тип акорду'),
                 items: chordQualities.entries
                     .map(
-                      (e) => DropdownMenuItem(
-                        value: e.key,
-                        child: Text(e.value),
-                      ),
+                      (e) =>
+                          DropdownMenuItem(value: e.key, child: Text(e.value)),
                     )
                     .toList(),
                 onChanged: (v) => refresh(() => selectedQuality = v ?? ''),
@@ -128,10 +126,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               child: const Text('Скасувати'),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(
-                ctx,
-                '${roots[selectedRoot]}$selectedQuality',
-              ),
+              onPressed: () =>
+                  Navigator.pop(ctx, '${roots[selectedRoot]}$selectedQuality'),
               child: const Text('Додати'),
             ),
           ],
@@ -216,10 +212,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           ],
         ),
         Expanded(
-          child: IndexedStack(
-            index: tab,
-            children: [backing(), audioCheck()],
-          ),
+          child: IndexedStack(index: tab, children: [backing(), audioCheck()]),
         ),
       ],
     ),
@@ -315,18 +308,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             value: BackingStyle.acoustic,
             child: Text('Акустика'),
           ),
-          DropdownMenuItem(
-            value: BackingStyle.rock,
-            child: Text('Рок'),
-          ),
-          DropdownMenuItem(
-            value: BackingStyle.ballad,
-            child: Text('Балада'),
-          ),
-          DropdownMenuItem(
-            value: BackingStyle.blues,
-            child: Text('Блюз'),
-          ),
+          DropdownMenuItem(value: BackingStyle.rock, child: Text('Рок')),
+          DropdownMenuItem(value: BackingStyle.ballad, child: Text('Балада')),
+          DropdownMenuItem(value: BackingStyle.blues, child: Text('Блюз')),
         ],
         onChanged: (v) {
           stopPlayback();
@@ -465,10 +449,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   Widget audioCheck() => ListView(
     padding: const EdgeInsets.all(20),
     children: [
-      Text(
-        'Перевірка звуку',
-        style: Theme.of(context).textTheme.headlineSmall,
-      ),
+      Text('Перевірка звуку', style: Theme.of(context).textTheme.headlineSmall),
       const Text(
         'Синтез використовує плавну атаку й загасання; рівень міксу обмежується до піку без кліпінгу.',
       ),
