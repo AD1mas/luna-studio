@@ -50,6 +50,34 @@ class _SongMergePageState extends State<SongMergePage>
     tabs.animateTo(2);
   }
 
+  void chooseConflict(MergeConflict conflict, bool useLocal) {
+    final value = useLocal ? conflict.local : conflict.incoming;
+    setState(() {
+      switch (conflict.field) {
+        case 'Назва':
+          title.text = value;
+        case 'Нотатки':
+          memo.text = value;
+        case 'Тональність':
+          chosen.shift = int.parse(value);
+        case 'Темп':
+          chosen.bpm = int.parse(value);
+        case 'Чисельник розміру':
+          chosen.meterNumerator = int.parse(value);
+        case 'Знаменник розміру':
+          chosen.meterDenominator = int.parse(value);
+        case 'Тип ритму':
+          chosen.rhythmType = value;
+        case 'Патерн ритму':
+          chosen.rhythmPattern = value.isEmpty ? [] : value.split('|');
+        case 'Ритми частин':
+          chosen.sectionRhythms = Map<String, dynamic>.from(
+            jsonDecode(value) as Map,
+          );
+      }
+    });
+  }
+
   void save() {
     Navigator.pop(
       context,
@@ -195,6 +223,22 @@ class _SongMergePageState extends State<SongMergePage>
                                   Text('Було: ${conflict.base}'),
                                   Text('Моє: ${conflict.local}'),
                                   Text('Надійшло: ${conflict.incoming}'),
+                                  if (conflict.field != 'Текст')
+                                    Wrap(
+                                      spacing: 8,
+                                      children: [
+                                        TextButton(
+                                          onPressed: () =>
+                                              chooseConflict(conflict, true),
+                                          child: const Text('Залишити моє'),
+                                        ),
+                                        TextButton(
+                                          onPressed: () =>
+                                              chooseConflict(conflict, false),
+                                          child: const Text('Взяти нове'),
+                                        ),
+                                      ],
+                                    ),
                                 ],
                               ),
                             ),
