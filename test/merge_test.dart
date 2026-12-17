@@ -30,6 +30,17 @@ void main() {
     expect(result.merged.body, local.body);
   });
 
+  test('insertion at the start of another edit is preserved', () {
+    final base = song('A\nB\nC');
+    final local = song('A\nНова вставка\nB\nC');
+    final incoming = song('A\nB змінений\nC');
+
+    final result = mergeSongs(base, local, incoming);
+
+    expect(result.hasConflicts, isFalse);
+    expect(result.merged.body, 'A\nНова вставка\nB змінений\nC');
+  });
+
   test('metadata changed on one side is accepted automatically', () {
     final base = song('Текст');
     final local = song('Текст', bpm: 100);
