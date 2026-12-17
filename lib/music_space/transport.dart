@@ -20,7 +20,9 @@ class MusicalClock {
     if (bpm <= 0 || ticksPerQuarter <= 0) {
       throw ArgumentError('BPM and ticks per quarter must be positive.');
     }
-    return elapsed.inMicroseconds * bpm * ticksPerQuarter ~/
+    return elapsed.inMicroseconds *
+        bpm *
+        ticksPerQuarter ~/
         (60 * Duration.microsecondsPerSecond);
   }
 
@@ -69,8 +71,7 @@ class ArrangementTransport {
 
   /// Seeks to a musical tick inside the arrangement's loop range.
   void seek(int tick) {
-    if (tick < arrangement.loopStartTick ||
-        tick >= arrangement.loopEndTick) {
+    if (tick < arrangement.loopStartTick || tick >= arrangement.loopEndTick) {
       throw RangeError.range(
         tick,
         arrangement.loopStartTick,
@@ -108,8 +109,7 @@ class ArrangementTransport {
       final step = math.min(remaining, available);
       final windowEnd = _localTick + step;
       final events = arrangement.notes.where(
-        (note) =>
-            note.startTick >= _localTick && note.startTick < windowEnd,
+        (note) => note.startTick >= _localTick && note.startTick < windowEnd,
       );
       for (final note in events) {
         dispatched.add(
@@ -147,8 +147,7 @@ class ArrangementTransport {
     }
     final result = arrangement.notes
         .where(
-          (note) =>
-              note.startTick >= startTick && note.startTick < endTick,
+          (note) => note.startTick >= startTick && note.startTick < endTick,
         )
         .toList();
     result.sort((a, b) {
