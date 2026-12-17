@@ -194,7 +194,12 @@ extension _StudioPageView on _StudioState {
                     child: ListView(
                       controller: page,
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: EdgeInsets.all(wide ? 30 : 14),
+                      padding: EdgeInsets.fromLTRB(
+                    wide ? 30 : 14,
+                    wide ? 30 : 14,
+                    wide ? 30 : 14,
+                    scrollControlsVisible ? 110 : (wide ? 30 : 14),
+                  ),
                       children: [
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -406,7 +411,7 @@ extension _StudioPageView on _StudioState {
                       ],
                     ),
                   ),
-                  if (scrollControlsVisible)
+                  if (autoScroll || scrollControlsVisible)
                     Positioned(
                       left: 8,
                       right: 8,
@@ -484,6 +489,12 @@ extension _StudioPageView on _StudioState {
                                   icon: const Icon(Icons.add),
                                 ),
                                 Text('${scrollSpeed.round()}'),
+                                if (!autoScroll)
+                                  IconButton(
+                                    tooltip: 'Згорнути керування',
+                                    onPressed: () => updateState(() => scrollControlsVisible = false),
+                                    icon: const Icon(Icons.expand_more),
+                                  ),
                               ],
                             ),
                           ),
