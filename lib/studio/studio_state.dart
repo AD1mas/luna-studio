@@ -28,7 +28,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
   String sortMode = 'recent';
   Timer? timer, scrollTimer;
   double textScale = 1.0, scrollSpeed = 28;
-  bool autoScroll = false;
+  bool autoScroll = false, scrollControlsVisible = false;
   Song get song => songs[current];
   void info(String s) {
     if (mounted)
@@ -138,6 +138,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
     metronomePlayer.stop();
     metronomeOn = false;
     autoScroll = false;
+    scrollControlsVisible = false;
     playing = false;
     pos = 0;
     if (page.hasClients) page.jumpTo(0);
