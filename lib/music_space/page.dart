@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:soundfont_kit/soundfont_kit.dart' show Preset;
 
 import '../music/music.dart';
 import 'arrangement.dart';
 import 'audio_backend.dart';
+import 'arrangement_store.dart';
 import 'engine.dart';
 import 'fretboard.dart';
 import 'generator.dart';
@@ -23,6 +25,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   final fretboardScroll = ScrollController();
   final workspaceFretboardScroll = ScrollController();
   late final ArrangementAudioBackend audio;
+  final ArrangementStore arrangementStore = ArrangementStore();
+  List<MusicArrangement> savedArrangements = [];
+  bool loadingSavedArrangements = false;
   Timer? _positionTimer;
 
   int tab = 0;
@@ -130,6 +135,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   void initState() {
     super.initState();
     audio = ArrangementAudioBackend();
+    unawaited(_loadSavedArrangements());
     unawaited(audio.setMasterVolume(volume));
     _positionTimer = Timer.periodic(const Duration(milliseconds: 100), (_) {
       if (!mounted || !playing || arrangement == null) return;
@@ -154,6 +160,167 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     fretboardScroll.dispose();
     workspaceFretboardScroll.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadSavedArrangements() async {
+    if (mounted) setState(() => loadingSavedArrangements = true);
+    try {
+      final saved = await arrangementStore.loadAll();
+      if (mounted) setState(() => savedArrangements = saved);
+    } catch (exception) {
+      if (mounted) {
+        setState(() => error = 'Не вдалося відкрити збережені бекінги: $exception');
+      }
+    } finally {
+      if (mounted) setState(() => loadingSavedArrangements = false);
+    }
+  }
+
+  Future<void> _saveCurrentArrangement() async {
+    final current = arrangement;
+    if (current == null) return;
+    final controller = TextEditingController(text: current.name);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Зберегти бекінг'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(labelText: 'Назва'),
+          onSubmitted: (value) => Navigator.pop(dialogContext, value.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Скасувати'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, controller.text.trim()),
+            child: const Text('Зберегти'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.isEmpty || !mounted) return;
+    try {
+      final saved = current.copyWith(name: name);
+      await arrangementStore.save(saved);
+      if (!mounted) return;
+      setState(() {
+        arrangement = saved;
+        savedArrangements = [
+          saved,
+          ...savedArrangements.where((item) => item.id != saved.id),
+        ];
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Послідовність бекінгу збережено.')),
+      );
+    } catch (exception) {
+      if (mounted) setState(() => error = 'Не вдалося зберегти: $exception');
+    }
+  }
+
+  void _restoreArrangement(MusicArrangement saved) {
+    unawaited(stopPlayback());
+    final chordText = saved.sourceChords.join(' ');
+    progression.text = chordText;
+    final styleName = saved.generatorStyle;
+    final restoredStyle = BackingStyle.values
+        .where((value) => value.name == styleName)
+        .firstOrNull;
+    setState(() {
+      arrangement = saved;
+      bpm = saved.bpm;
+      meter = saved.meterNumerator;
+      meterDenominator = saved.meterDenominator;
+      barsPerChord = saved.barsPerChord.clamp(1, 8);
+      if (saved.keyRoot != null) root = saved.keyRoot!;
+      if (saved.keyMode != null) {
+        minorMode = saved.keyMode == MusicalMode.minor;
+      }
+      if (restoredStyle != null) style = restoredStyle;
+      for (final track in saved.tracks) {
+        muted[track.id] = track.muted;
+        solo[track.id] = track.solo;
+        trackVolumes[track.id] = track.volume;
+      }
+      resumeTick = saved.loopStartTick;
+      playheadTick = saved.loopStartTick;
+      playing = false;
+      error = null;
+    });
+  }
+
+  Future<void> _deleteSavedArrangement(MusicArrangement saved) async {
+    await arrangementStore.delete(saved.id);
+    if (!mounted) return;
+    setState(() {
+      savedArrangements.removeWhere((item) => item.id == saved.id);
+    });
+  }
+
+  Future<void> _copyArrangementSequence() async {
+    final current = arrangement;
+    if (current == null) return;
+    await Clipboard.setData(
+      ClipboardData(text: ArrangementSequenceCodec.encode(current)),
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('JSON-послідовність скопійовано.')),
+    );
+  }
+
+  Future<void> _importArrangementSequence() async {
+    final controller = TextEditingController();
+    final source = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Імпорт послідовності'),
+        content: SizedBox(
+          width: 520,
+          child: TextField(
+            controller: controller,
+            minLines: 5,
+            maxLines: 12,
+            decoration: const InputDecoration(
+              hintText: 'Встав сюди JSON послідовності Luma',
+              border: OutlineInputBorder(),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Скасувати'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text),
+            child: const Text('Імпортувати'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (source == null || source.trim().isEmpty || !mounted) return;
+    try {
+      final imported = ArrangementSequenceCodec.decode(source);
+      await stopPlayback();
+      if (!mounted) return;
+      _restoreArrangement(imported);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Послідовність імпортовано.')),
+      );
+    } catch (exception) {
+      if (mounted) {
+        setState(() => error = 'Не вдалося імпортувати послідовність: $exception');
+      }
+    }
   }
 
   List<String> get chordTokens => progression.text
