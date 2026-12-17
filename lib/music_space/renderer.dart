@@ -29,18 +29,21 @@ class ArrangementPcmRenderer {
         if (!track.muted && (!hasSolo || track.solo) && track.volume > 0)
           track.id: track,
     };
-    final audible = arrangement.notes.where((note) {
-      final track = audibleTracks[note.trackId];
-      return track != null && note.velocity > 0;
-    }).toList(growable: false);
+    final audible = arrangement.notes
+        .where((note) {
+          final track = audibleTracks[note.trackId];
+          return track != null && note.velocity > 0;
+        })
+        .toList(growable: false);
 
     for (final note in audible) {
       final track = tracks[note.trackId]!;
-      final start = ((note.startTick - arrangement.loopStartTick) *
-              60 *
-              sampleRate /
-              (arrangement.ticksPerQuarter * arrangement.bpm))
-          .round();
+      final start =
+          ((note.startTick - arrangement.loopStartTick) *
+                  60 *
+                  sampleRate /
+                  (arrangement.ticksPerQuarter * arrangement.bpm))
+              .round();
       final length = min(
         (note.durationTicks *
                 60 *
