@@ -389,6 +389,26 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     });
   }
 
+  List<String> get diatonicChords {
+    final intervals = minorMode
+        ? const [0, 2, 3, 5, 7, 8, 10]
+        : const [0, 2, 4, 5, 7, 9, 11];
+    final qualities = minorMode
+        ? const ['m', 'dim', '', 'm', 'm', '', '']
+        : const ['', 'm', 'm', '', '', 'm', 'dim'];
+    return List.generate(
+      intervals.length,
+      (index) => '${roots[(root + intervals[index]) % 12]}${qualities[index]}',
+    );
+  }
+
+  void _appendChordToken(String chord) {
+    final current = progression.text.trim();
+    progression.text = current.isEmpty ? chord : '$current $chord';
+    _updateDetectedKey();
+    invalidateArrangement();
+  }
+
   Future<void> chooseChord() async {
     await stopPlayback();
     if (!mounted) return;
@@ -1103,6 +1123,23 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                   label: const Text('Додати акорд'),
                   onPressed: chooseChord,
                 ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Швидкий вибір акордів у поточній тональності',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final chord in diatonicChords)
+                  ActionChip(
+                    label: Text(chord),
+                    onPressed: () => _appendChordToken(chord),
+                  ),
               ],
             ),
           ],
