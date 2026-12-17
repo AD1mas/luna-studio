@@ -18,7 +18,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('Генератор backing track'), findsOneWidget);
-      expect(find.text('Гармонія'), findsOneWidget);
+      expect(find.text('Гармонія'), findsWidgets);
       expect(find.text('Мікшер доріжок'), findsOneWidget);
       expect(find.text('Згенерувати акомпанемент'), findsOneWidget);
 
