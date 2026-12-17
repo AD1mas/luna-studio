@@ -446,7 +446,7 @@ extension _StudioPageView on _StudioState {
                                         const SizedBox(width: 10),
                                         Expanded(
                                           child: Text(
-                                            'Поточний акорд · ${list[pos.clamp(0, list.length - 1)].label}',
+                                            'Поточний акорд · ${list[pos.clamp(0, list.length - 1).toInt()].label}',
                                             style: Theme.of(context).textTheme.titleMedium,
                                           ),
                                         ),
