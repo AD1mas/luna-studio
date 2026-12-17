@@ -6,6 +6,7 @@ extension _StudioActions on _StudioState {
     Song? draft,
     String? draftId,
     bool paste = false,
+    String folder = '',
   }) async {
     if (busy) return;
     if (playing) loop();
@@ -31,7 +32,7 @@ extension _StudioActions on _StudioState {
       reset();
       if (fresh) {
         lib.tracks.add(
-          Track(result, lastOpened: DateTime.now().millisecondsSinceEpoch),
+          Track(result, folder: folder, lastOpened: DateTime.now().millisecondsSinceEpoch),
         );
         current = tracks.length - 1;
         filter.clear();
@@ -295,6 +296,91 @@ extension _StudioActions on _StudioState {
     await save();
   }
 
+  Future<void> exportFolder(Folder folder) async {
+    try {
+      final tree = lib.folderTree(folder.id);
+      final ids = tree.map((item) => item.id).toSet();
+      final package = {
+        'format': 'luna.folder',
+        'version': 1,
+        'folders': [
+          for (final item in tree)
+            {
+              ...item.toJson(includeTrash: false),
+              if (item.id == folder.id) 'parentId': null,
+            },
+        ],
+        'songs': [
+          for (final track in lib.active.where((track) => ids.contains(track.folder)))
+            {'folder': track.folder, 'song': track.song.toJson()},
+        ],
+      };
+      await FilePicker.platform.saveFile(
+        dialogTitle: 'Експорт папки',
+        fileName: 'Luna-${folder.name}.luna.json',
+        bytes: Uint8List.fromList(utf8.encode(jsonEncode(package))),
+      );
+    } catch (_) {
+      info('Не вдалося експортувати папку.');
+    }
+  }
+
+  Future<void> importFolderPackage(
+    Map<String, dynamic> package, String destination,
+  ) async {
+    if (package['format'] != 'luna.folder' || package['version'] != 1 ||
+        package['folders'] is! List || package['songs'] is! List) {
+      throw const FormatException();
+    }
+    final oldFolders = [...lib.folders];
+    final folderMap = <String, String>{};
+    final pending = [
+      for (final raw in package['folders'] as List)
+        Map<String, dynamic>.from(raw as Map),
+    ];
+    while (pending.isNotEmpty) {
+      final ready = pending.where((raw) {
+        final parent = raw['parentId'];
+        return parent == null || folderMap.containsKey(parent);
+      }).toList();
+      if (ready.isEmpty) throw const FormatException();
+      for (final raw in ready) {
+        final oldId = raw['id'] as String;
+        final parent = raw['parentId'] == null
+            ? (destination.isEmpty ? null : destination)
+            : folderMap[raw['parentId'] as String];
+        final name = raw['name'] as String;
+        final existing = lib.childrenOf(parent).where(
+          (item) => item.name.toLowerCase() == name.toLowerCase(),
+        );
+        final target = existing.isNotEmpty
+            ? existing.first
+            : lib.createFolder(name, parentId: parent);
+        folderMap[oldId] = target.id;
+        pending.remove(raw);
+      }
+    }
+    final grouped = <String, List<Song>>{};
+    for (final raw in package['songs'] as List) {
+      final item = Map<String, dynamic>.from(raw as Map);
+      final folderId = folderMap[item['folder'] as String?];
+      if (folderId == null) throw const FormatException();
+      final songJson = Map<String, dynamic>.from(item['song'] as Map);
+      final parsed = unpack(jsonEncode({'version': 1, 'songs': [songJson]})).single;
+      grouped.putIfAbsent(folderId, () => []).add(parsed);
+    }
+    if (grouped.isEmpty) {
+      if (!await save()) {
+        lib.folders..clear()..addAll(oldFolders);
+        throw StateError('save-failed');
+      }
+    } else {
+      for (final entry in grouped.entries) {
+        await importSongs(entry.value, folder: entry.key);
+      }
+    }
+  }
+
   Future<void> openExplorer() async {
     if (playing) loop();
     await Navigator.push(
@@ -302,8 +388,10 @@ extension _StudioActions on _StudioState {
       MaterialPageRoute(
         builder: (_) => ExplorerPage(
           onSave: save,
-          onImport: () => backup(false),
+          onImport: (folder) => backup(false, folder: folder ?? ''),
           onExport: () => backup(true),
+          onExportTrack: (track) => backup(true, single: true, targetSong: track.song),
+          onExportFolder: exportFolder,
           onOpen: openTrack,
           onMoveTrack: (track, trash) async {
             await moveTrack(track, trash);
@@ -443,7 +531,12 @@ extension _StudioActions on _StudioState {
     await save();
   }
 
-  Future<void> backup(bool write, {bool single = false, String folder = ''}) async {
+  Future<void> backup(
+    bool write, {
+    bool single = false,
+    String folder = '',
+    Song? targetSong,
+  }) async {
     try {
       if (write) {
         await FilePicker.platform.saveFile(
@@ -452,7 +545,7 @@ extension _StudioActions on _StudioState {
               ? 'Luna-song.json'
               : 'Luna-${DateTime.now().millisecondsSinceEpoch}.json',
           bytes: Uint8List.fromList(
-            utf8.encode(single ? shareScore(song) : pack(songs)),
+            utf8.encode(single ? shareScore(targetSong ?? song) : pack(songs)),
           ),
         );
       } else {
@@ -465,7 +558,12 @@ extension _StudioActions on _StudioState {
         final src = file.files.single;
         final text = utf8.decode(src.bytes!);
         if (src.extension?.toLowerCase() == 'json') {
-          await importSongs(unpack(text), folder: folder);
+          final decoded = jsonDecode(text);
+          if (decoded is Map && decoded['format'] == 'luna.folder') {
+            await importFolderPackage(Map<String, dynamic>.from(decoded), folder);
+          } else {
+            await importSongs(unpack(text), folder: folder);
+          }
         } else {
           final title = RegExp(
             r'^\s*\{(?:title|t):\s*(.+?)\}\s*$',
@@ -475,6 +573,7 @@ extension _StudioActions on _StudioState {
           final name = title.firstMatch(text)?[1] ?? src.name.split('.').first;
           await edit(
             true,
+            folder: folder,
             draft: Song(
               name,
               convertScore(text.replaceFirst(title, '').trim()),
