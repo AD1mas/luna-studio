@@ -110,5 +110,7 @@ PR #16 злитий у `main` 16 грудня 2026 року. CI PR head прой
 
 - Спільний кеш waveform sources за MIDI-нотою та номером гармоніки прибирає дублікати між басом, гармонією та мелодією.
 - Список чутних доріжок кешується на старті playback; планувальник проходить події відсортованим курсором.
-- Flutter CI повністю пройшов на SoLoud 4.1.7: format, analyzer, Flutter tests, Web build та Firebase Hosting packaging (run `50082950144`).
+- Flutter CI повністю пройшов на SoLoud 4.1.7: format, analyzer, Flutter tests, Web build та Firebase Hosting packaging (run `50083824647`).
 - Тимчасовий formatter/lockfile workflow прибрано; гілка повернута до суворого read-only CI workflow з `main`.
+
+- UI playback state now suppresses the position timer while the audio backend restarts after mute/solo, volume or loop changes.
