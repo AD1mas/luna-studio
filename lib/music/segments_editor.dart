@@ -163,7 +163,9 @@ class _SongSegmentsEditorState extends State<SongSegmentsEditor> {
           for (final entry in definitions.entries)
             SimpleDialogOption(
               onPressed: () => Navigator.pop(ctx, entry.key),
-              child: Text('${entry.value['name']} · повторів: ${countOf(entry.key)}'),
+              child: Text(
+                '${entry.value['name']} · повторів: ${countOf(entry.key)}',
+              ),
             ),
         ],
       ),
@@ -241,7 +243,8 @@ class _SongSegmentsEditorState extends State<SongSegmentsEditor> {
                         ),
                         title: Text(definition['name'] as String),
                         subtitle: Text(
-                          '${repeats > 1 ? 'Спільна частина · $repeats використань' : 'Окреме використання'}\n${(definition['body'] as String).replaceAll('\n', ' ')}',
+                          '${repeats > 1 ? 'Спільна частина · $repeats використань' : 'Окреме використання'}\n'
+                          '${(definition['body'] as String).replaceAll('\n', ' ')}',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
