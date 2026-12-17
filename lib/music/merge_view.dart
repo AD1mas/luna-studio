@@ -123,7 +123,9 @@ class _SongMergePageState extends State<SongMergePage>
         style: Theme.of(context).textTheme.bodySmall,
       ),
       const SizedBox(height: 16),
-      SelectableText(song.renderedBody.isEmpty ? 'Порожній текст' : song.renderedBody),
+      SelectableText(
+        song.renderedBody.isEmpty ? 'Порожній текст' : song.renderedBody,
+      ),
       if (song.memo.isNotEmpty) ...[
         const Divider(height: 28),
         Text('Нотатки', style: Theme.of(context).textTheme.titleSmall),
