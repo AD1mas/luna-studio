@@ -845,37 +845,49 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               value: showScaleOnly,
               onChanged: (value) => setState(() => showScaleOnly = value),
             ),
-            Wrap(
-              spacing: 12,
-              runSpacing: 8,
+            Row(
               children: [
-                DropdownButton<int>(
-                  value: root,
-                  items: List.generate(
-                    12,
-                    (index) => DropdownMenuItem(
-                      value: index,
-                      child: Text(roots[index]),
+                SizedBox(
+                  width: 96,
+                  child: DropdownButtonFormField<int>(
+                    initialValue: root,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Тоніка'),
+                    items: List.generate(
+                      12,
+                      (index) => DropdownMenuItem(
+                        value: index,
+                        child: Text(roots[index]),
+                      ),
                     ),
+                    onChanged: (value) {
+                      setState(() => root = value ?? 9);
+                      invalidateArrangement();
+                    },
                   ),
-                  onChanged: (value) {
-                    setState(() => root = value ?? 9);
-                    invalidateArrangement();
-                  },
                 ),
-                DropdownButton<MusicalScale>(
-                  value: scale,
-                  items: MusicalScale.values
-                      .map(
-                        (value) => DropdownMenuItem(
-                          value: value,
-                          child: Text(ScaleDefinition.labels[value]!),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (value) {
-                    if (value != null) setState(() => scale = value);
-                  },
+                const SizedBox(width: 10),
+                Expanded(
+                  child: DropdownButtonFormField<MusicalScale>(
+                    initialValue: scale,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Гама'),
+                    items: MusicalScale.values
+                        .map(
+                          (value) => DropdownMenuItem(
+                            value: value,
+                            child: Text(
+                              ScaleDefinition.labels[value]!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      if (value != null) setState(() => scale = value);
+                    },
+                  ),
                 ),
               ],
             ),
