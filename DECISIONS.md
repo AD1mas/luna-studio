@@ -18,7 +18,7 @@
 
 **Decision:** Do not use `audioplayers` as the event scheduler or polyphonic instrument engine. Keep it for the current offline WAV preview and simple one-shot playback only.
 
-**Preferred backend candidate:** `flutter_soloud` 5.6.x, with `soundfont_kit` 1.2.x as the instrument/sample layer.
+**Preferred backend candidate:** `flutter_soloud` 4.1.7 for the first realtime implementation; SoundFont instrument support remains a follow-up.
 
 **Why:**
 - `audioplayers` exposes one active source per player; launching many player instances does not provide a shared sample-accurate arrangement clock.
@@ -32,4 +32,4 @@
 3. Compare CPU/memory for preloaded samples versus isolate synthesis; avoid preloading an entire large SoundFont by default.
 4. Only after both platform tests pass, route generated arrangement events to voices and retain WAV rendering for export/fallback.
 
-**Status update (2026-12-17):** `flutter_soloud: ^5.6.0` is now added and `ArrangementAudioBackend` schedules per-note voices against the SoLoud engine clock. The generator UI uses this realtime path; `ArrangementPcmRenderer` remains for offline preview/export tests. Current voices are procedural waveforms plus generated drum one-shots, not SoundFont presets. SoundFont Kit is not yet integrated.
+**Status update (2026-12-17):** `flutter_soloud: ^4.1.7` is now added and `ArrangementAudioBackend` schedules per-note voices against the SoLoud engine clock. The generator UI uses this realtime path; `ArrangementPcmRenderer` remains for offline preview/export tests. Current voices are procedural waveforms plus generated drum one-shots, not SoundFont presets. SoundFont Kit is not yet integrated.
