@@ -370,6 +370,9 @@ class GenrePatternGenerator {
       loopEndTick: loopEndTick,
       keyRoot: keyRoot,
       keyMode: keyMode,
+      sourceChords: chords.map((chord) => chord.label).toList(growable: false),
+      generatorStyle: style.name,
+      barsPerChord: barsPerChord,
       tracks: tracks,
       notes: notes,
     );
