@@ -420,13 +420,16 @@ extension _StudioPageView on _StudioState {
                                   icon: const Icon(Icons.remove),
                                 ),
                                 Expanded(
-                                  child: Slider(
-                                    min: 0,
-                                    max: page.hasClients && page.position.maxScrollExtent > 0 ? page.position.maxScrollExtent : 1,
-                                    value: page.hasClients ? page.offset.clamp(0, page.position.maxScrollExtent).toDouble() : 0,
-                                    onChanged: (value) {
-                                      if (page.hasClients) page.jumpTo(value);
-                                    },
+                                  child: AnimatedBuilder(
+                                    animation: page,
+                                    builder: (context, _) => Slider(
+                                      min: 0,
+                                      max: page.hasClients && page.position.maxScrollExtent > 0 ? page.position.maxScrollExtent : 1,
+                                      value: page.hasClients ? page.offset.clamp(0, page.position.maxScrollExtent).toDouble() : 0,
+                                      onChanged: (value) {
+                                        if (page.hasClients) page.jumpTo(value);
+                                      },
+                                    ),
                                   ),
                                 ),
                                 IconButton(
