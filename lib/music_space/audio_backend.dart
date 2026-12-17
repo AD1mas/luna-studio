@@ -74,6 +74,7 @@ class ArrangementAudioBackend {
   }
 
   Future<void> clearSoundFont() async {
+    await stop();
     _trackPresets.clear();
     final bank = _soundFontBank;
     _soundFontBank = null;
