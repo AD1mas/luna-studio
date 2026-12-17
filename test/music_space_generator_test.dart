@@ -62,6 +62,14 @@ void main() {
       expect(arrangement.meterDenominator, 8);
       expect(arrangement.loopEndTick, 5760);
       expect(arrangement.durationSeconds, closeTo(3, .001));
+      expect(
+        arrangement.notes.any(
+          (note) => note.trackId == 'percussion' &&
+              note.midi == 38 &&
+              note.startTick == 1440,
+        ),
+        isTrue,
+      );
       expect(arrangement.isValid, isTrue);
     });
 
