@@ -104,3 +104,11 @@ PR #16 злитий у `main` 16 грудня 2026 року. CI PR head прой
 - Формули kick/snare/hat перенесені зі старого `BackingTrackEngine` у короткі згенеровані PCM one-shots.
 - Атака, затухання та release плануються окремо на SoLoud clock; повний трек не рендериться в один WAV.
 - Flutter bootstrap переведено на `defer`, щоб SoLoud Web loader scripts гарантовано виконалися раніше.
+
+
+### Оптимізація realtime scheduler
+
+- Спільний кеш waveform sources за MIDI-нотою та номером гармоніки прибирає дублікати між басом, гармонією та мелодією.
+- Список чутних доріжок кешується на старті playback; планувальник проходить події відсортованим курсором.
+- Flutter CI повністю пройшов на SoLoud 4.1.7: format, analyzer, Flutter tests, Web build та Firebase Hosting packaging (run `50082950144`).
+- Тимчасовий formatter/lockfile workflow прибрано; гілка повернута до суворого read-only CI workflow з `main`.
