@@ -1,0 +1,26 @@
+name: Temporary Dart formatter
+on:
+  push:
+    branches: [feature/music-workspace-v1]
+    paths: [.github/workflows/format-temp.yml]
+permissions:
+  contents: write
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.4'
+          channel: stable
+      - run: dart format --language-version=3.8 lib/music_space/engine.dart lib/music_space/fretboard.dart lib/music_space/page.dart
+      - name: Commit formatting
+        run: |
+          if [[ -n "$(git status --porcelain)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add lib/music_space/engine.dart lib/music_space/fretboard.dart lib/music_space/page.dart
+            git commit -m "style: format music workspace Dart files"
+            git push
+          fi
