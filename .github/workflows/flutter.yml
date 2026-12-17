@@ -25,8 +25,8 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - name: Temporary formatter inspection
         run: |
-          dart format --language-version=3.8 lib/music_space/page.dart
-          git diff -- lib/music_space/page.dart
+          dart format --language-version=3.8 lib test
+          git diff -- lib test
       - run: dart format --language-version=3.8 --output=none --set-exit-if-changed lib test
       - run: dart analyze lib test
       - run: flutter test
