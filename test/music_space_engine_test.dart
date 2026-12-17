@@ -39,25 +39,28 @@ void main() {
       expect(peak, lessThanOrEqualTo(27000));
     });
 
-    test('genre changes the arrangement without changing the meter duration', () {
-      final chords = BackingTrackEngine.parseProgression('Am F C G');
-      final acoustic = BackingTrackEngine.render(
-        chords: chords,
-        bpm: 100,
-        beatsPerBar: 5,
-        style: BackingStyle.acoustic,
-        barsPerChord: 1,
-      );
-      final rock = BackingTrackEngine.render(
-        chords: chords,
-        bpm: 100,
-        beatsPerBar: 5,
-        style: BackingStyle.rock,
-        barsPerChord: 1,
-      );
-      expect(acoustic.duration, rock.duration);
-      expect(acoustic.eventCount, isNot(rock.eventCount));
-    });
+    test(
+      'genre changes the arrangement without changing the meter duration',
+      () {
+        final chords = BackingTrackEngine.parseProgression('Am F C G');
+        final acoustic = BackingTrackEngine.render(
+          chords: chords,
+          bpm: 100,
+          beatsPerBar: 5,
+          style: BackingStyle.acoustic,
+          barsPerChord: 1,
+        );
+        final rock = BackingTrackEngine.render(
+          chords: chords,
+          bpm: 100,
+          beatsPerBar: 5,
+          style: BackingStyle.rock,
+          barsPerChord: 1,
+        );
+        expect(acoustic.duration, rock.duration);
+        expect(acoustic.eventCount, isNot(rock.eventCount));
+      },
+    );
 
     test('rejects an unknown chord instead of silently skipping it', () {
       expect(

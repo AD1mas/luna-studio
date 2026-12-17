@@ -99,15 +99,21 @@ class BackingTrackEngine {
           switch (style) {
             case BackingStyle.acoustic:
               if (b.isEven || beatsPerBar <= 3) {
-                events.add(_Event(at + beat * .18, beat * .42, leadPitch, .24, 5));
+                events.add(
+                  _Event(at + beat * .18, beat * .42, leadPitch, .24, 5),
+                );
               }
             case BackingStyle.rock:
               if (b == 0 || b.isEven) {
-                events.add(_Event(at + beat * .08, beat * .3, leadPitch - 12, .32, 5));
+                events.add(
+                  _Event(at + beat * .08, beat * .3, leadPitch - 12, .32, 5),
+                );
               }
             case BackingStyle.ballad:
               if (b == 0 || b == beatsPerBar ~/ 2) {
-                events.add(_Event(at + beat * .12, beat * .7, leadPitch + 12, .22, 5));
+                events.add(
+                  _Event(at + beat * .12, beat * .7, leadPitch + 12, .22, 5),
+                );
               }
           }
 
@@ -115,7 +121,8 @@ class BackingTrackEngine {
           final snare = beatsPerBar >= 4
               ? (b == 1 || b == beatsPerBar - 1)
               : (beatsPerBar == 3 && b == 2);
-          final percussionOn = style != BackingStyle.ballad || b == 0 || b.isEven;
+          final percussionOn =
+              style != BackingStyle.ballad || b == 0 || b.isEven;
           if (percussionOn) {
             if (kick) events.add(_Event(at, .16, 0, .52, 2));
             if (snare) events.add(_Event(at, .13, 0, .34, 3));
