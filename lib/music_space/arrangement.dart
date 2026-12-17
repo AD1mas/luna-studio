@@ -7,8 +7,6 @@ const int defaultTicksPerQuarter = 960;
 
 enum ArrangementTrackKind { percussion, bass, chords, melody, other }
 
-enum MusicalMode { major, minor }
-
 class ArrangementNote {
   final String id;
   final String trackId;
