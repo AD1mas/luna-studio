@@ -188,15 +188,10 @@ extension _StudioPageView on _StudioState {
                 child: SizedBox(width: 280, child: library(false)),
               ),
             Expanded(
-              child: NotificationListener<UserScrollNotification>(
-                onNotification: (notification) {
-                  if (notification.direction != ScrollDirection.idle &&
-                      autoScroll) {
-                    stopAutoScroll();
-                  }
-                  return false;
-                },
-                child: ListView(
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: ListView(
                   controller: page,
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: EdgeInsets.all(wide ? 30 : 14),
@@ -370,64 +365,83 @@ extension _StudioPageView on _StudioState {
                           icon: const Icon(Icons.text_increase),
                         ),
                         const SizedBox(width: 8),
-                        FilterChip(
-                          selected: autoScroll,
-                          avatar: const Icon(Icons.vertical_align_bottom),
-                          label: Text(
-                            autoScroll
-                                ? 'Автопрокручування · увімкнено'
-                                : 'Автопрокручування',
+                        if (!autoScroll)
+                          ActionChip(
+                            avatar: const Icon(Icons.vertical_align_bottom),
+                            label: const Text('Автопрокручування'),
+                            onPressed: toggleAutoScroll,
                           ),
-                          onSelected: (_) => toggleAutoScroll(),
-                        ),
                       ],
                     ),
-                    if (autoScroll)
-                      Row(
-                        children: [
-                          const Text('Швидкість'),
-                          Expanded(
-                            child: Slider(
-                              min: 8,
-                              max: 80,
-                              divisions: 18,
-                              value: scrollSpeed,
-                              onChanged: (value) =>
-                                  updateState(() => scrollSpeed = value),
-                            ),
-                          ),
-                        ],
-                      ),
                     const SizedBox(height: 10),
                     if (split)
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
-                            child: Listener(
-                              onPointerDown: (_) {
-                                if (autoScroll) stopAutoScroll();
-                              },
-                              child: sheet(),
-                            ),
+                            child: sheet(),
                           ),
                           const SizedBox(width: 20),
                           SizedBox(width: 410, child: tools),
                         ],
                       )
                     else ...[
-                      Listener(
-                        onPointerDown: (_) {
-                          if (autoScroll) stopAutoScroll();
-                        },
-                        child: sheet(),
-                      ),
+                      sheet(),
                       const SizedBox(height: 20),
                       tools,
                     ],
                     const SizedBox(height: 40),
                   ],
-                ),
+                    ),
+                  ),
+                  if (autoScroll)
+                    Positioned(
+                      left: 8,
+                      right: 8,
+                      bottom: 8,
+                      child: SafeArea(
+                        top: false,
+                        child: Material(
+                          elevation: 8,
+                          color: Theme.of(context).colorScheme.surface.withValues(alpha: .96),
+                          borderRadius: BorderRadius.circular(18),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            child: Row(
+                              children: [
+                                IconButton(
+                                  tooltip: 'Призупинити автопрокручування',
+                                  onPressed: toggleAutoScroll,
+                                  icon: const Icon(Icons.pause_circle_filled),
+                                ),
+                                IconButton(
+                                  tooltip: 'Повільніше',
+                                  onPressed: scrollSpeed <= 8 ? null : () => updateState(() => scrollSpeed = (scrollSpeed - 4).clamp(8, 80).toDouble()),
+                                  icon: const Icon(Icons.remove),
+                                ),
+                                Expanded(
+                                  child: Slider(
+                                    min: 0,
+                                    max: page.hasClients && page.position.maxScrollExtent > 0 ? page.position.maxScrollExtent : 1,
+                                    value: page.hasClients ? page.offset.clamp(0, page.position.maxScrollExtent).toDouble() : 0,
+                                    onChanged: (value) {
+                                      if (page.hasClients) page.jumpTo(value);
+                                    },
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Швидше',
+                                  onPressed: scrollSpeed >= 80 ? null : () => updateState(() => scrollSpeed = (scrollSpeed + 4).clamp(8, 80).toDouble()),
+                                  icon: const Icon(Icons.add),
+                                ),
+                                Text('${scrollSpeed.round()}'),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
           ],
