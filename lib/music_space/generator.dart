@@ -168,7 +168,7 @@ class GenrePatternGenerator {
               startTick: at,
               durationTicks: (beatTicks * (style == BackingStyle.ballad ? 1.65 : .78)).round(),
               midi: passing
-                  ? (bassRoot + 11) % 12 + 36
+                  ? bassRoot - 1
                   : isRoot
                   ? bassRoot
                   : bassFifth,
