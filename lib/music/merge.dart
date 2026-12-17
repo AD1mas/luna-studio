@@ -138,7 +138,10 @@ String _mergeText(
   }
 
   accepted.addAll(usedIncoming);
-  accepted.sort((a, b) => b.start.compareTo(a.start));
+  accepted.sort((a, b) {
+    final byStart = b.start.compareTo(a.start);
+    return byStart != 0 ? byStart : b.end.compareTo(a.end);
+  });
   final result = [...base];
   for (final edit in accepted) {
     result.replaceRange(edit.start, edit.end, edit.replacement);
