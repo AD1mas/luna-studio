@@ -110,3 +110,12 @@ PR #16 мав успішний CI run `49771793779`: форматування, a
 ## Правило актуальності
 
 Після кожного PR, що змінює функціональність або структуру, оновлювати цей файл. Усі твердження про перевірки мають називати тип перевірки й не змішувати CI, локальний smoke test, реальний браузер і фізичний пристрій.
+
+
+## Backing generator integration update
+
+- The visible music workspace now calls `GenrePatternGenerator` and builds a shared-tick event arrangement before rendering audio.
+- Meter numerator and denominator are selectable independently; compound 6/8 is available.
+- Generated preview displays track/event structure and provides per-track mute/solo controls.
+- `ArrangementPcmRenderer` renders the event model and honors mute/solo, track volume and master volume. Track filtering and sample envelope calculations were optimized.
+- Important boundary: this is still an offline single-buffer WAV preview. The real-time multi-voice backend and look-ahead scheduler are not integrated yet.
