@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'book.dart';
 
 class MergeConflict {
@@ -194,10 +195,10 @@ SongMergeResult mergeSongs(Song base, Song local, Song incoming) {
     ).split('|').where((part) => part.isNotEmpty).toList(),
     sectionRhythms: choose(
       'Ритми частин',
-      base.sectionRhythms.toString(),
-      local.sectionRhythms.toString(),
-      incoming.sectionRhythms.toString(),
-    ) == local.sectionRhythms.toString()
+      jsonEncode(base.sectionRhythms),
+      jsonEncode(local.sectionRhythms),
+      jsonEncode(incoming.sectionRhythms),
+    ) == jsonEncode(local.sectionRhythms)
         ? Map<String, dynamic>.from(local.sectionRhythms)
         : Map<String, dynamic>.from(incoming.sectionRhythms),
   );
