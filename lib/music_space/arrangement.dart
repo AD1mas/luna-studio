@@ -282,6 +282,27 @@ class MusicalKeyDetector {
     for (final midi in midiNotes) {
       if (midi >= 0 && midi <= 127) weights[midi % 12]++;
     }
+    return _rank(weights);
+  }
+
+  /// Estimates tonal centers from a chord progression. Roots carry the
+  /// strongest weight; thirds and fifths provide harmonic context.
+  static List<KeyCandidate> detectChords(List<Chord> chords) {
+    if (chords.isEmpty) return const [];
+    final weights = List<double>.filled(12, 0);
+    for (final chord in chords) {
+      weights[chord.root] += 2.5;
+      final tones = chord.tones;
+      if (tones.length > 1) weights[tones[1]] += 1.4;
+      if (tones.length > 2) weights[tones[2]] += 0.9;
+      for (var i = 3; i < tones.length; i++) {
+        weights[tones[i]] += 0.35;
+      }
+    }
+    return _rank(weights);
+  }
+
+  static List<KeyCandidate> _rank(List<double> weights) {
     final total = weights.reduce((a, b) => a + b);
     if (total == 0) return const [];
     final mean = total / 12;
