@@ -2,7 +2,6 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
-import '../music/music.dart';
 import 'engine.dart';
 import 'fretboard.dart';
 
