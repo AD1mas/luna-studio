@@ -15,16 +15,21 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   final player = AudioPlayer();
   final progression = TextEditingController(text: 'Am F C G');
   int tab = 0, bpm = 92, meter = 4, root = 9;
-  bool playing = false;
+  bool playing = false, minorMode = true;
   double volume = .8;
   BackingStyle style = BackingStyle.acoustic;
   BackingTrack? track;
   String? error;
-  static const scales = {
-    BackingStyle.acoustic: [0, 2, 4, 5, 7, 9, 11],
-    BackingStyle.ballad: [0, 2, 4, 5, 7, 9, 11],
-    BackingStyle.rock: [0, 3, 5, 7, 10],
-    BackingStyle.blues: [0, 3, 5, 6, 7, 10],
+  static const majorScale = [0, 2, 4, 5, 7, 9, 11];
+  static const minorScale = [0, 2, 3, 5, 7, 8, 10];
+  static const rockScale = [0, 3, 5, 7, 10];
+  static const bluesScale = [0, 3, 5, 6, 7, 10];
+
+  List<int> get activeScale => switch (style) {
+    BackingStyle.acoustic || BackingStyle.ballad =>
+      minorMode ? minorScale : majorScale,
+    BackingStyle.rock => rockScale,
+    BackingStyle.blues => bluesScale,
   };
   static const chordQualities = <String, String>{
     '': 'Мажор',
@@ -87,8 +92,12 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       .toList();
 
   Future<void> chooseChord() async {
-    var selectedRoot = 0;
-    var selectedQuality = '';
+    var selectedRoot = root;
+    var selectedQuality = style == BackingStyle.blues
+        ? '7'
+        : minorMode
+        ? 'm'
+        : '';
     final chord = await showDialog<String>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -421,6 +430,19 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         setState(() => root = v ?? 9);
       },
     ),
+    if (style == BackingStyle.acoustic || style == BackingStyle.ballad)
+      DropdownButtonFormField<bool>(
+        value: minorMode,
+        decoration: const InputDecoration(labelText: 'Лад'),
+        items: const [
+          DropdownMenuItem(value: false, child: Text('Мажор')),
+          DropdownMenuItem(value: true, child: Text('Мінор')),
+        ],
+        onChanged: (v) {
+          stopPlayback();
+          setState(() => minorMode = v ?? true);
+        },
+      ),
     const SizedBox(height: 12),
     Text(
       'Характер: ${style.name == 'blues'
@@ -439,7 +461,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       showAllNotes: false,
       showMutedNotes: true,
       highlightPitchClasses: {
-        for (final interval in scales[style]!) (root + interval) % 12,
+        for (final interval in activeScale) (root + interval) % 12,
       },
       rootPitchClass: root,
       onNoteTap: playTone,
