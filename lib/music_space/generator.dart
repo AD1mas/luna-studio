@@ -82,8 +82,8 @@ class GenrePatternGenerator {
           trackId: trackId,
           startTick: startTick,
           durationTicks: duration,
-          midi: midi.clamp(0, 127),
-          velocity: velocity.clamp(0.0, 1.0),
+          midi: midi.clamp(0, 127).toInt(),
+          velocity: velocity.clamp(0.0, 1.0).toDouble(),
         ),
       );
     }
