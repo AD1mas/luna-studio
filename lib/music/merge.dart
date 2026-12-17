@@ -44,9 +44,7 @@ List<_Edit> _diff(List<String> base, List<String> changed) {
         base[n - suffix - 1] == changed[m - suffix - 1]) {
       suffix++;
     }
-    return [
-      _Edit(prefix, n - suffix, changed.sublist(prefix, m - suffix)),
-    ];
+    return [_Edit(prefix, n - suffix, changed.sublist(prefix, m - suffix))];
   }
 
   final lcs = List.generate(n + 1, (_) => List<int>.filled(m + 1, 0));
@@ -54,9 +52,7 @@ List<_Edit> _diff(List<String> base, List<String> changed) {
     for (var j = m - 1; j >= 0; j--) {
       lcs[i][j] = base[i] == changed[j]
           ? lcs[i + 1][j + 1] + 1
-          : (lcs[i + 1][j] >= lcs[i][j + 1]
-                ? lcs[i + 1][j]
-                : lcs[i][j + 1]);
+          : (lcs[i + 1][j] >= lcs[i][j + 1] ? lcs[i + 1][j] : lcs[i][j + 1]);
     }
   }
 
@@ -67,7 +63,8 @@ List<_Edit> _diff(List<String> base, List<String> changed) {
   final inserted = <String>[];
 
   void flush() {
-    if (start != null) edits.add(_Edit(start!, start! + removed, [...inserted]));
+    if (start != null)
+      edits.add(_Edit(start!, start! + removed, [...inserted]));
     start = null;
     removed = 0;
     inserted.clear();
@@ -123,17 +120,21 @@ String _mergeText(
       usedIncoming.add(remote);
       continue;
     }
-    final same = collisions.length == 1 &&
+    final same =
+        collisions.length == 1 &&
         collisions.single.start == remote.start &&
         collisions.single.end == remote.end &&
-        collisions.single.replacement.join('\n') == remote.replacement.join('\n');
+        collisions.single.replacement.join('\n') ==
+            remote.replacement.join('\n');
     if (!same) {
-      conflicts.add(MergeConflict(
-        field: 'Текст',
-        base: base.sublist(remote.start, remote.end).join('\n'),
-        local: collisions.map((e) => e.replacement.join('\n')).join('\n'),
-        incoming: remote.replacement.join('\n'),
-      ));
+      conflicts.add(
+        MergeConflict(
+          field: 'Текст',
+          base: base.sublist(remote.start, remote.end).join('\n'),
+          local: collisions.map((e) => e.replacement.join('\n')).join('\n'),
+          incoming: remote.replacement.join('\n'),
+        ),
+      );
     }
   }
 
@@ -156,12 +157,14 @@ SongMergeResult mergeSongs(Song base, Song local, Song incoming) {
     if (localValue == incomingValue) return localValue;
     if (localValue == oldValue) return incomingValue;
     if (incomingValue == oldValue) return localValue;
-    conflicts.add(MergeConflict(
-      field: field,
-      base: '$oldValue',
-      local: '$localValue',
-      incoming: '$incomingValue',
-    ));
+    conflicts.add(
+      MergeConflict(
+        field: field,
+        base: '$oldValue',
+        local: '$localValue',
+        incoming: '$incomingValue',
+      ),
+    );
     return localValue;
   }
 
@@ -196,12 +199,14 @@ SongMergeResult mergeSongs(Song base, Song local, Song incoming) {
       local.rhythmPattern.join('|'),
       incoming.rhythmPattern.join('|'),
     ).split('|').where((part) => part.isNotEmpty).toList(),
-    sectionRhythms: choose(
-      'Ритми частин',
-      jsonEncode(base.sectionRhythms),
-      jsonEncode(local.sectionRhythms),
-      jsonEncode(incoming.sectionRhythms),
-    ) == jsonEncode(local.sectionRhythms)
+    sectionRhythms:
+        choose(
+              'Ритми частин',
+              jsonEncode(base.sectionRhythms),
+              jsonEncode(local.sectionRhythms),
+              jsonEncode(incoming.sectionRhythms),
+            ) ==
+            jsonEncode(local.sectionRhythms)
         ? Map<String, dynamic>.from(local.sectionRhythms)
         : Map<String, dynamic>.from(incoming.sectionRhythms),
   );

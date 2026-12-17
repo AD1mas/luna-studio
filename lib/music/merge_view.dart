@@ -268,9 +268,12 @@ class _SongMergePageState extends State<SongMergePage>
                                 Padding(
                                   padding: const EdgeInsets.all(12),
                                   child: SelectableText(
-                                    const JsonEncoder.withIndent('  ')
-                                        .convert(entry.$2.toJson()),
-                                    style: Theme.of(context).textTheme.bodySmall,
+                                    const JsonEncoder.withIndent(
+                                      '  ',
+                                    ).convert(entry.$2.toJson()),
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall,
                                   ),
                                 ),
                               ],

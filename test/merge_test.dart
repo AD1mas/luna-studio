@@ -14,8 +14,10 @@ void main() {
     final result = mergeSongs(base, local, incoming);
 
     expect(result.hasConflicts, isFalse);
-    expect(result.merged.body,
-        'Перший рядок локально\nДругий рядок\nТретій рядок зовні');
+    expect(
+      result.merged.body,
+      'Перший рядок локально\nДругий рядок\nТретій рядок зовні',
+    );
   });
 
   test('three-way merge reports overlapping lyric edits and keeps local', () {
@@ -26,7 +28,10 @@ void main() {
     final result = mergeSongs(base, local, incoming);
 
     expect(result.hasConflicts, isTrue);
-    expect(result.conflicts.any((conflict) => conflict.field == 'Текст'), isTrue);
+    expect(
+      result.conflicts.any((conflict) => conflict.field == 'Текст'),
+      isTrue,
+    );
     expect(result.merged.body, local.body);
   });
 

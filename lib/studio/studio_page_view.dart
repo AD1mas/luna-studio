@@ -94,7 +94,11 @@ extension _StudioPageView on _StudioState {
       if (lib.drafts.isNotEmpty)
         (id: 4, icon: Icons.edit_note, label: 'Чернетки'),
       (id: 2, icon: Icons.delete_outline, label: 'У кошик цього пристрою'),
-      (id: 3, icon: Icons.file_download_outlined, label: 'Експортувати композицію'),
+      (
+        id: 3,
+        icon: Icons.file_download_outlined,
+        label: 'Експортувати композицію',
+      ),
     ], action);
     final status = SizedBox(
       width: double.infinity,
@@ -408,10 +412,7 @@ extension _StudioPageView on _StudioState {
                           )
                         else ...[
                           sheet(),
-                          if (wide) ...[
-                            const SizedBox(height: 20),
-                            tools,
-                          ],
+                          if (wide) ...[const SizedBox(height: 20), tools],
                         ],
                         const SizedBox(height: 40),
                       ],
@@ -436,7 +437,8 @@ extension _StudioPageView on _StudioState {
                               children: [
                                 InkWell(
                                   onTap: () => updateState(
-                                    () => mobileChordExpanded = !mobileChordExpanded,
+                                    () => mobileChordExpanded =
+                                        !mobileChordExpanded,
                                   ),
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(
@@ -450,7 +452,9 @@ extension _StudioPageView on _StudioState {
                                         Expanded(
                                           child: Text(
                                             'Поточний акорд · ${list[pos.clamp(0, list.length - 1).toInt()].label}',
-                                            style: Theme.of(context).textTheme.titleMedium,
+                                            style: Theme.of(
+                                              context,
+                                            ).textTheme.titleMedium,
                                           ),
                                         ),
                                         Icon(
@@ -465,10 +469,17 @@ extension _StudioPageView on _StudioState {
                                 if (mobileChordExpanded)
                                   ConstrainedBox(
                                     constraints: BoxConstraints(
-                                      maxHeight: MediaQuery.of(context).size.height * .42,
+                                      maxHeight:
+                                          MediaQuery.of(context).size.height *
+                                          .42,
                                     ),
                                     child: SingleChildScrollView(
-                                      padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
+                                      padding: const EdgeInsets.fromLTRB(
+                                        10,
+                                        0,
+                                        10,
+                                        12,
+                                      ),
                                       child: tools,
                                     ),
                                   ),

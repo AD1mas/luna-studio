@@ -32,7 +32,11 @@ extension _StudioActions on _StudioState {
       reset();
       if (fresh) {
         lib.tracks.add(
-          Track(result, folder: folder, lastOpened: DateTime.now().millisecondsSinceEpoch),
+          Track(
+            result,
+            folder: folder,
+            lastOpened: DateTime.now().millisecondsSinceEpoch,
+          ),
         );
         current = tracks.length - 1;
         filter.clear();
@@ -144,7 +148,9 @@ extension _StudioActions on _StudioState {
     for (final incoming in batch) {
       final usePreferred = !preferredUsed && preferredTargetId != null;
       if (usePreferred) preferredUsed = true;
-      if (lib.tracks.any((track) => signature(track.song) == signature(incoming))) {
+      if (lib.tracks.any(
+        (track) => signature(track.song) == signature(incoming),
+      )) {
         skipped++;
         continue;
       }
@@ -154,17 +160,17 @@ extension _StudioActions on _StudioState {
           : lib.active.where((track) => track.id == sourceId).toList();
       final preferredMatches = !usePreferred
           ? <Track>[]
-          : lib.active
-                .where((track) => track.id == preferredTargetId)
-                .toList();
+          : lib.active.where((track) => track.id == preferredTargetId).toList();
       final matches = sourceMatches.isNotEmpty
           ? sourceMatches
           : preferredMatches.isNotEmpty
           ? preferredMatches
           : lib.active
-                .where((track) =>
-                    track.song.title.trim().toLowerCase() ==
-                    incoming.title.trim().toLowerCase())
+                .where(
+                  (track) =>
+                      track.song.title.trim().toLowerCase() ==
+                      incoming.title.trim().toLowerCase(),
+                )
                 .toList();
 
       if (matches.isNotEmpty) {
@@ -250,17 +256,23 @@ extension _StudioActions on _StudioState {
               skipped++;
               continue;
             }
-            updates.add((selectedTrack, cloneSong(selectedTrack.song), [...selectedTrack.history]));
+            updates.add((
+              selectedTrack,
+              cloneSong(selectedTrack.song),
+              [...selectedTrack.history],
+            ));
             selectedTrack.remember(selectedTrack.song);
             selectedTrack.song = merged;
             continue;
           }
         }
       }
-      added.add(Track(
-        cloneSong(incoming),
-        folder: folders?[signature(incoming)] ?? folder,
-      ));
+      added.add(
+        Track(
+          cloneSong(incoming),
+          folder: folders?[signature(incoming)] ?? folder,
+        ),
+      );
     }
 
     if (added.isEmpty && updates.isEmpty) {
@@ -345,7 +357,8 @@ extension _StudioActions on _StudioState {
     try {
       final tree = folder == null
           ? lib.folders.where((item) => !lib.isFolderTrashed(item.id)).toList()
-          : lib.folderTree(folder.id)
+          : lib
+                .folderTree(folder.id)
                 .where((item) => !lib.isFolderTrashed(item.id))
                 .toList();
       final ids = tree.map((item) => item.id).toSet();
@@ -360,11 +373,16 @@ extension _StudioActions on _StudioState {
             },
         ],
         'songs': [
-          for (final track in lib.active.where((track) =>
-              folder == null
-                  ? (track.folder.isEmpty || ids.contains(track.folder))
-                  : ids.contains(track.folder)))
-            {'folder': track.folder, 'id': track.id, 'song': track.song.toJson()},
+          for (final track in lib.active.where(
+            (track) => folder == null
+                ? (track.folder.isEmpty || ids.contains(track.folder))
+                : ids.contains(track.folder),
+          ))
+            {
+              'folder': track.folder,
+              'id': track.id,
+              'song': track.song.toJson(),
+            },
         ],
       };
       await FilePicker.platform.saveFile(
@@ -380,74 +398,92 @@ extension _StudioActions on _StudioState {
   }
 
   Future<void> importFolderPackage(
-    Map<String, dynamic> package, String destination,
+    Map<String, dynamic> package,
+    String destination,
   ) async {
-    if (package['format'] != 'luna.bundle' || package['version'] != 1 ||
-        package['folders'] is! List || package['songs'] is! List) {
+    if (package['format'] != 'luna.bundle' ||
+        package['version'] != 1 ||
+        package['folders'] is! List ||
+        package['songs'] is! List) {
       throw const FormatException();
     }
     final oldFolders = [...lib.folders];
     try {
-    final folderMap = <String, String>{};
-    final pending = [
-      for (final raw in package['folders'] as List)
-        Map<String, dynamic>.from(raw as Map),
-    ];
-    while (pending.isNotEmpty) {
-      final ready = pending.where((raw) {
-        final parent = raw['parentId'];
-        return parent == null || folderMap.containsKey(parent);
-      }).toList();
-      if (ready.isEmpty) throw const FormatException();
-      for (final raw in ready) {
-        final oldId = raw['id'] as String;
-        final parent = raw['parentId'] == null
-            ? (destination.isEmpty ? null : destination)
-            : folderMap[raw['parentId'] as String];
-        final name = raw['name'] as String;
-        final siblings = lib.childrenOf(parent);
-        final existing = siblings.where(
-          (item) => !item.trash && item.name.toLowerCase() == name.toLowerCase(),
-        );
-        var importedName = name;
-        var suffix = 2;
-        while (existing.isEmpty &&
-            siblings.any((item) => item.name.toLowerCase() == importedName.toLowerCase())) {
-          importedName = '$name (імпорт $suffix)';
-          suffix++;
+      final folderMap = <String, String>{};
+      final pending = [
+        for (final raw in package['folders'] as List)
+          Map<String, dynamic>.from(raw as Map),
+      ];
+      while (pending.isNotEmpty) {
+        final ready = pending.where((raw) {
+          final parent = raw['parentId'];
+          return parent == null || folderMap.containsKey(parent);
+        }).toList();
+        if (ready.isEmpty) throw const FormatException();
+        for (final raw in ready) {
+          final oldId = raw['id'] as String;
+          final parent = raw['parentId'] == null
+              ? (destination.isEmpty ? null : destination)
+              : folderMap[raw['parentId'] as String];
+          final name = raw['name'] as String;
+          final siblings = lib.childrenOf(parent);
+          final existing = siblings.where(
+            (item) =>
+                !item.trash && item.name.toLowerCase() == name.toLowerCase(),
+          );
+          var importedName = name;
+          var suffix = 2;
+          while (existing.isEmpty &&
+              siblings.any(
+                (item) => item.name.toLowerCase() == importedName.toLowerCase(),
+              )) {
+            importedName = '$name (імпорт $suffix)';
+            suffix++;
+          }
+          final target = existing.isNotEmpty
+              ? existing.first
+              : lib.createFolder(importedName, parentId: parent);
+          folderMap[oldId] = target.id;
+          pending.remove(raw);
         }
-        final target = existing.isNotEmpty
-            ? existing.first
-            : lib.createFolder(importedName, parentId: parent);
-        folderMap[oldId] = target.id;
-        pending.remove(raw);
       }
-    }
-    final imported = <Song>[];
-    final destinations = <String, String>{};
-    final sourceIds = <String, String>{};
-    for (final raw in package['songs'] as List) {
-      final item = Map<String, dynamic>.from(raw as Map);
-      final sourceFolder = item['folder'] as String?;
-      final folderId = sourceFolder == null || sourceFolder.isEmpty
-          ? destination
-          : folderMap[sourceFolder];
-      if (folderId == null) throw const FormatException();
-      final songJson = Map<String, dynamic>.from(item['song'] as Map);
-      final parsed = unpack(jsonEncode({'version': 1, 'songs': [songJson]})).single;
-      imported.add(parsed);
-      destinations[signature(parsed)] = folderId;
-      if (item['id'] is String) sourceIds[signature(parsed)] = item['id'] as String;
-    }
-    final importedResult = imported.isEmpty
-        ? false
-        : await importSongs(imported, folders: destinations, sourceIds: sourceIds);
-    if (importedResult == null ||
-        (importedResult == false && !await save())) {
-      throw StateError('save-failed');
-    }
+      final imported = <Song>[];
+      final destinations = <String, String>{};
+      final sourceIds = <String, String>{};
+      for (final raw in package['songs'] as List) {
+        final item = Map<String, dynamic>.from(raw as Map);
+        final sourceFolder = item['folder'] as String?;
+        final folderId = sourceFolder == null || sourceFolder.isEmpty
+            ? destination
+            : folderMap[sourceFolder];
+        if (folderId == null) throw const FormatException();
+        final songJson = Map<String, dynamic>.from(item['song'] as Map);
+        final parsed = unpack(
+          jsonEncode({
+            'version': 1,
+            'songs': [songJson],
+          }),
+        ).single;
+        imported.add(parsed);
+        destinations[signature(parsed)] = folderId;
+        if (item['id'] is String)
+          sourceIds[signature(parsed)] = item['id'] as String;
+      }
+      final importedResult = imported.isEmpty
+          ? false
+          : await importSongs(
+              imported,
+              folders: destinations,
+              sourceIds: sourceIds,
+            );
+      if (importedResult == null ||
+          (importedResult == false && !await save())) {
+        throw StateError('save-failed');
+      }
     } catch (_) {
-      lib.folders..clear()..addAll(oldFolders);
+      lib.folders
+        ..clear()
+        ..addAll(oldFolders);
       rethrow;
     }
   }
@@ -460,11 +496,8 @@ extension _StudioActions on _StudioState {
         builder: (_) => ExplorerPage(
           onSave: save,
           onImport: (folder) => backup(false, folder: folder ?? ''),
-          onImportTrack: (track) => backup(
-            false,
-            folder: track.folder,
-            targetTrackId: track.id,
-          ),
+          onImportTrack: (track) =>
+              backup(false, folder: track.folder, targetTrackId: track.id),
           onExport: exportLibrary,
           onExportTrack: (track) => backup(
             true,
@@ -543,7 +576,12 @@ extension _StudioActions on _StudioState {
 
   Future<void> action(int value) async {
     if (value == 3) {
-      await backup(true, single: true, targetSong: song, targetTrackId: selected.id);
+      await backup(
+        true,
+        single: true,
+        targetSong: song,
+        targetTrackId: selected.id,
+      );
       return;
     }
     if (value == 4) {
@@ -627,15 +665,19 @@ extension _StudioActions on _StudioState {
               ? 'Luna-song.json'
               : 'Luna-${DateTime.now().millisecondsSinceEpoch}.json',
           bytes: Uint8List.fromList(
-            utf8.encode(single
-                ? jsonEncode({
-                    'format': 'luna.song',
-                    'version': 1,
-                    'id': targetTrackId,
-                    'memoIncluded': false,
-                    'song': unpack(shareScore(targetSong ?? song)).single.toJson(),
-                  })
-                : pack(songs)),
+            utf8.encode(
+              single
+                  ? jsonEncode({
+                      'format': 'luna.song',
+                      'version': 1,
+                      'id': targetTrackId,
+                      'memoIncluded': false,
+                      'song': unpack(
+                        shareScore(targetSong ?? song),
+                      ).single.toJson(),
+                    })
+                  : pack(songs),
+            ),
           ),
         );
       } else {
@@ -650,15 +692,20 @@ extension _StudioActions on _StudioState {
         if (src.extension?.toLowerCase() == 'json') {
           final decoded = jsonDecode(text);
           if (decoded is Map && decoded['format'] == 'luna.bundle') {
-            await importFolderPackage(Map<String, dynamic>.from(decoded), folder);
+            await importFolderPackage(
+              Map<String, dynamic>.from(decoded),
+              folder,
+            );
           } else if (decoded is Map && decoded['format'] == 'luna.song') {
             if (decoded['version'] != 1 || decoded['song'] is! Map) {
               throw const FormatException();
             }
-            final parsed = unpack(jsonEncode({
-              'version': 1,
-              'songs': [decoded['song']],
-            })).single;
+            final parsed = unpack(
+              jsonEncode({
+                'version': 1,
+                'songs': [decoded['song']],
+              }),
+            ).single;
             await importSongs(
               [parsed],
               folder: folder,
