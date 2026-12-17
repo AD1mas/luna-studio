@@ -761,7 +761,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                     ? 0
                     : ((playheadTick - arrangement!.loopStartTick) /
                             (arrangement!.loopEndTick - arrangement!.loopStartTick))
-                        .clamp(0.0, 1.0),
+                        .clamp(0.0, 1.0)
+                        .toDouble(),
               ),
               const SizedBox(height: 6),
               Text(
