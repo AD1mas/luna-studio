@@ -274,7 +274,7 @@ extension _StudioActions on _StudioState {
           ? 'Імпортовано нових · ${added.length} · оновлено · ${updates.length} · пропущено · $skipped'
           : 'Імпорт скасовано. Початкові композиції не змінено.',
     );
-    return ok;
+    return ok ? true : null;
   }
 
   List<Track> get visibleTracks {
