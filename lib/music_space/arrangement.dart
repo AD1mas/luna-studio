@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../music/music.dart';
 export '../music/music.dart' show MusicalMode;
 
@@ -272,6 +274,36 @@ class MusicArrangement {
           note.velocity.isFinite &&
           note.velocity >= 0 &&
           note.velocity <= 1,
+    );
+  }
+}
+
+/// Portable event-sequence format. This stores musical instructions, not audio.
+class ArrangementSequenceCodec {
+  static const format = 'luma.music-arrangement';
+  static const currentVersion = 1;
+
+  static String encode(MusicArrangement arrangement) {
+    if (!arrangement.isValid) {
+      throw ArgumentError('Некоректне аранжування.');
+    }
+    return const JsonEncoder.withIndent('  ').convert({
+      'format': format,
+      'version': currentVersion,
+      'arrangement': arrangement.toJson(),
+    });
+  }
+
+  static MusicArrangement decode(String source) {
+    final decoded = jsonDecode(source);
+    if (decoded is! Map<String, dynamic> ||
+        decoded['format'] != format ||
+        decoded['version'] != currentVersion ||
+        decoded['arrangement'] is! Map) {
+      throw const FormatException('Невідомий формат послідовності Luma.');
+    }
+    return MusicArrangement.fromJson(
+      Map<String, dynamic>.from(decoded['arrangement'] as Map),
     );
   }
 }
