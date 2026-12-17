@@ -764,19 +764,21 @@ class _EditorState extends State<Editor> {
                       if (_segments == null)
                         PopupMenuButton<int>(
                           tooltip: 'Каподастр',
-                        onSelected: (v) => whole(withCapo(body.text, v)),
-                        itemBuilder: (_) => [
-                          for (int n = 0; n <= 12; n++)
-                            PopupMenuItem(
-                              value: n,
-                              child: Text(n == 0 ? 'Без каподастра' : 'Лад $n'),
-                            ),
-                        ],
-                        child: Chip(
-                          label: Text('Капо · ${capoOf(body.text)}'),
-                          avatar: const Icon(Icons.tune),
+                          onSelected: (v) => whole(withCapo(body.text, v)),
+                          itemBuilder: (_) => [
+                            for (int n = 0; n <= 12; n++)
+                              PopupMenuItem(
+                                value: n,
+                                child: Text(
+                                  n == 0 ? 'Без каподастра' : 'Лад $n',
+                                ),
+                              ),
+                          ],
+                          child: Chip(
+                            label: Text('Капо · ${capoOf(body.text)}'),
+                            avatar: const Icon(Icons.tune),
+                          ),
                         ),
-                      ),
                     ],
                   ),
                   const SizedBox(height: 10),
