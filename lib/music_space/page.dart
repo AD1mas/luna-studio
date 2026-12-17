@@ -386,6 +386,19 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     unawaited(audio.setMasterVolume(value));
   }
 
+  Future<void> updateLooping(bool value) async {
+    final position = playing ? audio.positionTick : resumeTick;
+    setState(() => looping = value);
+    if (playing && arrangement != null) {
+      await audio.start(
+        arrangement!,
+        looping: value,
+        fromTick: position,
+        masterVolume: volume,
+      );
+    }
+  }
+
   String _formatDuration(double seconds) {
     final total = seconds.round();
     final minutes = total ~/ 60;
@@ -736,7 +749,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                       const Text('Loop'),
                       Switch(
                         value: looping,
-                        onChanged: (value) => setState(() => looping = value),
+                        onChanged: updateLooping,
                       ),
                     ],
                   ),
