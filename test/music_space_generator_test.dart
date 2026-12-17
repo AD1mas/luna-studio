@@ -35,6 +35,14 @@ void main() {
         containsAll(ArrangementTrackKind.values.take(4)),
       );
       expect(arrangement.notes, isNotEmpty);
+      final simultaneousTracks = arrangement.notes
+          .where((note) => note.startTick == 0)
+          .map((note) => note.trackId)
+          .toSet();
+      expect(
+        simultaneousTracks,
+        containsAll(['percussion', 'bass', 'harmony']),
+      );
       expect(arrangement.notes.every((note) => note.startTick >= 0), isTrue);
       expect(
         arrangement.notes.every(
