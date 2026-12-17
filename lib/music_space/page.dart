@@ -1134,6 +1134,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                       final tokens = chordTokens.toList();
                       tokens.removeAt(index);
                       progression.text = tokens.join(' ');
+                      _updateDetectedKey();
                       invalidateArrangement();
                     },
                   ),
@@ -1222,7 +1223,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 ),
                 if (chordTokens.isNotEmpty)
                   DropdownButton<int>(
-                    value: selectedChordIndex.clamp(0, chordTokens.length - 1),
+                    value: selectedChordIndex.clamp(0, chordTokens.length - 1).toInt(),
                     items: [
                       for (var index = 0; index < chordTokens.length; index++)
                         DropdownMenuItem(
