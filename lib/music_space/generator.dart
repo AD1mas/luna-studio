@@ -153,6 +153,7 @@ class GenrePatternGenerator {
     for (var chordIndex = 0; chordIndex < chords.length; chordIndex++) {
       final chord = chords[chordIndex];
       final chordStart = chordIndex * barsPerChord * barTicks;
+      final chordPitchClasses = chord.tones;
       final chordTones = _chordVoicing(chord);
       final bassRoot = 36 + (chord.bass ?? chord.root);
       final bassFifth = 36 + (chord.root + 7) % 12;
@@ -177,7 +178,11 @@ class GenrePatternGenerator {
           if (bassOn) {
             final isRoot = beat == 0;
             final passing =
-                style == BackingStyle.blues && beatsPerBar == 4 && beat == 3;
+                style == BackingStyle.blues &&
+                beatsPerBar == 4 &&
+                bar == barsPerChord - 1 &&
+                beat == beatsPerBar - 1 &&
+                chordIndex < chords.length - 1;
             add(
               trackId: 'bass',
               startTick: at,
@@ -252,7 +257,9 @@ class GenrePatternGenerator {
             BackingStyle.blues => beat.isOdd,
           };
           if (melodyOn) {
-            final chordTone = chordTones[(beat + bar) % chordTones.length];
+            final chordTone = chordPitchClasses[
+              (beat + bar) % chordPitchClasses.length
+            ];
             final rawPitch = style == BackingStyle.blues
                 ? 72 + chord.root + _blues[(beat + bar) % _blues.length]
                 : 72 + chordTone;
