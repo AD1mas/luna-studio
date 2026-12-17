@@ -15,11 +15,23 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   final player = AudioPlayer();
   final progression = TextEditingController(text: 'Am F C G');
   int tab = 0, bpm = 92, meter = 4, root = 9;
-  bool playing = false, scaleOnly = false;
+  bool playing = false;
+  double volume = .8;
   BackingStyle style = BackingStyle.acoustic;
   BackingTrack? track;
   String? error;
-  static const scale = [0, 2, 4, 5, 7, 9, 11];
+  static const scales = {
+    BackingStyle.acoustic: [0, 2, 4, 5, 7, 9, 11],
+    BackingStyle.ballad: [0, 2, 4, 5, 7, 9, 11],
+    BackingStyle.rock: [0, 3, 5, 7, 10],
+    BackingStyle.blues: [0, 3, 5, 6, 7, 10],
+  };
+  static const chordQualities = <String, String>{
+    '': 'Мажор', 'm': 'Мінор', '7': 'Домінантсептакорд',
+    'm7': 'Мінорний септакорд', 'maj7': 'Мажорний септакорд',
+    'sus4': 'Sus4', 'sus2': 'Sus2', '5': 'Квінтакорд',
+    'dim': 'Зменшений', 'aug': 'Збільшений',
+  };
   static const roots = [
     'C',
     'C#',
@@ -38,6 +50,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   @override
   void initState() {
     super.initState();
+    player.setVolume(volume);
     player.onPlayerComplete.listen((_) {
       if (mounted) setState(() => playing = false);
     });
@@ -50,12 +63,53 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     super.dispose();
   }
 
+  Future<void> stopPlayback() async {
+    await player.stop();
+    if (mounted) setState(() => playing = false);
+  }
+
   void invalidateTrack() {
-    player.stop();
-    setState(() {
-      track = null;
-      playing = false;
-    });
+    stopPlayback();
+    setState(() => track = null);
+  }
+
+  Future<void> chooseChord() async {
+    var selectedRoot = 0;
+    var selectedQuality = '';
+    final chord = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, refresh) => AlertDialog(
+          title: const Text('Додати акорд'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<int>(
+                value: selectedRoot,
+                decoration: const InputDecoration(labelText: 'Основна нота'),
+                items: List.generate(12, (i) => DropdownMenuItem(value: i, child: Text(roots[i]))),
+                onChanged: (v) => refresh(() => selectedRoot = v ?? 0),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: selectedQuality,
+                decoration: const InputDecoration(labelText: 'Тип акорду'),
+                items: chordQualities.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
+                onChanged: (v) => refresh(() => selectedQuality = v ?? ''),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Скасувати')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, '${roots[selectedRoot]}$selectedQuality'), child: const Text('Додати')),
+          ],
+        ),
+      ),
+    );
+    if (chord == null || !mounted) return;
+    final current = progression.text.trim();
+    progression.text = current.isEmpty ? chord : '$current $chord';
+    invalidateTrack();
   }
 
   Future<void> generate() async {
@@ -117,7 +171,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       children: [
         NavigationBar(
           selectedIndex: tab,
-          onDestinationSelected: (v) => setState(() => tab = v),
+          onDestinationSelected: (v) {
+            stopPlayback();
+            setState(() => tab = v);
+          },
           destinations: const [
             NavigationDestination(
               icon: Icon(Icons.queue_music),
@@ -145,7 +202,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         style: Theme.of(context).textTheme.headlineSmall,
       ),
       const Text(
-        'Введи акорди через пробіл або кому. Кожен акорд звучить два такти.',
+        'Введи акорди вручну або додай їх зі списку. Кожен акорд звучить два такти.',
       ),
       const SizedBox(height: 14),
       TextField(
@@ -156,6 +213,19 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           hintText: 'Am F C G',
         ),
         onChanged: (_) => invalidateTrack(),
+      ),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final chord in progression.text.trim().split(RegExp(r'\\s+')).where((v) => v.isNotEmpty))
+            InputChip(label: Text(chord), onDeleted: () {
+              final items = progression.text.trim().split(RegExp(r'\\s+')).where((v) => v.isNotEmpty && v != chord).toList();
+              progression.text = items.join(' ');
+              invalidateTrack();
+            }),
+          ActionChip(avatar: const Icon(Icons.add), label: const Text('Обрати акорд'), onPressed: chooseChord),
+        ],
       ),
       Row(
         children: [
@@ -168,10 +238,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         min: 40,
         max: 220,
         divisions: 180,
-        onChanged: (v) => setState(() {
-          bpm = v.round();
-          track = null;
-        }),
+        onChanged: (v) {
+          stopPlayback();
+          setState(() { bpm = v.round(); track = null; });
+        },
       ),
       Row(
         children: [
@@ -185,10 +255,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               DropdownMenuItem(value: 6, child: Text('6/4')),
               DropdownMenuItem(value: 7, child: Text('7/4')),
             ],
-            onChanged: (v) => setState(() {
-              meter = v ?? 4;
-              track = null;
-            }),
+            onChanged: (v) {
+              stopPlayback();
+              setState(() { meter = v ?? 4; track = null; });
+            },
           ),
         ],
       ),
@@ -202,12 +272,18 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           ),
           DropdownMenuItem(value: BackingStyle.rock, child: Text('Рок')),
           DropdownMenuItem(value: BackingStyle.ballad, child: Text('Балада')),
+          DropdownMenuItem(value: BackingStyle.blues, child: Text('Блюз')),
         ],
-        onChanged: (v) => setState(() {
-          style = v ?? BackingStyle.acoustic;
-          track = null;
-        }),
+        onChanged: (v) {
+          stopPlayback();
+          setState(() { style = v ?? BackingStyle.acoustic; track = null; });
+        },
       ),
+      Row(children: [const Expanded(child: Text('Гучність')), Text('${(volume * 100).round()}%')]),
+      Slider(value: volume, min: 0, max: 1, divisions: 20, onChanged: (v) {
+        setState(() => volume = v);
+        player.setVolume(v);
+      }),
       const SizedBox(height: 16),
       FilledButton.icon(
         onPressed: generate,
@@ -275,34 +351,23 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     padding: const EdgeInsets.all(20),
     children: [
       Text('Гітарний гриф', style: Theme.of(context).textTheme.headlineSmall),
-      const Text(
-        'Ноти на всіх струнах стандартного строю. Натисни ноту, щоб почути її.',
+      const Text('Тоніка й жанр визначають підсвічування. Сірі ноти лежать поза вибраною гамою.'),
+      DropdownButtonFormField<int>(
+        value: root,
+        decoration: const InputDecoration(labelText: 'Тоніка'),
+        items: List.generate(12, (i) => DropdownMenuItem(value: i, child: Text(roots[i]))),
+        onChanged: (v) { stopPlayback(); setState(() => root = v ?? 9); },
       ),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: const Text('Показати лише мажорну гаму'),
-        value: scaleOnly,
-        onChanged: (v) => setState(() => scaleOnly = v),
-      ),
-      if (scaleOnly)
-        DropdownButtonFormField<int>(
-          initialValue: root,
-          decoration: const InputDecoration(labelText: 'Тоніка'),
-          items: List.generate(
-            12,
-            (i) => DropdownMenuItem(value: i, child: Text(roots[i])),
-          ),
-          onChanged: (v) => setState(() => root = v ?? 9),
-        ),
+      const SizedBox(height: 12),
+      Text('Характер: ${style.name == 'blues' ? 'Блюз' : style.name == 'rock' ? 'Рок' : style.name == 'ballad' ? 'Балада' : 'Акустика'}'),
       const SizedBox(height: 12),
       FretboardView(
         frets: 17,
         cellWidth: 52,
         cellHeight: 46,
-        showAllNotes: !scaleOnly,
-        highlightPitchClasses: scaleOnly
-            ? {for (final interval in scale) (root + interval) % 12}
-            : null,
+        showAllNotes: false,
+        showMutedNotes: true,
+        highlightPitchClasses: {for (final interval in scales[style]!) (root + interval) % 12},
         rootPitchClass: root,
         onNoteTap: playTone,
       ),
@@ -317,6 +382,11 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         'Синтез використовує плавну атаку й загасання; рівень міксу обмежується до піку без кліпінгу.',
       ),
       const SizedBox(height: 16),
+      Row(children: [const Expanded(child: Text('Гучність')), Text('${(volume * 100).round()}%')]),
+      Slider(value: volume, min: 0, max: 1, divisions: 20, onChanged: (v) {
+        setState(() => volume = v);
+        player.setVolume(v);
+      }),
       FilledButton.icon(
         onPressed: () => playTone(69),
         icon: const Icon(Icons.hearing),
