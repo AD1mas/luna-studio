@@ -102,16 +102,22 @@ void main() {
 
   test('rejects incomplete or out-of-range song key metadata', () {
     expect(
-      () => unpack('{"version":1,"songs":[{"title":"X","body":"","memo":"","keyRoot":12,"keyMode":"major"}]}'),
+      () => unpack(
+        '{"version":1,"songs":[{"title":"X","body":"","memo":"","keyRoot":12,"keyMode":"major"}]}',
+      ),
       throwsFormatException,
     );
     expect(
-      () => unpack('{"version":1,"songs":[{"title":"X","body":"","memo":"","keyRoot":0}]}'),
+      () => unpack(
+        '{"version":1,"songs":[{"title":"X","body":"","memo":"","keyRoot":0}]}',
+      ),
       throwsFormatException,
     );
   });
 
-  test('scale definitions distinguish key, scale, and melodic-minor direction', () {
+  test(
+    'scale definitions distinguish key, scale, and melodic-minor direction',
+    () {
     expect(
       ScaleDefinition.pitchClasses(9, MusicalScale.harmonicMinor),
       [9, 11, 0, 2, 4, 5, 8],
@@ -121,14 +127,19 @@ void main() {
       [9, 11, 0, 2, 4, 6, 8],
     );
     expect(
-      ScaleDefinition.pitchClasses(9, MusicalScale.melodicMinor, descending: true),
+      ScaleDefinition.pitchClasses(
+        9,
+        MusicalScale.melodicMinor,
+        descending: true,
+      ),
       [9, 11, 0, 2, 4, 5, 7],
     );
     expect(
       ScaleDefinition.pitchClasses(0, MusicalScale.blues),
       [0, 3, 5, 6, 7, 10],
     );
-  });
+    },
+  );
 
   test('legacy songs default to a 4/4 meter without a forced rhythm', () {
     final restored = unpack(
