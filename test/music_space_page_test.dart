@@ -17,7 +17,17 @@ void main() {
 
       expect(find.text('Генератор backing track'), findsOneWidget);
       expect(find.text('Гармонія'), findsWidgets);
+      await tester.scrollUntilVisible(
+        find.text('Мікшер доріжок'),
+        360,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Мікшер доріжок'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Згенерувати акомпанемент'),
+        360,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Згенерувати акомпанемент'), findsOneWidget);
 
       await tester.tap(find.text('Навчання'));
