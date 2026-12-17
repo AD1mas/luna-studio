@@ -152,7 +152,7 @@ class ArrangementAudioBackend {
         if (source == null) {
           final waveform = switch (track.kind) {
             ArrangementTrackKind.bass => WaveForm.triangle,
-            ArrangementTrackKind.chords => WaveForm.fsaw,
+            ArrangementTrackKind.chords => WaveForm.saw,
             ArrangementTrackKind.melody => WaveForm.sin,
             _ => WaveForm.triangle,
           };
