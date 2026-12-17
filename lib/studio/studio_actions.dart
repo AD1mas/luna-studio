@@ -486,7 +486,7 @@ extension _StudioActions on _StudioState {
 
   Future<void> action(int value) async {
     if (value == 3) {
-      await backup(true, single: true);
+      await backup(true, single: true, targetSong: song, targetTrackId: selected.id);
       return;
     }
     if (value == 4) {
