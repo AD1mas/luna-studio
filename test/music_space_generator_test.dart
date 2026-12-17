@@ -38,7 +38,8 @@ void main() {
       expect(arrangement.notes.every((note) => note.startTick >= 0), isTrue);
       expect(
         arrangement.notes.every(
-          (note) => note.startTick + note.durationTicks <= arrangement.loopEndTick,
+          (note) =>
+              note.startTick + note.durationTicks <= arrangement.loopEndTick,
         ),
         isTrue,
       );
@@ -72,14 +73,15 @@ void main() {
       expect(rock.durationSeconds, ballad.durationSeconds);
       expect(ballad.durationSeconds, blues.durationSeconds);
       expect(
-        {acoustic.notes.length, rock.notes.length, ballad.notes.length, blues.notes.length}
-            .length,
+        {
+          acoustic.notes.length,
+          rock.notes.length,
+          ballad.notes.length,
+          blues.notes.length,
+        }.length,
         greaterThan(1),
       );
-      expect(
-        blues.notes.where((note) => note.trackId == 'melody'),
-        isNotEmpty,
-      );
+      expect(blues.notes.where((note) => note.trackId == 'melody'), isNotEmpty);
     });
 
     test('rejects incomplete key metadata and invalid generator settings', () {
