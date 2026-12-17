@@ -73,6 +73,13 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     setState(() => track = null);
   }
 
+  List<String> get chordTokens => progression.text
+      .replaceAll(',', ' ')
+      .replaceAll('|', ' ')
+      .split(RegExp(r'\s+'))
+      .where((v) => v.isNotEmpty)
+      .toList();
+
   Future<void> chooseChord() async {
     var selectedRoot = 0;
     var selectedQuality = '';
@@ -176,18 +183,14 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             setState(() => tab = v);
           },
           destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.queue_music),
-              label: 'Акомпанемент',
-            ),
-            NavigationDestination(icon: Icon(Icons.piano), label: 'Гриф'),
+            NavigationDestination(icon: Icon(Icons.queue_music), label: 'Майстерня'),
             NavigationDestination(icon: Icon(Icons.graphic_eq), label: 'Звук'),
           ],
         ),
         Expanded(
           child: IndexedStack(
             index: tab,
-            children: [backing(), fretboard(), audioCheck()],
+            children: [backing(), audioCheck()],
           ),
         ),
       ],
@@ -218,9 +221,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         spacing: 8,
         runSpacing: 8,
         children: [
-          for (final chord in progression.text.trim().split(RegExp(r'\\s+')).where((v) => v.isNotEmpty))
+          for (final chord in chordTokens)
             InputChip(label: Text(chord), onDeleted: () {
-              final items = progression.text.trim().split(RegExp(r'\\s+')).where((v) => v.isNotEmpty && v != chord).toList();
+              final items = chordTokens;
+              items.remove(chord);
               progression.text = items.join(' ');
               invalidateTrack();
             }),
@@ -279,7 +283,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           setState(() { style = v ?? BackingStyle.acoustic; track = null; });
         },
       ),
-      Row(children: [const Expanded(child: Text('Гучність')), Text('${(volume * 100).round()}%')]),
+      ...fretboardSection(),
+            Row(children: [const Expanded(child: Text('Гучність')), Text('${(volume * 100).round()}%')]),
       Slider(value: volume, min: 0, max: 1, divisions: 20, onChanged: (v) {
         setState(() => volume = v);
         player.setVolume(v);
@@ -347,32 +352,30 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     ],
   );
 
-  Widget fretboard() => ListView(
-    padding: const EdgeInsets.all(20),
-    children: [
-      Text('Гітарний гриф', style: Theme.of(context).textTheme.headlineSmall),
-      const Text('Тоніка й жанр визначають підсвічування. Сірі ноти лежать поза вибраною гамою.'),
-      DropdownButtonFormField<int>(
-        value: root,
-        decoration: const InputDecoration(labelText: 'Тоніка'),
-        items: List.generate(12, (i) => DropdownMenuItem(value: i, child: Text(roots[i]))),
-        onChanged: (v) { stopPlayback(); setState(() => root = v ?? 9); },
-      ),
-      const SizedBox(height: 12),
-      Text('Характер: ${style.name == 'blues' ? 'Блюз' : style.name == 'rock' ? 'Рок' : style.name == 'ballad' ? 'Балада' : 'Акустика'}'),
-      const SizedBox(height: 12),
-      FretboardView(
-        frets: 17,
-        cellWidth: 52,
-        cellHeight: 46,
-        showAllNotes: false,
-        showMutedNotes: true,
-        highlightPitchClasses: {for (final interval in scales[style]!) (root + interval) % 12},
-        rootPitchClass: root,
-        onNoteTap: playTone,
-      ),
-    ],
-  );
+  List<Widget> fretboardSection() => [
+    const SizedBox(height: 24),
+    Text('Гриф у вибраній тональності', style: Theme.of(context).textTheme.titleLarge),
+    const Text('Тоніка й жанр визначають підсвічування. Сірі ноти лежать поза вибраною гамою.'),
+    DropdownButtonFormField<int>(
+      value: root,
+      decoration: const InputDecoration(labelText: 'Тоніка'),
+      items: List.generate(12, (i) => DropdownMenuItem(value: i, child: Text(roots[i]))),
+      onChanged: (v) { stopPlayback(); setState(() => root = v ?? 9); },
+    ),
+    const SizedBox(height: 12),
+    Text('Характер: ${style.name == 'blues' ? 'Блюз' : style.name == 'rock' ? 'Рок' : style.name == 'ballad' ? 'Балада' : 'Акустика'}'),
+    const SizedBox(height: 12),
+    FretboardView(
+      frets: 17,
+      cellWidth: 52,
+      cellHeight: 46,
+      showAllNotes: false,
+      showMutedNotes: true,
+      highlightPitchClasses: {for (final interval in scales[style]!) (root + interval) % 12},
+      rootPitchClass: root,
+      onNoteTap: playTone,
+    ),
+  ];
 
   Widget audioCheck() => ListView(
     padding: const EdgeInsets.all(20),
