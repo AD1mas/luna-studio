@@ -24,7 +24,11 @@ class Song {
   }) : rhythmPattern = rhythmPattern ?? [],
        sectionRhythms = sectionRhythms ?? {},
        segments = segments == null ? null : cloneSegments(segments) {
-    if (this.segments != null) syncSegmentBody();
+    if (this.segments != null) {
+      if (!validSegmentsData(this.segments)) throw const FormatException();
+      syncSegmentBody();
+      if (body.length > 100000) throw const FormatException();
+    }
   }
 
   bool get usesSegments => segments != null;
@@ -54,6 +58,7 @@ class Song {
     }
     final definitions = <String, dynamic>{};
     final order = <Map<String, dynamic>>[];
+    final knownBodies = <String, String>{};
     for (var i = 0; i < starts.length; i++) {
       final start = starts[i];
       final end = i + 1 < starts.length ? starts[i + 1] : lines.length;
@@ -62,8 +67,14 @@ class Song {
       final heading = RegExp(r'^\s*#+\s*(.+?)\s*$', multiLine: true)
           .firstMatch(chunk);
       final name = heading?[1]?.trim() ?? 'Частина ${definitions.length + 1}';
+      final existing = knownBodies[chunk];
+      if (existing != null) {
+        order.add({'type': 'segment', 'id': existing});
+        continue;
+      }
       final id = 'segment_${definitions.length + 1}';
       definitions[id] = {'name': name, 'body': chunk};
+      knownBodies[chunk] = id;
       order.add({'type': 'segment', 'id': id});
     }
     if (definitions.isEmpty) {
