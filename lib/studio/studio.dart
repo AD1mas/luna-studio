@@ -16,6 +16,8 @@ import '../sync/cloud.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../shared/art.dart';
 import 'editor.dart';
+import '../music_space/page.dart';
+import '../music_space/fretboard.dart';
 import '../explorer/page.dart';
 
 part 'studio_state.dart';

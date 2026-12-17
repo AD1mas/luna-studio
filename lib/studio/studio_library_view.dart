@@ -166,6 +166,18 @@ extension _StudioLibraryView on _StudioState {
               openExplorer();
             },
           ),
+          ListTile(
+            leading: const Icon(Icons.library_music_outlined),
+            title: const Text('Музична майстерня'),
+            subtitle: const Text('Акомпанемент · Гриф · Звук'),
+            onTap: () {
+              closeDrawer();
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const MusicWorkspacePage()),
+              );
+            },
+          ),
           const Divider(height: 1),
           if (kIsWeb)
             ListTile(
@@ -437,113 +449,14 @@ extension _StudioLibraryView on _StudioState {
             onSelectionChanged: (s) => updateState(() => all = s.first),
           ),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              Column(
-                children: [
-                  for (int j = 5; j >= 0; j--)
-                    SizedBox(
-                      height: 37,
-                      width: 22,
-                      child: Center(
-                        child: Text(
-                          notes[tuning[j] % 12],
-                          style: TextStyle(color: context.soft),
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: 32),
-                ],
-              ),
-              Expanded(
-                child: Scrollbar(
-                  controller: neck,
-                  thumbVisibility: true,
-                  child: SingleChildScrollView(
-                    controller: neck,
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (int n = 0; n <= 15; n++)
-                          Column(
-                            children: [
-                              for (int j = 5; j >= 0; j--)
-                                InkWell(
-                                  onTap: () => sound([
-                                    tuning[j] + n + capoOf(song.body),
-                                  ]),
-                                  child: Container(
-                                    width: 49,
-                                    height: 37,
-                                    decoration: BoxDecoration(
-                                      color: n == 0
-                                          ? ink
-                                          : const Color(0xff312c38),
-                                      border: Border(
-                                        right: BorderSide(
-                                          width: n == 0 ? 3 : 1,
-                                          color: Colors.white30,
-                                        ),
-                                      ),
-                                    ),
-                                    child: Stack(
-                                      alignment: Alignment.center,
-                                      children: [
-                                        Container(
-                                          height: .7 + (5 - j) * .27,
-                                          color: Colors.white38,
-                                        ),
-                                        if (all
-                                            ? c.tones.contains(
-                                                (tuning[j] + n) % 12,
-                                              )
-                                            : f[j] == n)
-                                          CircleAvatar(
-                                            radius: 14,
-                                            backgroundColor:
-                                                (tuning[j] + n) % 12 == c.root
-                                                ? mint
-                                                : accent,
-                                            child: Text(
-                                              notes[(tuning[j] + n) % 12],
-                                              style: const TextStyle(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w700,
-                                                color: ink,
-                                              ),
-                                            ),
-                                          )
-                                        else if (!all && n == 0 && f[j] < 0)
-                                          const Text(
-                                            '×',
-                                            style: TextStyle(
-                                              color: Colors.white,
-                                              backgroundColor: ink,
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              SizedBox(
-                                height: 32,
-                                child: Text(
-                                  '$n',
-                                  style: TextStyle(
-                                    height: 1.8,
-                                    color: context.soft,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
+          FretboardView(
+            controller: neck,
+            fingering: f,
+            highlightPitchClasses: all ? c.tones.toSet() : null,
+            rootPitchClass: c.root,
+            showAllNotes: all,
+            mutedMarkers: !all,
+            onNoteTap: (midi) => sound([midi + capoOf(song.body)]),
           ),
           const SizedBox(height: 12),
           Text(
