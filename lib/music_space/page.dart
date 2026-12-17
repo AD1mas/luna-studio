@@ -230,9 +230,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     final chordText = saved.sourceChords.join(' ');
     progression.text = chordText;
     final styleName = saved.generatorStyle;
-    final restoredStyle = BackingStyle.values
+    final matchingStyles = BackingStyle.values
         .where((value) => value.name == styleName)
-        .firstOrNull;
+        .toList(growable: false);
     setState(() {
       arrangement = saved;
       bpm = saved.bpm;
@@ -243,7 +243,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       if (saved.keyMode != null) {
         minorMode = saved.keyMode == MusicalMode.minor;
       }
-      if (restoredStyle != null) style = restoredStyle;
+      if (matchingStyles.isNotEmpty) style = matchingStyles.first;
       for (final track in saved.tracks) {
         muted[track.id] = track.muted;
         solo[track.id] = track.solo;
