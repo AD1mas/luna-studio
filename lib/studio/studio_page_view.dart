@@ -94,6 +94,7 @@ extension _StudioPageView on _StudioState {
       if (lib.drafts.isNotEmpty)
         (id: 4, icon: Icons.edit_note, label: 'Чернетки'),
       (id: 2, icon: Icons.delete_outline, label: 'У кошик цього пристрою'),
+      (id: 3, icon: Icons.file_download_outlined, label: 'Експортувати композицію'),
     ], action);
     final status = SizedBox(
       width: double.infinity,
