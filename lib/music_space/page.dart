@@ -118,6 +118,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   void initState() {
     super.initState();
     audio = ArrangementAudioBackend();
+    unawaited(audio.setMasterVolume(volume));
     _positionTimer = Timer.periodic(const Duration(milliseconds: 100), (_) {
       if (!mounted || !playing || arrangement == null) return;
       final position = audio.positionTick;
