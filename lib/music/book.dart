@@ -128,18 +128,159 @@ String renderSegmentBody(Map<String, dynamic> data) {
 
 bool validSegmentsData(Object? raw) {
   if (raw is! Map) return false;
-  if (raw.keys.toSet().difference({'version', 'definitions', 'order'}).isNotEmpty ||
+  if (raw.keys
+          .toSet()
+          .difference({'version', 'definitions', 'order'})
+          .isNotEmpty ||
       raw['version'] != 1 ||
       raw['definitions'] is! Map ||
       raw['order'] is! List) return false;
   final definitions = Map<String, dynamic>.from(raw['definitions'] as Map);
   final order = raw['order'] as List;
-  if (definitions.isEmpty || definitions.length > 100 || order.isEmpty || order.length > 500) {
+  if (definitions.isEmpty ||
+      definitions.length > 100 ||
+      order.isEmpty ||
+      order.length > 500) {
     return false;
   }
   for (final entry in definitions.entries) {
-    if (entry.key.isEmpty || entry.key.length > 80 ||
-        !RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(entry.key) ||
+    if (entry.key.isEmpty ||
+        entry.key.length > 80 ||
+        !RegExp(r'^[A-Za-z0-9_-]+
+    final value = Map<String, dynamic>.from(entry.value as Map);
+    if (value.keys.toSet().difference({'name', 'body'}).isNotEmpty ||
+        value['name'] is! String ||
+        (value['name'] as String).trim().isEmpty ||
+        (value['name'] as String).length > 100 ||
+        value['body'] is! String ||
+        (value['body'] as String).length > 100000) {
+      return false;
+    }
+  }
+  final used = <String>{};
+  for (final item in order) {
+    if (item is! Map ||
+        item.keys.toSet().difference({'type', 'id'}).isNotEmpty ||
+        item['type'] != 'segment' ||
+        item['id'] is! String ||
+        !definitions.containsKey(item['id'])) return false;
+    used.add(item['id'] as String);
+  }
+  if (used.length != definitions.length) return false;
+  return true;
+}
+
+bool validRhythm(String type, List<String> pattern) {
+  if (!const ['strum', 'picking'].contains(type) || pattern.length > 32) {
+    return false;
+  }
+  final allowed = switch (type) {
+    'strum' => const {'down', 'up', 'mute', 'rest'},
+    'picking' => const {'1', '2', '3', '4', '5', '6'},
+    _ => const <String>{},
+  };
+  return pattern.every(allowed.contains);
+}
+
+bool validSectionRhythms(Map<String, dynamic> sections) {
+  if (sections.length > 100) return false;
+  for (final value in sections.values) {
+    if (value is! Map) return false;
+    final type = value['type'];
+    final rawPattern = value['pattern'];
+    if (type is! String || rawPattern is! List) return false;
+    if (!validRhythm(type, List<String>.from(rawPattern))) return false;
+  }
+  return true;
+}
+
+String pack(List<Song> songs) => jsonEncode({'version': 1, 'songs': songs});
+
+List<Song> unpack(String raw) {
+  final obj = jsonDecode(raw);
+  if (obj['version'] != 1) throw const FormatException();
+  final songs = [
+    for (final s in obj['songs'] as List)
+      Song(
+        s['title'],
+        s['body'],
+        s['memo'],
+        shift: s['shift'] ?? 0,
+        bpm: s['bpm'] ?? 84,
+        meterNumerator: s['meterNumerator'] ?? 4,
+        meterDenominator: s['meterDenominator'] ?? 4,
+        rhythmType: s['rhythmType'] ?? 'strum',
+        rhythmPattern: List<String>.from(s['rhythmPattern'] ?? const []),
+        sectionRhythms: Map<String, dynamic>.from(
+          s['sectionRhythms'] ?? const {},
+        ),
+        segments: s['segments'] == null
+            ? null
+            : Map<String, dynamic>.from(s['segments'] as Map),
+      ),
+  ];
+  if (songs.isEmpty ||
+      songs.any(
+        (s) =>
+            s.title.trim().isEmpty ||
+            s.bpm < 40 ||
+            s.bpm > 200 ||
+            s.shift.abs() > 12 ||
+            s.meterNumerator < 2 ||
+            s.meterNumerator > 12 ||
+            !const [2, 4, 8, 16].contains(s.meterDenominator) ||
+            !validRhythm(s.rhythmType, s.rhythmPattern) ||
+            !validSectionRhythms(s.sectionRhythms) ||
+            s.renderedBody.length > 100000 ||
+            (s.segments != null && !validSegmentsData(s.segments)),
+      )) {
+    throw const FormatException();
+  }
+  return songs;
+}
+
+List<Song> examples() => [
+  Song(
+    'Місячна вправа',
+    '# Куплет\n[Em]Тихо плине [C]ніч,\n[G]Срібний човен [D]на воді.',
+    'Демо. Натисни акорд, щоб почути його.',
+  ),
+  Song('Вальс акордів', '# Вступ\n[Am] [Dm] [G] [C]', '', bpm: 96),
+  Song('Перехід', '# Брідж\n[Dm] [G7] [Cmaj7] [Am]', '', bpm: 76),
+];
+
+/// A portable copy of just the selected score, without private notes.
+String shareScore(Song song) => pack([
+  Song(
+    song.title,
+    song.renderedBody,
+    '',
+    shift: song.shift,
+    bpm: song.bpm,
+    meterNumerator: song.meterNumerator,
+    meterDenominator: song.meterDenominator,
+    rhythmType: song.rhythmType,
+    rhythmPattern: [...song.rhythmPattern],
+    sectionRhythms: Map<String, dynamic>.from(song.sectionRhythms),
+    segments: song.segments,
+  ),
+]);
+
+List<Song> deviceSongs(String? raw) {
+  if (raw == null) return [];
+  final demos = examples().map(jsonEncode).toSet();
+  return unpack(raw)..removeWhere((s) => demos.contains(jsonEncode(s)));
+}
+
+int addCopies(List<Song> local, List<Song> copies) {
+  final seen = local.map(jsonEncode).toSet();
+  final before = local.length;
+  for (final song in copies) {
+    if (seen.add(jsonEncode(song))) local.add(song);
+  }
+  return local.length - before;
+}
+).hasMatch(entry.key) ||
         entry.value is! Map) return false;
     final value = Map<String, dynamic>.from(entry.value as Map);
     if (value.keys.toSet().difference({'name', 'body'}).isNotEmpty ||
