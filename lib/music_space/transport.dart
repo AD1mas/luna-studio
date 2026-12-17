@@ -109,7 +109,10 @@ class ArrangementTransport {
       final step = math.min(remaining, available);
       final windowEnd = _localTick + step;
       final events = arrangement.notes.where(
-        (note) => note.startTick >= _localTick && note.startTick < windowEnd,
+        (note) =>
+            arrangement.isTrackAudible(note.trackId) &&
+            note.startTick >= _localTick &&
+            note.startTick < windowEnd,
       );
       for (final note in events) {
         dispatched.add(
