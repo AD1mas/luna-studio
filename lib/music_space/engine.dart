@@ -120,8 +120,11 @@ class BackingTrackEngine {
               }
             case BackingStyle.blues:
               if (b.isOdd) {
-                final blueNote = 72 + chord.root + [0, 3, 5, 6, 7, 10][(b + bar) % 6];
-                events.add(_Event(at + beat * .16, beat * .48, blueNote, .27, 5));
+                final blueNote =
+                    72 + chord.root + [0, 3, 5, 6, 7, 10][(b + bar) % 6];
+                events.add(
+                  _Event(at + beat * .16, beat * .48, blueNote, .27, 5),
+                );
               }
           }
 
