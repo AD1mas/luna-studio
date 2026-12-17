@@ -1,4 +1,5 @@
 import '../music/music.dart';
+export '../music/music.dart' show MusicalMode;
 
 /// Editable, song-linked arrangement data.
 ///
