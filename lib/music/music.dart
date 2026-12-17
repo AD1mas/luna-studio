@@ -244,11 +244,19 @@ Uint8List strum(List<int> midi) {
           (sin(x) + .34 * sin(2 * x) + .14 * sin(3 * x));
     }
   }
+  final scale = midi.length == 1 ? 13000.0 : 3500.0;
+  var peak = 0.0;
+  for (final sample in mix) {
+    peak = max(peak, (sample * scale).abs());
+  }
+  final gain = peak > 26200 ? 26200 / peak : 1.0;
   for (int i = 0; i < n; i++) {
-    half(
-      44 + i * 2,
-      (mix[i] * (midi.length == 1 ? 13000 : 3500)).round() & 65535,
-    );
+    final fadeOut = min(1.0, (n - i) / (rate * .08));
+    final sample = (mix[i] * scale * gain * fadeOut)
+        .round()
+        .clamp(-32768, 32767)
+        .toInt();
+    half(44 + i * 2, sample & 65535);
   }
   return data.buffer.asUint8List();
 }
