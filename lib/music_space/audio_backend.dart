@@ -73,6 +73,13 @@ class ArrangementAudioBackend {
     }
   }
 
+  Future<void> clearSoundFont() async {
+    _trackPresets.clear();
+    final bank = _soundFontBank;
+    _soundFontBank = null;
+    if (bank != null) await bank.dispose();
+  }
+
   int get positionTick {
     final arrangement = _arrangement;
     if (!_playing || arrangement == null || _baseTime == Duration.zero) {
