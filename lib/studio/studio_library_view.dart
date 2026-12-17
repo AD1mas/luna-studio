@@ -166,6 +166,18 @@ extension _StudioLibraryView on _StudioState {
               openExplorer();
             },
           ),
+          ListTile(
+            leading: const Icon(Icons.library_music_outlined),
+            title: const Text('Музична майстерня'),
+            subtitle: const Text('Акомпанемент · Гриф · Звук'),
+            onTap: () {
+              closeDrawer();
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const MusicWorkspacePage()),
+              );
+            },
+          ),
           const Divider(height: 1),
           if (kIsWeb)
             ListTile(
