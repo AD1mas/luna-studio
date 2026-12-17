@@ -13,6 +13,7 @@ class ExplorerItem {
 class ExplorerPage extends StatefulWidget {
   final Future<bool> Function() onSave;
   final Future<void> Function(String?) onImport;
+  final Future<void> Function(Track) onImportTrack;
   final Future<void> Function() onExport;
   final Future<void> Function(Track) onExportTrack;
   final Future<void> Function(Folder) onExportFolder;
@@ -23,6 +24,7 @@ class ExplorerPage extends StatefulWidget {
     super.key,
     required this.onSave,
     required this.onImport,
+    required this.onImportTrack,
     required this.onExport,
     required this.onExportTrack,
     required this.onExportFolder,
@@ -370,6 +372,15 @@ class _ExplorerPageState extends State<ExplorerPage> {
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
+                    onPressed: () => Navigator.pop(ctx, 'import'),
+                    icon: const Icon(Icons.file_upload_outlined),
+                    label: const Text('Імпортувати в цю папку'),
+                  ),
+                ),
+              if (!item.trash)
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
                     onPressed: () => Navigator.pop(ctx, 'export'),
                     icon: const Icon(Icons.file_download_outlined),
                     label: const Text('Експортувати папку'),
@@ -420,6 +431,7 @@ class _ExplorerPageState extends State<ExplorerPage> {
       ),
     );
     if (!mounted || action == null) return;
+    if (action == 'import') await widget.onImport(item.id);
     if (action == 'export') await widget.onExportFolder(item);
     if (action == 'trash') await setFolderTrash(item, true);
     if (action == 'restore') await restoreFolder(item);
@@ -723,9 +735,15 @@ class _ExplorerPageState extends State<ExplorerPage> {
             if (value == 'purge') await purgeTrack(track);
             if (value == 'move') await moveTrackDialog(track);
             if (value == 'export') await widget.onExportTrack(track);
+            if (value == 'import') await widget.onImportTrack(track);
             if (mounted) setState(() {});
           },
           itemBuilder: (_) => [
+            if (!deleted)
+              const PopupMenuItem(
+                value: 'import',
+                child: Text('Оновити з файлу'),
+              ),
             if (!deleted)
               const PopupMenuItem(
                 value: 'export',
