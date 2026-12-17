@@ -64,7 +64,8 @@ void main() {
       expect(arrangement.durationSeconds, closeTo(3, .001));
       expect(
         arrangement.notes.any(
-          (note) => note.trackId == 'percussion' &&
+          (note) =>
+              note.trackId == 'percussion' &&
               note.midi == 38 &&
               note.startTick == 1440,
         ),
