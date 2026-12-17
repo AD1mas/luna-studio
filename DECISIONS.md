@@ -23,13 +23,13 @@
 **Why:**
 - `audioplayers` exposes one active source per player; launching many player instances does not provide a shared sample-accurate arrangement clock.
 - SoLoud exposes multiple concurrent voices and sample-accurate `playScheduled` scheduling against the engine clock, including scheduled stops/fades. It also has mixing buses, waveform generation and native low-latency options.
-- The Web build is supported. It needs the `init_soloud.js` script in `web/index.html`; cross-origin isolation enables AudioWorklet rendering, but is optional and must not be enabled blindly because COOP/COEP can affect auth popups and third-party resources.
+- The Web build is supported. SoLoud 4.1.7 requires `libflutter_soloud_plugin.js` and `init_module.dart.js` in `web/index.html`; this version uses the single-threaded WASM path and does not require COOP/COEP. AudioWorklet is a later upgrade path.
 - SoundFont Kit can load SF2/SF3/SFZ and supports per-note voices, note-on/note-off, sample preloading, scheduled playback and an isolate synthesis mode. This is a better path to actual instrument timbres than expanding the current sine-wave renderer.
 
 **Implementation plan:**
-1. Add an isolated SoLoud initialization/service layer and verify Android + Web startup before replacing any playback.
-2. Prototype a single shared engine clock with a preloaded instrument source, note-on scheduling, scheduled note-off, pause/seek/loop cancellation, and a bounded voice pool.
-3. Compare CPU/memory for preloaded samples versus isolate synthesis; avoid preloading an entire large SoundFont by default.
-4. Only after both platform tests pass, route generated arrangement events to voices and retain WAV rendering for export/fallback.
+1. Implemented: initialize SoLoud through an isolated service and use a single engine clock for Android/Web.
+2. Implemented prototype: preloaded per-pitch waveform sources, generated percussion one-shots, note scheduling, scheduled release, pause/resume, loop cancellation and a bounded active voice count.
+3. Next: test CPU/memory and audible quality on real Android/Web devices; compare procedural voices with SoundFont Kit.
+4. Only after platform testing, consider SoundFont presets, optional export capture and a native AudioWorklet upgrade.
 
 **Status update (2026-12-17):** `flutter_soloud: ^4.1.7` is now added and `ArrangementAudioBackend` schedules per-note voices against the SoLoud engine clock. The generator UI uses this realtime path; `ArrangementPcmRenderer` remains for offline preview/export tests. Current voices are procedural waveforms plus generated drum one-shots, not SoundFont presets. SoundFont Kit is not yet integrated.
