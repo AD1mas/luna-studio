@@ -573,11 +573,18 @@ class ArrangementAudioBackend {
       440 * pow(2, (midi - 69) / 12).toDouble();
 
   static Duration _drumDuration(int midi) => switch (midi) {
-    36 => const Duration(milliseconds: 160),
-    38 => const Duration(milliseconds: 130),
-    _ => const Duration(milliseconds: 45),
+    36 => const Duration(milliseconds: 240),
+    38 => const Duration(milliseconds: 190),
+    42 => const Duration(milliseconds: 55),
+    45 => const Duration(milliseconds: 210),
+    46 => const Duration(milliseconds: 240),
+    47 => const Duration(milliseconds: 180),
+    49 => const Duration(milliseconds: 680),
+    _ => const Duration(milliseconds: 100),
   };
 
+  /// Deterministic synthesized drum voices with distinct transient/envelope
+  /// profiles. MIDI note numbers follow the General MIDI percussion map.
   static Uint8List _drumSample(int midi) {
     const sampleRate = 22050;
     final duration = _drumDuration(midi);
@@ -607,26 +614,47 @@ class ArrangementAudioBackend {
     for (var i = 0; i < frames; i++) {
       final t = i / sampleRate;
       final progress = i / frames;
-      final phase =
-          2 *
-          pi *
-          switch (midi) {
-            36 => 58.0,
-            38 => 185.0,
-            _ => 7200.0,
-          } *
-          t;
       final noise = _noise(i);
       final wave = switch (midi) {
-        36 => sin(phase * (1 + 3 * exp(-28 * t))) * exp(-18 * t),
+        // Kick: short click plus a fast downward pitch sweep and sub body.
+        36 =>
+          (sin(2 * pi * (48 * t + 75 * (1 - exp(-30 * t)) / 30)) *
+                  exp(-13 * t) *
+                  .9) +
+              noise * exp(-95 * t) * .16,
+        // Snare: noisy wires over a tuned low-mid shell.
         38 =>
-          (sin(phase) * .45 + sin(phase * 2.7) * .2 + noise * .5) *
-              exp(-22 * t),
-        _ => (noise * .7 + sin(phase) * .3) * exp(-55 * t),
+          (noise * .68 * exp(-19 * t)) +
+              (sin(2 * pi * 185 * t) * .28 * exp(-24 * t)) +
+              (sin(2 * pi * 330 * t) * .12 * exp(-32 * t)),
+        // Closed and open hats: metallic inharmonic partials plus noise.
+        42 || 46 =>
+          (noise * .62 +
+                  sin(2 * pi * 7130 * t) * .2 +
+                  sin(2 * pi * 9310 * t) * .12 +
+                  sin(2 * pi * 11700 * t) * .08) *
+              exp(-(midi == 42 ? 82 : 13) * t),
+        // Low/mid toms.
+        45 || 47 =>
+          (sin(2 * pi * (midi == 45 ? 92 : 132) * t) * .72 +
+                  noise * .18) *
+              exp(-15 * t),
+        // Crash: bright noisy wash with a long, soft decay.
+        49 =>
+          (noise * .72 +
+                  sin(2 * pi * 6100 * t) * .12 +
+                  sin(2 * pi * 8700 * t) * .1 +
+                  sin(2 * pi * 10300 * t) * .08) *
+              exp(-5.8 * t),
+        _ => noise * exp(-28 * t),
       };
-      final attack = min(1.0, t / .008).toDouble();
-      final release = pow(max(0.0, 1 - progress), 2.4).toDouble();
-      final sample = (wave * attack * release * .8 * 30000)
+      final attack = min(1.0, t / (midi == 49 ? .012 : .002)).toDouble();
+      final release = switch (midi) {
+        49 => pow(max(0.0, 1 - progress), .65).toDouble(),
+        42 => pow(max(0.0, 1 - progress), 1.4).toDouble(),
+        _ => pow(max(0.0, 1 - progress), 1.8).toDouble(),
+      };
+      final sample = (wave * attack * release * .78 * 30000)
           .round()
           .clamp(-32768, 32767)
           .toInt();
