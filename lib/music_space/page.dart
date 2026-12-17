@@ -242,7 +242,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       bpm = saved.bpm;
       meter = saved.meterNumerator;
       meterDenominator = saved.meterDenominator;
-      barsPerChord = saved.barsPerChord.clamp(1, 8);
+      barsPerChord = saved.barsPerChord.clamp(1, 8).toInt();
       if (saved.keyRoot != null) root = saved.keyRoot!;
       if (saved.keyMode != null) {
         minorMode = saved.keyMode == MusicalMode.minor;
