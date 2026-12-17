@@ -439,7 +439,7 @@ extension _StudioActions on _StudioState {
     await save();
   }
 
-  Future<void> backup(bool write, {bool single = false}) async {
+  Future<void> backup(bool write, {bool single = false, String folder = ''}) async {
     try {
       if (write) {
         await FilePicker.platform.saveFile(
@@ -461,7 +461,7 @@ extension _StudioActions on _StudioState {
         final src = file.files.single;
         final text = utf8.decode(src.bytes!);
         if (src.extension?.toLowerCase() == 'json') {
-          await importSongs(unpack(text));
+          await importSongs(unpack(text), folder: folder);
         } else {
           final title = RegExp(
             r'^\s*\{(?:title|t):\s*(.+?)\}\s*$',
