@@ -18,7 +18,7 @@ void main() {
       expect(find.text('Генератор backing track'), findsOneWidget);
       expect(find.text('Гармонія'), findsWidgets);
       await tester.scrollUntilVisible(
-        find.text('Мікшер доріжок'),
+        find.text('Мікшер'),
         360,
         scrollable: find.byType(Scrollable).first,
       );
