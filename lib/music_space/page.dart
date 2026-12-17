@@ -23,6 +23,11 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   static const roots = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 
   @override
+  void initState() {
+    super.initState();
+    player.onPlayerComplete.listen((_) { if (mounted) setState(() => playing = false); });
+  }
+  @override
   void dispose() { player.dispose(); progression.dispose(); super.dispose(); }
 
   Future<void> generate() async {
