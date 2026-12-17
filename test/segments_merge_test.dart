@@ -2,8 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:luna_studio/music/book.dart';
 import 'package:luna_studio/music/merge.dart';
 
-Song segmentSong({String chorus = 'Початковий приспів', int bpm = 84}) =>
-    Song(
+Song segmentSong({
+  String chorus = 'Початковий приспів',
+  int bpm = 84,
+}) => Song(
       'Пісня',
       '',
       '',
