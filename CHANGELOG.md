@@ -74,3 +74,12 @@ PR #16 злитий у `main` 16 грудня 2026 року. CI PR head прой
 
 ## 0.1.0 · Початкова музична студія
 Пісенник, транспонування, інтерактивний гриф, синтетичний звук, локальне збереження та JSON v1.
+
+
+### Backing generator integration
+
+- The workspace now generates an editable event arrangement first, then renders its synchronized preview from the arrangement rather than calling the legacy WAV generator directly.
+- Added numerator/denominator controls, including 6/8, and visible track/event information.
+- Added per-track mute and solo controls; arrangement rendering now honors mute, solo, track volume and master volume.
+- Added an arrangement PCM renderer test suite. Renderer optimization precomputes audible tracks and avoids per-sample exponentiation for note release.
+- Realtime per-voice playback is still a follow-up; this preview is rendered offline into one WAV buffer.
