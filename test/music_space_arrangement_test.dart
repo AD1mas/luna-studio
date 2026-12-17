@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luna_studio/music_space/arrangement.dart';
+import 'package:luna_studio/music/music.dart';
 
 void main() {
   group('MusicArrangement', () {
