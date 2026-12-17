@@ -1,0 +1,124 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:luna_studio/music_space/arrangement.dart';
+
+void main() {
+  group('MusicArrangement', () {
+    test('round-trips independent arrangement data', () {
+      const arrangement = MusicArrangement(
+        id: 'arr_1',
+        songId: 'song_1',
+        name: 'Акустична версія',
+        bpm: 96,
+        meterNumerator: 6,
+        meterDenominator: 8,
+        loopEndTick: 5760,
+        keyRoot: 9,
+        keyMode: MusicalMode.minor,
+        tracks: [
+          ArrangementTrack(
+            id: 'melody',
+            name: 'Мелодія',
+            kind: ArrangementTrackKind.melody,
+          ),
+        ],
+        notes: [
+          ArrangementNote(
+            id: 'note_1',
+            trackId: 'melody',
+            startTick: 0,
+            durationTicks: 480,
+            midi: 69,
+          ),
+        ],
+      );
+
+      final restored = MusicArrangement.fromJson(arrangement.toJson());
+      expect(restored.songId, 'song_1');
+      expect(restored.meterNumerator, 6);
+      expect(restored.meterDenominator, 8);
+      expect(restored.ticksPerBar, 2880);
+      expect(restored.notes.single.midi, 69);
+      expect(restored.keyMode, MusicalMode.minor);
+      expect(restored.isValid, isTrue);
+    });
+
+    test('supports arbitrary beat subdivisions using integer ticks', () {
+      const arrangement = MusicArrangement(
+        id: 'arr',
+        songId: 'song',
+        name: 'Test',
+      );
+
+      expect(arrangement.ticksForSubdivision(2), 480);
+      expect(arrangement.ticksForSubdivision(3), 320);
+      expect(arrangement.ticksForSubdivision(4), 240);
+      expect(
+        arrangement.quantizeTick(350, subdivisionsPerQuarter: 3),
+        320,
+      );
+    });
+
+    test('rejects notes that reference missing tracks or exceed the loop', () {
+      const missingTrack = MusicArrangement(
+        id: 'arr',
+        songId: 'song',
+        name: 'Test',
+        tracks: [],
+        notes: [
+          ArrangementNote(
+            id: 'n',
+            trackId: 'unknown',
+            startTick: 0,
+            durationTicks: 120,
+            midi: 60,
+          ),
+        ],
+      );
+      const outsideLoop = MusicArrangement(
+        id: 'arr',
+        songId: 'song',
+        name: 'Test',
+        tracks: [
+          ArrangementTrack(
+            id: 'melody',
+            name: 'Мелодія',
+            kind: ArrangementTrackKind.melody,
+          ),
+        ],
+        notes: [
+          ArrangementNote(
+            id: 'n',
+            trackId: 'melody',
+            startTick: 7600,
+            durationTicks: 200,
+            midi: 60,
+          ),
+        ],
+      );
+
+      expect(missingTrack.isValid, isFalse);
+      expect(outsideLoop.isValid, isFalse);
+      expect(
+        () => MusicArrangement.fromJson(outsideLoop.toJson()),
+        throwsFormatException,
+      );
+    });
+  });
+
+  group('MusicalKeyDetector', () {
+    test('returns ranked key candidates for a C major collection', () {
+      final candidates = MusicalKeyDetector.detect([
+        60, 64, 67, 72, 76, 79, 84, 88, 91,
+      ]);
+
+      expect(candidates, isNotEmpty);
+      expect(candidates.first.root, 0);
+      expect(candidates.first.mode, MusicalMode.major);
+      expect(candidates, hasLength(3));
+    });
+
+    test('returns no suggestion for an empty note collection', () {
+      expect(MusicalKeyDetector.detect([]), isEmpty);
+    });
+  });
+}
