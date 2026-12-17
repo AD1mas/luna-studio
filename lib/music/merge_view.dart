@@ -21,17 +21,13 @@ class SongMergePage extends StatefulWidget {
 class _SongMergePageState extends State<SongMergePage>
     with SingleTickerProviderStateMixin {
   late final tabs = TabController(length: 3, vsync: this);
-  late final title = TextEditingController(text: widget.local.title);
-  late final body = TextEditingController(
-    text: widget.base == null
-        ? widget.local.body
-        : mergeSongs(widget.base!, widget.local, widget.incoming).merged.body,
-  );
-  late final memo = TextEditingController(text: widget.local.memo);
-  late Song chosen = widget.local;
   late final result = widget.base == null
       ? null
       : mergeSongs(widget.base!, widget.local, widget.incoming);
+  late Song chosen = result?.merged ?? widget.local;
+  late final title = TextEditingController(text: chosen.title);
+  late final body = TextEditingController(text: chosen.body);
+  late final memo = TextEditingController(text: chosen.memo);
   bool get canMerge => widget.base != null;
 
   @override
