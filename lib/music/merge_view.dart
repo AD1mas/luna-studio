@@ -201,11 +201,15 @@ class _SongMergePageState extends State<SongMergePage>
                         controller: body,
                         minLines: 12,
                         maxLines: null,
+                        readOnly: chosen.usesSegments,
                         keyboardType: TextInputType.multiline,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           labelText: 'Об’єднаний текст',
+                          helperText: chosen.usesSegments
+                              ? 'Текст формується зі структури сегментів. Обери версію структури в конфліктах вище.'
+                              : null,
                           alignLabelWithHint: true,
-                          border: OutlineInputBorder(),
+                          border: const OutlineInputBorder(),
                         ),
                       ),
                       const SizedBox(height: 12),
