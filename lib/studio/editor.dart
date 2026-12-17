@@ -719,6 +719,7 @@ class _EditorState extends State<Editor> {
                             children: [
                               Expanded(
                                 child: DropdownButtonFormField<int>(
+                                  key: ValueKey('song-key-root-$selectedKeyRoot'),
                                   initialValue: selectedKeyRoot ?? -1,
                                   isExpanded: true,
                                   decoration: const InputDecoration(
@@ -752,6 +753,7 @@ class _EditorState extends State<Editor> {
                               const SizedBox(width: 10),
                               Expanded(
                                 child: DropdownButtonFormField<MusicalMode>(
+                                  key: ValueKey('song-key-mode-$selectedKeyMode'),
                                   initialValue: selectedKeyMode ?? MusicalMode.major,
                                   isExpanded: true,
                                   decoration: const InputDecoration(
