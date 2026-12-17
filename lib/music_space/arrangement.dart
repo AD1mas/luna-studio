@@ -100,6 +100,9 @@ class MusicArrangement {
   final int loopEndTick;
   final int? keyRoot;
   final MusicalMode? keyMode;
+  final List<String> sourceChords;
+  final String? generatorStyle;
+  final int barsPerChord;
   final List<ArrangementTrack> tracks;
   final List<ArrangementNote> notes;
 
@@ -115,6 +118,9 @@ class MusicArrangement {
     this.loopEndTick = 7680,
     this.keyRoot,
     this.keyMode,
+    this.sourceChords = const [],
+    this.generatorStyle,
+    this.barsPerChord = 1,
     this.tracks = const [],
     this.notes = const [],
   });
@@ -161,6 +167,9 @@ class MusicArrangement {
     int? loopEndTick,
     int? keyRoot,
     MusicalMode? keyMode,
+    List<String>? sourceChords,
+    String? generatorStyle,
+    int? barsPerChord,
     List<ArrangementTrack>? tracks,
     List<ArrangementNote>? notes,
   }) => MusicArrangement(
@@ -175,6 +184,9 @@ class MusicArrangement {
     loopEndTick: loopEndTick ?? this.loopEndTick,
     keyRoot: keyRoot ?? this.keyRoot,
     keyMode: keyMode ?? this.keyMode,
+    sourceChords: sourceChords ?? this.sourceChords,
+    generatorStyle: generatorStyle ?? this.generatorStyle,
+    barsPerChord: barsPerChord ?? this.barsPerChord,
     tracks: tracks ?? this.tracks,
     notes: notes ?? this.notes,
   );
@@ -192,6 +204,9 @@ class MusicArrangement {
     'loopEndTick': loopEndTick,
     if (keyRoot != null) 'keyRoot': keyRoot,
     if (keyMode != null) 'keyMode': keyMode!.name,
+    'sourceChords': sourceChords,
+    if (generatorStyle != null) 'generatorStyle': generatorStyle,
+    'barsPerChord': barsPerChord,
     'tracks': tracks.map((track) => track.toJson()).toList(),
     'notes': notes.map((note) => note.toJson()).toList(),
   };
@@ -215,6 +230,12 @@ class MusicArrangement {
       keyMode: json['keyMode'] == null
           ? null
           : MusicalMode.values.byName(json['keyMode'] as String),
+      sourceChords: [
+        for (final chord in json['sourceChords'] as List? ?? const [])
+          chord as String,
+      ],
+      generatorStyle: json['generatorStyle'] as String?,
+      barsPerChord: json['barsPerChord'] as int? ?? 1,
       tracks: [
         for (final item in json['tracks'] as List? ?? const [])
           ArrangementTrack.fromJson(Map<String, dynamic>.from(item as Map)),
@@ -247,6 +268,10 @@ class MusicArrangement {
         loopEndTick > ticksPerBar * 1024 ||
         (keyRoot != null && (keyRoot! < 0 || keyRoot! > 11)) ||
         tracks.length > 32 ||
+        sourceChords.length > 64 ||
+        sourceChords.any((chord) => chord.trim().isEmpty) ||
+        barsPerChord < 1 ||
+        barsPerChord > 64 ||
         notes.length > 20000) {
       return false;
     }
