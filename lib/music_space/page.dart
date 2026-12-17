@@ -173,7 +173,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       if (mounted) setState(() => savedArrangements = saved);
     } catch (exception) {
       if (mounted) {
-        setState(() => error = 'Не вдалося відкрити збережені бекінги: $exception');
+        setState(
+          () => error = 'Не вдалося відкрити збережені бекінги: $exception',
+        );
       }
     } finally {
       if (mounted) setState(() => loadingSavedArrangements = false);
@@ -322,7 +324,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       );
     } catch (exception) {
       if (mounted) {
-        setState(() => error = 'Не вдалося імпортувати послідовність: $exception');
+        setState(
+          () => error = 'Не вдалося імпортувати послідовність: $exception',
+        );
       }
     }
   }
@@ -579,7 +583,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, refresh) => AlertDialog(
-          title: Text(existing == null ? 'Додати музичну подію' : 'Редагувати подію'),
+          title: Text(
+            existing == null ? 'Додати музичну подію' : 'Редагувати подію',
+          ),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -666,7 +672,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 Navigator.pop(
                   dialogContext,
                   ArrangementNote(
-                    id: existing?.id ??
+                    id:
+                        existing?.id ??
                         'manual_${DateTime.now().microsecondsSinceEpoch}',
                     trackId: selectedTrack,
                     startTick: start,
@@ -687,13 +694,12 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     durationController.dispose();
     velocityController.dispose();
     if (edited == null || !mounted) return;
-    final notes = [
-      ...current.notes.where((note) => note.id != edited.id),
-      edited,
-    ]..sort((a, b) {
-        final byTick = a.startTick.compareTo(b.startTick);
-        return byTick != 0 ? byTick : a.trackId.compareTo(b.trackId);
-      });
+    final notes =
+        [...current.notes.where((note) => note.id != edited.id), edited]
+          ..sort((a, b) {
+            final byTick = a.startTick.compareTo(b.startTick);
+            return byTick != 0 ? byTick : a.trackId.compareTo(b.trackId);
+          });
     final updated = current.copyWith(notes: notes);
     final wasPlaying = playing;
     final position = wasPlaying ? audio.positionTick : resumeTick;
@@ -1223,7 +1229,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 ),
                 if (chordTokens.isNotEmpty)
                   DropdownButton<int>(
-                    value: selectedChordIndex.clamp(0, chordTokens.length - 1).toInt(),
+                    value: selectedChordIndex
+                        .clamp(0, chordTokens.length - 1)
+                        .toInt(),
                     items: [
                       for (var index = 0; index < chordTokens.length; index++)
                         DropdownMenuItem(
@@ -1385,8 +1393,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                   value: root,
                   items: List.generate(
                     12,
-                    (index) =>
-                        DropdownMenuItem(value: index, child: Text(roots[index])),
+                    (index) => DropdownMenuItem(
+                      value: index,
+                      child: Text(roots[index]),
+                    ),
                   ),
                   onChanged: automaticKey
                       ? null
