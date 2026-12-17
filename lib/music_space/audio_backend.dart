@@ -26,6 +26,7 @@ class ArrangementAudioBackend {
   int _noteCursor = 0;
   int _lastPositionTick = 0;
   int _requestId = 0;
+  double _masterVolume = 1;
   List<ArrangementNote> _orderedNotes = const [];
 
   static const _lookAhead = Duration(milliseconds: 500);
@@ -63,6 +64,7 @@ class ArrangementAudioBackend {
       );
     }
     _engine.setMaxActiveVoiceCount(256);
+    _engine.setGlobalVolume(_masterVolume);
   }
 
   Future<AudioSource> _sourceFor(
@@ -142,7 +144,8 @@ class ArrangementAudioBackend {
     _schedulingComplete = false;
     _orderedNotes = arrangement.notes.toList()
       ..sort((a, b) => a.startTick.compareTo(b.startTick));
-    _engine.setGlobalVolume(masterVolume);
+    _masterVolume = masterVolume;
+    _engine.setGlobalVolume(_masterVolume);
     _baseTime = _engine.getEngineTime() + _startLead;
     _playing = true;
 
@@ -307,7 +310,8 @@ class ArrangementAudioBackend {
     if (!volume.isFinite || volume < 0 || volume > 1) {
       throw ArgumentError.value(volume, 'volume');
     }
-    if (_engine.isInitialized) _engine.setGlobalVolume(volume);
+    _masterVolume = volume;
+    if (_engine.isInitialized) _engine.setGlobalVolume(_masterVolume);
   }
 
   Future<void> auditionNote(int midi, {double volume = .75}) async {
