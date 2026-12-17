@@ -201,7 +201,7 @@ extension _StudioActions on _StudioState {
           final decision = await showDialog<int>(
             context: context,
             builder: (ctx) => LunaDialog(
-              title: Text('Знайдено «${target!.song.title}»'),
+              title: Text('Знайдено «${target.song.title}»'),
               content: const Text(
                 'Це може бути нова редакція наявної композиції. Можна порівняти тексти, додати окремою копією або пропустити файл.',
               ),
