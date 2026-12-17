@@ -208,7 +208,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             setState(() => tab = v);
           },
           destinations: const [
-            NavigationDestination(icon: Icon(Icons.queue_music), label: 'Майстерня'),
+            NavigationDestination(
+              icon: Icon(Icons.queue_music),
+              label: 'Майстерня',
+            ),
             NavigationDestination(icon: Icon(Icons.graphic_eq), label: 'Звук'),
           ],
         ),
@@ -253,7 +256,11 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               progression.text = items.join(' ');
               invalidateTrack();
             }),
-          ActionChip(avatar: const Icon(Icons.add), label: const Text('Обрати акорд'), onPressed: chooseChord),
+          ActionChip(
+            avatar: const Icon(Icons.add),
+            label: const Text('Обрати акорд'),
+            onPressed: chooseChord,
+          ),
         ],
       ),
       Row(
@@ -269,7 +276,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         divisions: 180,
         onChanged: (v) {
           stopPlayback();
-          setState(() { bpm = v.round(); track = null; });
+          setState(() {
+            bpm = v.round();
+            track = null;
+          });
         },
       ),
       Row(
@@ -286,7 +296,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             ],
             onChanged: (v) {
               stopPlayback();
-              setState(() { meter = v ?? 4; track = null; });
+              setState(() {
+                meter = v ?? 4;
+                track = null;
+              });
             },
           ),
         ],
@@ -299,13 +312,25 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             value: BackingStyle.acoustic,
             child: Text('Акустика'),
           ),
-          DropdownMenuItem(value: BackingStyle.rock, child: Text('Рок')),
-          DropdownMenuItem(value: BackingStyle.ballad, child: Text('Балада')),
-          DropdownMenuItem(value: BackingStyle.blues, child: Text('Блюз')),
+          DropdownMenuItem(
+            value: BackingStyle.rock,
+            child: Text('Рок'),
+          ),
+          DropdownMenuItem(
+            value: BackingStyle.ballad,
+            child: Text('Балада'),
+          ),
+          DropdownMenuItem(
+            value: BackingStyle.blues,
+            child: Text('Блюз'),
+          ),
         ],
         onChanged: (v) {
           stopPlayback();
-          setState(() { style = v ?? BackingStyle.acoustic; track = null; });
+          setState(() {
+            style = v ?? BackingStyle.acoustic;
+            track = null;
+          });
         },
       ),
       ...fretboardSection(),
@@ -437,7 +462,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   Widget audioCheck() => ListView(
     padding: const EdgeInsets.all(20),
     children: [
-      Text('Перевірка звуку', style: Theme.of(context).textTheme.headlineSmall),
+      Text(
+        'Перевірка звуку',
+        style: Theme.of(context).textTheme.headlineSmall,
+      ),
       const Text(
         'Синтез використовує плавну атаку й загасання; рівень міксу обмежується до піку без кліпінгу.',
       ),
