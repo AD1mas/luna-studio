@@ -83,3 +83,16 @@ PR #16 злитий у `main` 16 грудня 2026 року. CI PR head прой
 - Added per-track mute and solo controls; arrangement rendering now honors mute, solo, track volume and master volume.
 - Added an arrangement PCM renderer test suite. Renderer optimization precomputes audible tracks and avoids per-sample exponentiation for note release.
 - Realtime per-voice playback is still a follow-up; this preview is rendered offline into one WAV buffer.
+
+
+## Оновлення музичної майстерні · realtime generator
+
+- Головний екран перебудовано навколо генератора backing track: окремі блоки гармонії, ритму/темпу, розміру, довжини акорду, стилю, тональності та мікшера.
+- Гриф винесено в окрему вкладку; додано куточок навчання та звукову лабораторію.
+- Жанрові патерни розширено: акустичні down/up strums, роковий backbeat, баладні довгі опори, блюзовий shuffle; мелодична партія враховує вибрану тональність.
+- Підключено `flutter_soloud` 5.6.x: окремі голоси плануються на спільному engine clock, без WAV-рендерингу повного треку для звичайного прослуховування.
+- Додано look-ahead scheduler, циклічне планування, відновлення з позиції після паузи, voice cancellation, per-track gain, mute/solo та плавні атаки/релізи.
+- Web entrypoint підключає SoLoud WASM loader. COOP/COEP не вмикаються через ризик порушити Firebase popup authentication.
+- Додано тести для key-aware melody та жанрового ритмічного розміщення.
+
+**Межі:** тембри поки процедурні (SoLoud waveforms + згенеровані ударні семпли), не SoundFont/реальні інструментальні бібліотеки. Редагування нот, piano roll, збереження та експорт аранжування залишаються поза поточним етапом. Web/Android audio quality потребує ручного тестування.
