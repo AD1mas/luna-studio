@@ -306,6 +306,35 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     }
   }
 
+  Future<void> _restartPlayback({
+    required MusicArrangement updated,
+    required int fromTick,
+    required bool useLoop,
+  }) async {
+    if (!mounted) return;
+    setState(() {
+      playing = false;
+      resumeTick = fromTick;
+      playheadTick = fromTick;
+    });
+    try {
+      await audio.start(
+        updated,
+        looping: useLoop,
+        fromTick: fromTick,
+        masterVolume: volume,
+      );
+      if (mounted) setState(() => playing = audio.isPlaying);
+    } catch (exception) {
+      if (mounted) {
+        setState(() {
+          playing = false;
+          error = 'Помилка аудіорушія: $exception';
+        });
+      }
+    }
+  }
+
   Future<void> togglePlayback() async {
     final current = arrangement;
     if (current == null) return;
@@ -329,7 +358,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         fromTick: startTick,
         masterVolume: volume,
       );
-      if (mounted) setState(() => playing = true);
+      if (mounted) setState(() => playing = audio.isPlaying);
     } catch (exception) {
       if (mounted) {
         setState(() => error = 'Помилка аудіорушія: $exception');
@@ -349,15 +378,15 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       if (mounted) setState(() {});
       return;
     }
-    final position = playing ? audio.positionTick : resumeTick;
+    final wasPlaying = playing;
+    final position = wasPlaying ? audio.positionTick : resumeTick;
     final updated = current.copyWith(tracks: _applyMix(current.tracks));
     if (mounted) setState(() => arrangement = updated);
-    if (playing) {
-      await audio.start(
-        updated,
-        looping: looping,
+    if (wasPlaying) {
+      await _restartPlayback(
+        updated: updated,
         fromTick: position,
-        masterVolume: volume,
+        useLoop: looping,
       );
     }
   }
@@ -377,11 +406,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   Future<void> commitTrackVolumeChange() async {
     if (!playing || arrangement == null) return;
     final position = audio.positionTick;
-    await audio.start(
-      arrangement!,
-      looping: looping,
+    await _restartPlayback(
+      updated: arrangement!,
       fromTick: position,
-      masterVolume: volume,
+      useLoop: looping,
     );
   }
 
@@ -391,14 +419,14 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   }
 
   Future<void> updateLooping(bool value) async {
-    final position = playing ? audio.positionTick : resumeTick;
+    final wasPlaying = playing;
+    final position = wasPlaying ? audio.positionTick : resumeTick;
     setState(() => looping = value);
-    if (playing && arrangement != null) {
-      await audio.start(
-        arrangement!,
-        looping: value,
+    if (wasPlaying && arrangement != null) {
+      await _restartPlayback(
+        updated: arrangement!,
         fromTick: position,
-        masterVolume: volume,
+        useLoop: value,
       );
     }
   }
