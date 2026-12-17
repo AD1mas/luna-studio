@@ -693,7 +693,7 @@ class _EditorState extends State<Editor> {
                         label: Text(_segments == null ? 'Структура' : 'Сегменти · ${_segments!['order'].length}'),
                         onPressed: openSegments,
                       ),
-                      if (!preview) ...[
+                      if (!preview && _segments == null) ...[
                         ActionChip(
                           avatar: const Icon(Icons.add),
                           label: const Text('Акорд'),
@@ -712,12 +712,12 @@ class _EditorState extends State<Editor> {
                       ],
                       IconButton(
                         tooltip: 'Скасувати зміну тексту',
-                        onPressed: undo.isEmpty ? null : () => history(true),
+                        onPressed: undo.isEmpty || _segments != null ? null : () => history(true),
                         icon: const Icon(Icons.undo),
                       ),
                       IconButton(
                         tooltip: 'Повторити зміну тексту',
-                        onPressed: redo.isEmpty ? null : () => history(false),
+                        onPressed: redo.isEmpty || _segments != null ? null : () => history(false),
                         icon: const Icon(Icons.redo),
                       ),
                       PopupMenuButton<int>(
