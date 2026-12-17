@@ -179,10 +179,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       );
     }).toList(growable: false);
     final updated = current.copyWith(tracks: updatedTracks);
-    final rendered = ArrangementPcmRenderer.render(
-      updated,
-      masterVolume: volume,
-    );
+    final rendered = ArrangementPcmRenderer.render(updated);
     if (!mounted) return;
     setState(() {
       arrangement = updated;
@@ -205,10 +202,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         meterDenominator: meterDenominator,
         style: style,
       );
-      final result = ArrangementPcmRenderer.render(
-        generated,
-        masterVolume: volume,
-      );
+      final result = ArrangementPcmRenderer.render(generated);
       if (mounted) {
         setState(() {
           arrangement = generated;
