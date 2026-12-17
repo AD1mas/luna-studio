@@ -11,6 +11,7 @@ class MusicWorkspacePage extends StatefulWidget {
   @override
   State<MusicWorkspacePage> createState() => _MusicWorkspacePageState();
 }
+
 class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   final player = AudioPlayer();
   final progression = TextEditingController(text: 'Am F C G');
@@ -20,28 +21,59 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   BackingTrack? track;
   String? error;
   static const scale = [0, 2, 4, 5, 7, 9, 11];
-  static const roots = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  static const roots = [
+    'C',
+    'C#',
+    'D',
+    'D#',
+    'E',
+    'F',
+    'F#',
+    'G',
+    'G#',
+    'A',
+    'A#',
+    'B',
+  ];
 
   @override
   void initState() {
     super.initState();
-    player.onPlayerComplete.listen((_) { if (mounted) setState(() => playing = false); });
+    player.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => playing = false);
+    });
   }
+
   @override
-  void dispose() { player.dispose(); progression.dispose(); super.dispose(); }
+  void dispose() {
+    player.dispose();
+    progression.dispose();
+    super.dispose();
+  }
 
   void invalidateTrack() {
     player.stop();
-    setState(() { track = null; playing = false; });
+    setState(() {
+      track = null;
+      playing = false;
+    });
   }
 
   Future<void> generate() async {
     try {
       final result = BackingTrackEngine.render(
         chords: BackingTrackEngine.parseProgression(progression.text),
-        bpm: bpm, beatsPerBar: meter, style: style);
+        bpm: bpm,
+        beatsPerBar: meter,
+        style: style,
+      );
       await player.stop();
-      if (mounted) setState(() { track = result; error = null; playing = false; });
+      if (mounted)
+        setState(() {
+          track = result;
+          error = null;
+          playing = false;
+        });
     } on FormatException catch (e) {
       if (mounted) setState(() => error = e.message);
     } catch (e) {
@@ -54,117 +86,248 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     final data = ByteData(44 + frames * 2);
     void word(int i, int v) => data.setUint32(i, v, Endian.little);
     void half(int i, int v) => data.setUint16(i, v, Endian.little);
-    word(0,0x46464952); word(4,36+frames*2); word(8,0x45564157);
-    word(12,0x20746d66); word(16,16); half(20,1); half(22,1);
-    word(24,rate); word(28,rate*2); half(32,2); half(34,16);
-    word(36,0x61746164); word(40,frames*2);
-    final hz = 440 * pow(2, (midi-69)/12);
-    for (var i=0; i<frames; i++) {
-      final t=i/rate, env=min(1.0,t/.01)*min(1.0,(1-t)/.12);
-      final wave=sin(2*pi*hz*t)+.18*sin(4*pi*hz*t);
-      data.setInt16(44+i*2,(wave*env*12000).round(),Endian.little);
+    word(0, 0x46464952);
+    word(4, 36 + frames * 2);
+    word(8, 0x45564157);
+    word(12, 0x20746d66);
+    word(16, 16);
+    half(20, 1);
+    half(22, 1);
+    word(24, rate);
+    word(28, rate * 2);
+    half(32, 2);
+    half(34, 16);
+    word(36, 0x61746164);
+    word(40, frames * 2);
+    final hz = 440 * pow(2, (midi - 69) / 12);
+    for (var i = 0; i < frames; i++) {
+      final t = i / rate, env = min(1.0, t / .01) * min(1.0, (1 - t) / .12);
+      final wave = sin(2 * pi * hz * t) + .18 * sin(4 * pi * hz * t);
+      data.setInt16(44 + i * 2, (wave * env * 12000).round(), Endian.little);
     }
     await player.stop();
-    await player.play(BytesSource(data.buffer.asUint8List(),mimeType:'audio/wav'));
+    await player.play(
+      BytesSource(data.buffer.asUint8List(), mimeType: 'audio/wav'),
+    );
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Музична майстерня')),
-    body: Column(children: [
-      NavigationBar(selectedIndex: tab, onDestinationSelected: (v)=>setState(()=>tab=v),
-        destinations: const [
-          NavigationDestination(icon:Icon(Icons.queue_music),label:'Акомпанемент'),
-          NavigationDestination(icon:Icon(Icons.piano),label:'Гриф'),
-          NavigationDestination(icon:Icon(Icons.graphic_eq),label:'Звук'),
-        ]),
-      Expanded(child: IndexedStack(index:tab,children:[backing(),fretboard(),audioCheck()])),
-    ]),
+    body: Column(
+      children: [
+        NavigationBar(
+          selectedIndex: tab,
+          onDestinationSelected: (v) => setState(() => tab = v),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.queue_music),
+              label: 'Акомпанемент',
+            ),
+            NavigationDestination(icon: Icon(Icons.piano), label: 'Гриф'),
+            NavigationDestination(icon: Icon(Icons.graphic_eq), label: 'Звук'),
+          ],
+        ),
+        Expanded(
+          child: IndexedStack(
+            index: tab,
+            children: [backing(), fretboard(), audioCheck()],
+          ),
+        ),
+      ],
+    ),
   );
 
-  Widget backing() => ListView(padding:const EdgeInsets.all(20),children:[
-    Text('Генератор backing tracks',style:Theme.of(context).textTheme.headlineSmall),
-    const Text('Введи акорди через пробіл або кому. Кожен акорд звучить два такти.'),
-    const SizedBox(height:14),
-    TextField(controller:progression,textCapitalization:TextCapitalization.characters,
-      decoration:const InputDecoration(labelText:'Послідовність акордів',hintText:'Am F C G'),
-      onChanged:(_) => invalidateTrack()),
-    Row(children:[const Expanded(child:Text('Темп')),Text('$bpm BPM')]),
-    Slider(value:bpm.toDouble(),min:40,max:220,divisions:180,
-      onChanged:(v) => setState(() { bpm = v.round(); track = null; })),
-    Row(children:[const Expanded(child:Text('Розмір')),
-      DropdownButton<int>(value:meter,items:const [
-        DropdownMenuItem(value:3,child:Text('3/4')),
-        DropdownMenuItem(value:4,child:Text('4/4')),
-        DropdownMenuItem(value:5,child:Text('5/4')),
-        DropdownMenuItem(value:6,child:Text('6/4')),
-        DropdownMenuItem(value:7,child:Text('7/4')),
-      ],onChanged:(v) => setState(() { meter = v ?? 4; track = null; }))]),
-    DropdownButtonFormField<BackingStyle>(initialValue:style,
-      decoration:const InputDecoration(labelText:'Стиль'),
-      items:const [
-        DropdownMenuItem(value:BackingStyle.acoustic,child:Text('Акустика')),
-        DropdownMenuItem(value:BackingStyle.rock,child:Text('Рок')),
-        DropdownMenuItem(value:BackingStyle.ballad,child:Text('Балада')),
-      ],onChanged:(v) => setState(() { style = v ?? BackingStyle.acoustic; track = null; })),
-    const SizedBox(height:16),
-    FilledButton.icon(onPressed:generate,icon:const Icon(Icons.auto_awesome),
-      label:const Text('Згенерувати акомпанемент')),
-    if(error!=null) Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
-    if(track!=null) Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(
-      crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Text('Готово: '+track!.duration.inSeconds.toString()+' с · '+track!.eventCount.toString()+' подій'),
-        Row(children:[
-          FilledButton.icon(onPressed:() async {
-            if(playing){await player.pause();}
-            else if(player.state==PlayerState.paused){await player.resume();}
-            else{await player.play(BytesSource(track!.wav,mimeType:'audio/wav'));}
-            if(mounted)setState(()=>playing=!playing);
-          },icon:Icon(playing?Icons.pause:Icons.play_arrow),label:Text(playing?'Пауза':'Слухати')),
-          IconButton(onPressed:() async {await player.stop();if(mounted)setState(()=>playing=false);},icon:const Icon(Icons.stop)),
-        ]),
-      ]))),
-    Text('Гармонія, бас і перкусія зведені в один WAV. Редактор аранжувань відкладено.',
-      style:Theme.of(context).textTheme.bodySmall),
-  ]);
+  Widget backing() => ListView(
+    padding: const EdgeInsets.all(20),
+    children: [
+      Text(
+        'Генератор backing tracks',
+        style: Theme.of(context).textTheme.headlineSmall,
+      ),
+      const Text(
+        'Введи акорди через пробіл або кому. Кожен акорд звучить два такти.',
+      ),
+      const SizedBox(height: 14),
+      TextField(
+        controller: progression,
+        textCapitalization: TextCapitalization.characters,
+        decoration: const InputDecoration(
+          labelText: 'Послідовність акордів',
+          hintText: 'Am F C G',
+        ),
+        onChanged: (_) => invalidateTrack(),
+      ),
+      Row(
+        children: [
+          const Expanded(child: Text('Темп')),
+          Text('$bpm BPM'),
+        ],
+      ),
+      Slider(
+        value: bpm.toDouble(),
+        min: 40,
+        max: 220,
+        divisions: 180,
+        onChanged: (v) => setState(() {
+          bpm = v.round();
+          track = null;
+        }),
+      ),
+      Row(
+        children: [
+          const Expanded(child: Text('Розмір')),
+          DropdownButton<int>(
+            value: meter,
+            items: const [
+              DropdownMenuItem(value: 3, child: Text('3/4')),
+              DropdownMenuItem(value: 4, child: Text('4/4')),
+              DropdownMenuItem(value: 5, child: Text('5/4')),
+              DropdownMenuItem(value: 6, child: Text('6/4')),
+              DropdownMenuItem(value: 7, child: Text('7/4')),
+            ],
+            onChanged: (v) => setState(() {
+              meter = v ?? 4;
+              track = null;
+            }),
+          ),
+        ],
+      ),
+      DropdownButtonFormField<BackingStyle>(
+        initialValue: style,
+        decoration: const InputDecoration(labelText: 'Стиль'),
+        items: const [
+          DropdownMenuItem(
+            value: BackingStyle.acoustic,
+            child: Text('Акустика'),
+          ),
+          DropdownMenuItem(value: BackingStyle.rock, child: Text('Рок')),
+          DropdownMenuItem(value: BackingStyle.ballad, child: Text('Балада')),
+        ],
+        onChanged: (v) => setState(() {
+          style = v ?? BackingStyle.acoustic;
+          track = null;
+        }),
+      ),
+      const SizedBox(height: 16),
+      FilledButton.icon(
+        onPressed: generate,
+        icon: const Icon(Icons.auto_awesome),
+        label: const Text('Згенерувати акомпанемент'),
+      ),
+      if (error != null)
+        Text(
+          error!,
+          style: TextStyle(color: Theme.of(context).colorScheme.error),
+        ),
+      if (track != null)
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Готово: ' +
+                      track!.duration.inSeconds.toString() +
+                      ' с · ' +
+                      track!.eventCount.toString() +
+                      ' подій',
+                ),
+                Row(
+                  children: [
+                    FilledButton.icon(
+                      onPressed: () async {
+                        if (playing) {
+                          await player.pause();
+                        } else if (player.state == PlayerState.paused) {
+                          await player.resume();
+                        } else {
+                          await player.play(
+                            BytesSource(track!.wav, mimeType: 'audio/wav'),
+                          );
+                        }
+                        if (mounted) setState(() => playing = !playing);
+                      },
+                      icon: Icon(playing ? Icons.pause : Icons.play_arrow),
+                      label: Text(playing ? 'Пауза' : 'Слухати'),
+                    ),
+                    IconButton(
+                      onPressed: () async {
+                        await player.stop();
+                        if (mounted) setState(() => playing = false);
+                      },
+                      icon: const Icon(Icons.stop),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      Text(
+        'Гармонія, бас і перкусія зведені в один WAV. Редактор аранжувань відкладено.',
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    ],
+  );
 
-  Widget fretboard() => ListView(padding: const EdgeInsets.all(20), children: [
-    Text('Гітарний гриф', style: Theme.of(context).textTheme.headlineSmall),
-    const Text('Ноти на всіх струнах стандартного строю. Натисни ноту, щоб почути її.'),
-    SwitchListTile(
-      contentPadding: EdgeInsets.zero,
-      title: const Text('Показати лише мажорну гаму'),
-      value: scaleOnly,
-      onChanged: (v) => setState(() => scaleOnly = v),
-    ),
-    if (scaleOnly) DropdownButtonFormField<int>(
-      initialValue: root,
-      decoration: const InputDecoration(labelText: 'Тоніка'),
-      items: List.generate(12, (i) => DropdownMenuItem(value: i, child: Text(roots[i]))),
-      onChanged: (v) => setState(() => root = v ?? 9),
-    ),
-    const SizedBox(height: 12),
-    FretboardView(
-      frets: 17,
-      cellWidth: 52,
-      cellHeight: 46,
-      showAllNotes: !scaleOnly,
-      highlightPitchClasses: scaleOnly
-          ? {for (final interval in scale) (root + interval) % 12}
-          : null,
-      rootPitchClass: root,
-      onNoteTap: playTone,
-    ),
-  ]);
+  Widget fretboard() => ListView(
+    padding: const EdgeInsets.all(20),
+    children: [
+      Text('Гітарний гриф', style: Theme.of(context).textTheme.headlineSmall),
+      const Text(
+        'Ноти на всіх струнах стандартного строю. Натисни ноту, щоб почути її.',
+      ),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Показати лише мажорну гаму'),
+        value: scaleOnly,
+        onChanged: (v) => setState(() => scaleOnly = v),
+      ),
+      if (scaleOnly)
+        DropdownButtonFormField<int>(
+          initialValue: root,
+          decoration: const InputDecoration(labelText: 'Тоніка'),
+          items: List.generate(
+            12,
+            (i) => DropdownMenuItem(value: i, child: Text(roots[i])),
+          ),
+          onChanged: (v) => setState(() => root = v ?? 9),
+        ),
+      const SizedBox(height: 12),
+      FretboardView(
+        frets: 17,
+        cellWidth: 52,
+        cellHeight: 46,
+        showAllNotes: !scaleOnly,
+        highlightPitchClasses: scaleOnly
+            ? {for (final interval in scale) (root + interval) % 12}
+            : null,
+        rootPitchClass: root,
+        onNoteTap: playTone,
+      ),
+    ],
+  );
 
-  Widget audioCheck() => ListView(padding:const EdgeInsets.all(20),children:[
-    Text('Перевірка звуку',style:Theme.of(context).textTheme.headlineSmall),
-    const Text('Синтез використовує плавну атаку й загасання; рівень міксу обмежується до піку без кліпінгу.'),
-    const SizedBox(height:16),
-    FilledButton.icon(onPressed:()=>playTone(69),icon:const Icon(Icons.hearing),
-      label:const Text('Тестова нота A4 · 440 Hz')),
-    const SizedBox(height:12),
-    Text('Перевір на слух тріск на початку й кінці звуку, різкі клацання та перевантаження. Це ручний тест, не автоматична діагностика пристрою.',
-      style:Theme.of(context).textTheme.bodySmall),
-  ]);
+  Widget audioCheck() => ListView(
+    padding: const EdgeInsets.all(20),
+    children: [
+      Text('Перевірка звуку', style: Theme.of(context).textTheme.headlineSmall),
+      const Text(
+        'Синтез використовує плавну атаку й загасання; рівень міксу обмежується до піку без кліпінгу.',
+      ),
+      const SizedBox(height: 16),
+      FilledButton.icon(
+        onPressed: () => playTone(69),
+        icon: const Icon(Icons.hearing),
+        label: const Text('Тестова нота A4 · 440 Hz'),
+      ),
+      const SizedBox(height: 12),
+      Text(
+        'Перевір на слух тріск на початку й кінці звуку, різкі клацання та перевантаження. Це ручний тест, не автоматична діагностика пристрою.',
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    ],
+  );
 }

@@ -23,16 +23,21 @@ class BackingTrackEngine {
   static const sampleRate = 22050;
 
   static List<Chord> parseProgression(String input) {
-    final tokens = input.replaceAll(',', ' ').replaceAll('|', ' ')
-        .split(RegExp(r'\s+')).where((v) => v.trim().isNotEmpty);
+    final tokens = input
+        .replaceAll(',', ' ')
+        .replaceAll('|', ' ')
+        .split(RegExp(r'\s+'))
+        .where((v) => v.trim().isNotEmpty);
     final chords = <Chord>[];
     for (final token in tokens) {
       final chord = Chord.parse(token);
-      if (chord == null) throw FormatException('Не вдалося розпізнати акорд: $token');
+      if (chord == null)
+        throw FormatException('Не вдалося розпізнати акорд: $token');
       chords.add(chord);
     }
     if (chords.isEmpty) throw const FormatException('Додай хоча б один акорд.');
-    if (chords.length > 12) throw const FormatException('Поки можна використати до 12 акордів.');
+    if (chords.length > 12)
+      throw const FormatException('Поки можна використати до 12 акордів.');
     return chords;
   }
 
@@ -44,7 +49,8 @@ class BackingTrackEngine {
     int barsPerChord = 2,
   }) {
     if (bpm < 40 || bpm > 220) throw ArgumentError.value(bpm, 'bpm');
-    if (beatsPerBar < 3 || beatsPerBar > 7) throw ArgumentError.value(beatsPerBar, 'beatsPerBar');
+    if (beatsPerBar < 3 || beatsPerBar > 7)
+      throw ArgumentError.value(beatsPerBar, 'beatsPerBar');
     final beat = 60 / bpm;
     final totalBeats = chords.length * barsPerChord * beatsPerBar;
     final duration = totalBeats * beat;
@@ -61,8 +67,10 @@ class BackingTrackEngine {
           final at = (chordStartBeat + bar * beatsPerBar + b) * beat;
           final strong = b == 0 || (beatsPerBar == 4 && b == 2);
           final bassOn = style == BackingStyle.ballad
-              ? b == 0 || b == beatsPerBar ~/ 2 : strong;
-          if (bassOn) events.add(_Event(at, beat * .82, b == 0 ? root : fifth, .62, 0));
+              ? b == 0 || b == beatsPerBar ~/ 2
+              : strong;
+          if (bassOn)
+            events.add(_Event(at, beat * .82, b == 0 ? root : fifth, .62, 0));
 
           final chordOn = switch (style) {
             BackingStyle.acoustic => true,
@@ -72,9 +80,15 @@ class BackingTrackEngine {
           if (chordOn) {
             final pitches = chord.tones.take(4).toList();
             for (var i = 0; i < pitches.length; i++) {
-              events.add(_Event(at + (style == BackingStyle.acoustic ? i * .012 : 0),
+              events.add(
+                _Event(
+                  at + (style == BackingStyle.acoustic ? i * .012 : 0),
                   beat * (style == BackingStyle.ballad ? 1.55 : .72),
-                  48 + pitches[i], style == BackingStyle.rock ? .28 : .23, 1));
+                  48 + pitches[i],
+                  style == BackingStyle.rock ? .28 : .23,
+                  1,
+                ),
+              );
             }
           }
 
@@ -83,7 +97,8 @@ class BackingTrackEngine {
             final snare = beatsPerBar == 4 && (b == 1 || b == 3);
             if (kick) events.add(_Event(at, .16, 0, .48, 2));
             if (snare) events.add(_Event(at, .13, 0, .28, 3));
-            if (style != BackingStyle.ballad) events.add(_Event(at, .045, 0, .11, 4));
+            if (style != BackingStyle.ballad)
+              events.add(_Event(at, .045, 0, .11, 4));
           }
         }
       }
@@ -105,16 +120,23 @@ class BackingTrackEngine {
         final t = i / sampleRate;
         final progress = i / length;
         final attack = min(1.0, t / .008).toDouble();
-        final release = pow(max(0.0, 1 - progress), event.kind == 1 ? 1.7 : 2.4).toDouble();
+        final release = pow(
+          max(0.0, 1 - progress),
+          event.kind == 1 ? 1.7 : 2.4,
+        ).toDouble();
         final phase = 2 * pi * frequency * t;
         final wave = switch (event.kind) {
           2 => sin(phase * (1 + 3 * exp(-28 * t))) * exp(-18 * t),
-          3 => (sin(phase) * .45 + sin(phase * 2.7) * .2 + _noise(i) * .5) * exp(-22 * t),
+          3 =>
+            (sin(phase) * .45 + sin(phase * 2.7) * .2 + _noise(i) * .5) *
+                exp(-22 * t),
           4 => (_noise(i) * .7 + sin(phase) * .3) * exp(-55 * t),
           1 => sin(phase) + .22 * sin(phase * 2) + .08 * sin(phase * 3),
           _ => sin(phase) + .18 * sin(phase * 2),
         };
-        mix[start + i] = mix[start + i] + (wave * attack * release * event.velocity).toDouble();
+        mix[start + i] =
+            mix[start + i] +
+            (wave * attack * release * event.velocity).toDouble();
       }
     }
 
@@ -125,18 +147,35 @@ class BackingTrackEngine {
     final gain = peak > .88 ? .88 / peak : 1.0;
     final pcmBytes = frames * 2;
     final data = ByteData(44 + pcmBytes);
-    void word(int offset, int value) => data.setUint32(offset, value, Endian.little);
-    void half(int offset, int value) => data.setUint16(offset, value, Endian.little);
-    word(0, 0x46464952); word(4, 36 + pcmBytes); word(8, 0x45564157);
-    word(12, 0x20746d66); word(16, 16); half(20, 1); half(22, 1);
-    word(24, sampleRate); word(28, sampleRate * 2); half(32, 2); half(34, 16);
-    word(36, 0x61746164); word(40, pcmBytes);
+    void word(int offset, int value) =>
+        data.setUint32(offset, value, Endian.little);
+    void half(int offset, int value) =>
+        data.setUint16(offset, value, Endian.little);
+    word(0, 0x46464952);
+    word(4, 36 + pcmBytes);
+    word(8, 0x45564157);
+    word(12, 0x20746d66);
+    word(16, 16);
+    half(20, 1);
+    half(22, 1);
+    word(24, sampleRate);
+    word(28, sampleRate * 2);
+    half(32, 2);
+    half(34, 16);
+    word(36, 0x61746164);
+    word(40, pcmBytes);
     for (var i = 0; i < frames; i++) {
-      final sample = (mix[i] * gain * 30000).round().clamp(-32768, 32767).toInt();
+      final sample = (mix[i] * gain * 30000)
+          .round()
+          .clamp(-32768, 32767)
+          .toInt();
       data.setInt16(44 + i * 2, sample, Endian.little);
     }
-    return BackingTrack(data.buffer.asUint8List(),
-        Duration(milliseconds: (duration * 1000).round()), events.length);
+    return BackingTrack(
+      data.buffer.asUint8List(),
+      Duration(milliseconds: (duration * 1000).round()),
+      events.length,
+    );
   }
 
   static double _noise(int i) {
