@@ -438,7 +438,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               label: 'Генератор',
             ),
             NavigationDestination(
-              icon: Icon(Icons.guitar),
+              icon: Icon(Icons.music_note),
               label: 'Гриф',
             ),
             NavigationDestination(
@@ -852,7 +852,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                       child: Text(roots[index]),
                     ),
                   ),
-                  onChanged: (value) => setState(() => root = value ?? 9),
+                  onChanged: (value) {
+                    setState(() => root = value ?? 9);
+                    invalidateArrangement();
+                  },
                 ),
                 DropdownButton<MusicalScale>(
                   value: scale,
