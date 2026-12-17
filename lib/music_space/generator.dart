@@ -184,7 +184,10 @@ class GenrePatternGenerator {
               ? beat == 1 || beat == beatsPerBar - 1
               : beatsPerBar == 3 && beat == 2;
           final percussionOn =
-              style != BackingStyle.ballad || beat == 0 || beat.isEven;
+              style != BackingStyle.ballad ||
+              beat == 0 ||
+              beat.isEven ||
+              (meterDenominator == 8 && beat == midpoint);
           if (percussionOn) {
             if (kick) {
               add(
