@@ -1,0 +1,621 @@
+import 'dart:async';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:flutter_soloud/flutter_soloud.dart';
+import 'package:soundfont_kit/soundfont_kit.dart' show Preset;
+
+import 'arrangement.dart';
+import 'soundfont_bank.dart';
+
+class _VoiceLayer {
+  final AudioSource source;
+  final double gain;
+  final Duration? duration;
+
+  const _VoiceLayer(this.source, this.gain, {this.duration});
+}
+
+/// Realtime arrangement playback. Notes are scheduled against SoLoud's
+/// absolute engine clock; Dart timers only keep a short scheduling window full.
+class ArrangementAudioBackend {
+  SoLoud? _engineInstance;
+  SoLoud get _engine => _engineInstance ??= SoLoud.instance;
+  final Map<String, List<_VoiceLayer>> _sources = {};
+  final Map<String, AudioSource> _waveformSources = {};
+  final Set<AudioSource> _ownedSources = {};
+  final List<SoundHandle> _handles = [];
+  Map<String, ArrangementTrack> _activeTracks = {};
+  SoundFontBank? _soundFontBank;
+  final Map<String, Preset> _trackPresets = {};
+
+  Timer? _scheduler;
+  MusicArrangement? _arrangement;
+  bool _looping = true;
+  bool _playing = false;
+  bool _scheduling = false;
+  bool _schedulingComplete = false;
+  Duration _baseTime = Duration.zero;
+  int _startTick = 0;
+  int _nextLocalTick = 0;
+  int _nextOffsetTick = 0;
+  int _noteCursor = 0;
+  int _lastPositionTick = 0;
+  int _requestId = 0;
+  double _masterVolume = 1;
+  List<ArrangementNote> _orderedNotes = const [];
+
+  static const _lookAhead = Duration(milliseconds: 500);
+  static const _scheduleInterval = Duration(milliseconds: 40);
+  static const _startLead = Duration(milliseconds: 180);
+
+  bool get isPlaying => _playing;
+
+  SoundFontBank? get soundFontBank => _soundFontBank;
+
+  Preset? presetForTrack(String trackId) => _trackPresets[trackId];
+
+  Future<SoundFontBank> loadSoundFont(Uint8List bytes) async {
+    await _ensureInitialized();
+    final loaded = await SoundFontBank.load(bytes);
+    final previous = _soundFontBank;
+    _soundFontBank = loaded;
+    _trackPresets.clear();
+    if (previous != null) await previous.dispose();
+    return loaded;
+  }
+
+  void setTrackPreset(String trackId, Preset? preset) {
+    if (preset == null) {
+      _trackPresets.remove(trackId);
+    } else {
+      _trackPresets[trackId] = preset;
+    }
+  }
+
+  Future<void> clearSoundFont() async {
+    await stop();
+    _trackPresets.clear();
+    final bank = _soundFontBank;
+    _soundFontBank = null;
+    if (bank != null) await bank.dispose();
+  }
+
+  int get positionTick {
+    final arrangement = _arrangement;
+    if (!_playing || arrangement == null || _baseTime == Duration.zero) {
+      return _lastPositionTick;
+    }
+    final elapsed = _engine.getEngineTime() - _baseTime;
+    if (elapsed.isNegative) return _startTick;
+    final absoluteOffset = _ticksForDuration(elapsed, arrangement.bpm);
+    final absolute = _startTick + absoluteOffset;
+    if (_looping) {
+      final length = arrangement.loopEndTick - arrangement.loopStartTick;
+      return arrangement.loopStartTick +
+          ((absolute - arrangement.loopStartTick) % length);
+    }
+    return absolute.clamp(arrangement.loopStartTick, arrangement.loopEndTick);
+  }
+
+  Future<void> _ensureInitialized() async {
+    final engine = _engine;
+    if (!engine.isInitialized) {
+      await engine.init(bufferSize: 512, lowLatency: true);
+    }
+    engine.setMaxActiveVoiceCount(256);
+    engine.setGlobalVolume(_masterVolume);
+  }
+
+  Map<String, ArrangementTrack> _audibleTracks(MusicArrangement arrangement) {
+    final hasSolo = arrangement.hasSoloTracks;
+    return {
+      for (final track in arrangement.tracks)
+        if (!track.muted && (!hasSolo || track.solo) && track.volume > 0)
+          track.id: track,
+    };
+  }
+
+  String _sourceKey(ArrangementTrack track, ArrangementNote note) =>
+      track.kind == ArrangementTrackKind.percussion
+      ? 'drum_${note.midi}'
+      : '${track.kind.name}_${note.midi}';
+
+  Future<List<_VoiceLayer>> _sourceFor(
+    ArrangementTrack track,
+    ArrangementNote note,
+  ) async {
+    final key = _sourceKey(track, note);
+    final existing = _sources[key];
+    if (existing != null) return existing;
+
+    late final List<_VoiceLayer> layers;
+    if (track.kind == ArrangementTrackKind.percussion) {
+      final duration = _drumDuration(note.midi);
+      final source = await _engine.loadMem(
+        'luna_$key.wav',
+        _drumSample(note.midi),
+        mode: LoadMode.memory,
+      );
+      layers = [_VoiceLayer(source, 1, duration: duration)];
+    } else {
+      final harmonicGains = switch (track.kind) {
+        ArrangementTrackKind.bass => const [1.0, .18],
+        ArrangementTrackKind.chords => const [1.0, .22, .08],
+        ArrangementTrackKind.melody => const [1.0, .32, .12],
+        _ => const [1.0, .18],
+      };
+      final voices = <_VoiceLayer>[];
+      for (var harmonic = 0; harmonic < harmonicGains.length; harmonic++) {
+        final sourceKey = 'wave_${note.midi}_$harmonic';
+        var source = _waveformSources[sourceKey];
+        if (source == null) {
+          source = await _engine.loadWaveform(WaveForm.sin, false, 1, 0);
+          _engine.setWaveformFreq(
+            source,
+            _frequency(note.midi) * (harmonic + 1),
+          );
+          _waveformSources[sourceKey] = source;
+          _ownedSources.add(source);
+        }
+        voices.add(_VoiceLayer(source, harmonicGains[harmonic]));
+      }
+      layers = voices;
+    }
+    _sources[key] = layers;
+    return layers;
+  }
+
+  Future<void> _prepareSources(MusicArrangement arrangement) async {
+    final audibleTracks = _audibleTracks(arrangement);
+    final needed = <String>{};
+    final preparedSoundFontTracks = <String>{};
+    for (final note in arrangement.notes) {
+      final track = audibleTracks[note.trackId];
+      if (track == null || note.velocity <= 0) continue;
+
+      final preset = _trackPresets[track.id];
+      final bank = _soundFontBank;
+      if (preset != null && bank != null) {
+        if (preparedSoundFontTracks.add(track.id)) {
+          await bank.preload(preset);
+        }
+        continue;
+      }
+
+      final key = _sourceKey(track, note);
+      if (!needed.add(key)) continue;
+      await _sourceFor(track, note);
+    }
+  }
+
+  Future<void> start(
+    MusicArrangement arrangement, {
+    bool looping = true,
+    int? fromTick,
+    double masterVolume = 1,
+  }) async {
+    if (!arrangement.isValid) {
+      throw ArgumentError('Некоректне аранжування.');
+    }
+    if (!masterVolume.isFinite || masterVolume < 0 || masterVolume > 1) {
+      throw ArgumentError.value(masterVolume, 'masterVolume');
+    }
+    await stop();
+    final request = ++_requestId;
+    await _ensureInitialized();
+    if (request != _requestId) return;
+    await _prepareSources(arrangement);
+    if (request != _requestId) return;
+
+    _arrangement = arrangement;
+    _activeTracks = _audibleTracks(arrangement);
+    _looping = looping;
+    _startTick = (fromTick ?? arrangement.loopStartTick).clamp(
+      arrangement.loopStartTick,
+      arrangement.loopEndTick - 1,
+    );
+    _lastPositionTick = _startTick;
+    _nextLocalTick = _startTick;
+    _nextOffsetTick = 0;
+    _noteCursor = 0;
+    _schedulingComplete = false;
+    _orderedNotes = arrangement.notes.toList()
+      ..sort((a, b) => a.startTick.compareTo(b.startTick));
+    _masterVolume = masterVolume;
+    _engine.setGlobalVolume(_masterVolume);
+    _baseTime = _engine.getEngineTime() + _startLead;
+    _playing = true;
+
+    _resetNoteCursor(_nextLocalTick);
+    await _scheduleAhead();
+    _scheduler = Timer.periodic(_scheduleInterval, (_) {
+      unawaited(_scheduleAhead());
+    });
+  }
+
+  Future<void> _scheduleAhead() async {
+    if (!_playing || _scheduling) return;
+    final arrangement = _arrangement;
+    if (arrangement == null) return;
+    _scheduling = true;
+    try {
+      final elapsed = _engine.getEngineTime() - _baseTime;
+      final currentOffset = elapsed.isNegative
+          ? 0
+          : _ticksForDuration(elapsed, arrangement.bpm);
+      if (!_schedulingComplete) {
+        final lookAheadTicks = _ticksForDuration(_lookAhead, arrangement.bpm);
+        await _scheduleUntil(currentOffset + lookAheadTicks);
+      }
+      if (!_looping &&
+          !elapsed.isNegative &&
+          currentOffset >= arrangement.loopEndTick - _startTick) {
+        _lastPositionTick = arrangement.loopEndTick;
+        _playing = false;
+        _scheduler?.cancel();
+        _scheduler = null;
+      }
+      if (_handles.length > 256) {
+        _handles.removeWhere(
+          (handle) => !_engine.getIsValidVoiceHandle(handle),
+        );
+      }
+    } finally {
+      _scheduling = false;
+    }
+  }
+
+  Future<void> _scheduleUntil(int targetOffset) async {
+    final arrangement = _arrangement!;
+    final audibleTracks = _activeTracks;
+    while (_nextOffsetTick < targetOffset && !_schedulingComplete) {
+      final chunkStart = _nextLocalTick;
+      final offsetStart = _nextOffsetTick;
+      final available = arrangement.loopEndTick - chunkStart;
+      final step = min(targetOffset - _nextOffsetTick, available);
+      if (step <= 0) break;
+      final chunkEnd = chunkStart + step;
+
+      while (_noteCursor < _orderedNotes.length &&
+          _orderedNotes[_noteCursor].startTick < chunkEnd) {
+        final note = _orderedNotes[_noteCursor++];
+        if (note.startTick < chunkStart || note.velocity <= 0) continue;
+        final track = audibleTracks[note.trackId];
+        if (track == null) continue;
+        final noteOffset = offsetStart + note.startTick - chunkStart;
+        final atTime =
+            _baseTime + _durationForTicks(noteOffset, arrangement.bpm);
+        final noteDuration = _durationForTicks(
+          note.durationTicks,
+          arrangement.bpm,
+        );
+
+        final preset = _trackPresets[track.id];
+        final bank = _soundFontBank;
+        if (preset != null && bank != null) {
+          try {
+            final voice = await bank.play(
+              preset: preset,
+              midi: note.midi,
+              velocity: (note.velocity * 127).round().clamp(1, 127).toInt(),
+              volume: note.velocity * track.volume * .78,
+              atTime: atTime,
+              duration: noteDuration,
+            );
+            if (voice.handles.isNotEmpty) {
+              _handles.addAll(voice.handles);
+              continue;
+            }
+          } catch (_) {
+            // Keep the procedural instrument as a fallback for this note.
+          }
+        }
+
+        final layers =
+            _sources[_sourceKey(track, note)] ?? await _sourceFor(track, note);
+        if (layers.isEmpty) continue;
+
+        for (final layer in layers) {
+          final voiceDuration = layer.duration ?? noteDuration;
+          final targetVolume = note.velocity * track.volume * .22 * layer.gain;
+          final handle = _engine.playScheduled(
+            layer.source,
+            atTime,
+            duration: voiceDuration,
+            volume: 0,
+          );
+          _scheduleEnvelope(
+            handle: handle,
+            atTime: atTime,
+            duration: voiceDuration,
+            targetVolume: targetVolume,
+            percussion: track.kind == ArrangementTrackKind.percussion,
+          );
+          _handles.add(handle);
+        }
+      }
+
+      _nextLocalTick = chunkEnd;
+      _nextOffsetTick += step;
+      if (_nextLocalTick >= arrangement.loopEndTick) {
+        if (_looping) {
+          _nextLocalTick = arrangement.loopStartTick;
+          _resetNoteCursor(_nextLocalTick);
+        } else {
+          _schedulingComplete = true;
+        }
+      }
+    }
+  }
+
+  void _scheduleEnvelope({
+    required SoundHandle handle,
+    required Duration atTime,
+    required Duration duration,
+    required double targetVolume,
+    required bool percussion,
+  }) {
+    if (percussion) {
+      // Drum one-shots already contain their transient and decay envelopes.
+      _engine.fadeScheduled(
+        handle,
+        atTime,
+        targetVolume,
+        const Duration(milliseconds: 2),
+      );
+      return;
+    }
+
+    final attack = Duration(
+      microseconds: min(8000, max(1000, duration.inMicroseconds ~/ 4)),
+    );
+    final release = Duration(
+      microseconds: min(18000, max(1000, duration.inMicroseconds ~/ 3)),
+    );
+    final decayDuration = duration - attack - release;
+    _engine.fadeScheduled(handle, atTime, targetVolume, attack);
+    if (decayDuration.inMicroseconds > 0) {
+      _engine.fadeScheduled(
+        handle,
+        atTime + attack,
+        targetVolume * .3,
+        decayDuration,
+      );
+    }
+    _engine.fadeScheduled(
+      handle,
+      atTime + duration - release,
+      0,
+      release,
+      thenStop: true,
+    );
+  }
+
+  void _resetNoteCursor(int tick) {
+    _noteCursor = 0;
+    while (_noteCursor < _orderedNotes.length &&
+        _orderedNotes[_noteCursor].startTick < tick) {
+      _noteCursor++;
+    }
+  }
+
+  Future<int> pause() async {
+    final tick = positionTick;
+    await stop();
+    _lastPositionTick = tick;
+    return tick;
+  }
+
+  Future<void> stop() async {
+    _requestId++;
+    _scheduler?.cancel();
+    _scheduler = null;
+    _playing = false;
+    _schedulingComplete = false;
+    _activeTracks = {};
+    final engine = _engineInstance;
+    if (engine != null && engine.isInitialized && _handles.isNotEmpty) {
+      final handles = List<SoundHandle>.of(_handles);
+      _handles.clear();
+      final now = engine.getEngineTime();
+      for (final handle in handles) {
+        try {
+          if (engine.getIsValidVoiceHandle(handle)) {
+            engine.fadeScheduled(
+              handle,
+              now,
+              0,
+              const Duration(milliseconds: 6),
+              thenStop: true,
+            );
+          }
+        } catch (_) {
+          // A voice may have naturally ended before the fade was scheduled.
+        }
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 8));
+    } else {
+      _handles.clear();
+    }
+    final arrangement = _arrangement;
+    _lastPositionTick = arrangement?.loopStartTick ?? 0;
+  }
+
+  Future<void> setMasterVolume(double volume) async {
+    if (!volume.isFinite || volume < 0 || volume > 1) {
+      throw ArgumentError.value(volume, 'volume');
+    }
+    _masterVolume = volume;
+    final engine = _engineInstance;
+    if (engine != null && engine.isInitialized) {
+      engine.setGlobalVolume(_masterVolume);
+    }
+  }
+
+  Future<void> auditionNote(int midi, {double volume = .75}) async {
+    await _ensureInitialized();
+    final track = const ArrangementTrack(
+      id: 'audition',
+      name: 'Нота',
+      kind: ArrangementTrackKind.melody,
+    );
+    final note = ArrangementNote(
+      id: 'audition_$midi',
+      trackId: track.id,
+      startTick: 0,
+      durationTicks: 960,
+      midi: midi,
+    );
+    final bank = _soundFontBank;
+    final preset = _trackPresets['melody'];
+    if (bank != null && preset != null) {
+      try {
+        final voice = await bank.play(
+          preset: preset,
+          midi: midi,
+          velocity: 100,
+          volume: volume,
+          duration: const Duration(milliseconds: 650),
+        );
+        _handles.addAll(voice.handles);
+        if (voice.handles.isNotEmpty) return;
+      } catch (_) {
+        // Fall back to the procedural audition voice.
+      }
+    }
+
+    final layers = await _sourceFor(track, note);
+    final atTime = _engine.getEngineTime() + const Duration(milliseconds: 40);
+    for (final layer in layers) {
+      final targetVolume = volume * layer.gain;
+      final handle = _engine.playScheduled(
+        layer.source,
+        atTime,
+        duration: const Duration(milliseconds: 650),
+        volume: 0,
+      );
+      _engine.fadeScheduled(
+        handle,
+        atTime,
+        targetVolume,
+        const Duration(milliseconds: 8),
+      );
+      _engine.fadeScheduled(
+        handle,
+        atTime + const Duration(milliseconds: 580),
+        0,
+        const Duration(milliseconds: 70),
+        thenStop: true,
+      );
+      _handles.add(handle);
+    }
+  }
+
+  Future<void> dispose() async {
+    await stop();
+    final bank = _soundFontBank;
+    _soundFontBank = null;
+    if (bank != null) await bank.dispose();
+
+    final engine = _engineInstance;
+    if (engine != null && engine.isInitialized) {
+      for (final source in _ownedSources) {
+        try {
+          await engine.disposeSource(source);
+        } catch (_) {
+          // The engine may already have reclaimed a source.
+        }
+      }
+    }
+    _sources.clear();
+    _waveformSources.clear();
+    _ownedSources.clear();
+  }
+
+  static int _ticksForDuration(Duration duration, int bpm) =>
+      duration.inMicroseconds *
+      bpm *
+      defaultTicksPerQuarter ~/
+      (60 * Duration.microsecondsPerSecond);
+
+  static Duration _durationForTicks(int ticks, int bpm) => Duration(
+    microseconds:
+        (ticks *
+                60 *
+                Duration.microsecondsPerSecond /
+                (bpm * defaultTicksPerQuarter))
+            .round(),
+  );
+
+  static double _frequency(int midi) =>
+      440 * pow(2, (midi - 69) / 12).toDouble();
+
+  static Duration _drumDuration(int midi) => switch (midi) {
+    36 => const Duration(milliseconds: 160),
+    38 => const Duration(milliseconds: 130),
+    _ => const Duration(milliseconds: 45),
+  };
+
+  static Uint8List _drumSample(int midi) {
+    const sampleRate = 22050;
+    final duration = _drumDuration(midi);
+    final frames =
+        (sampleRate * duration.inMicroseconds / Duration.microsecondsPerSecond)
+            .round();
+    final bytes = Uint8List(44 + frames * 2);
+    final data = ByteData.sublistView(bytes);
+    void word(int offset, int value) =>
+        data.setUint32(offset, value, Endian.little);
+    void half(int offset, int value) =>
+        data.setUint16(offset, value, Endian.little);
+    word(0, 0x46464952);
+    word(4, 36 + frames * 2);
+    word(8, 0x45564157);
+    word(12, 0x20746d66);
+    word(16, 16);
+    half(20, 1);
+    half(22, 1);
+    word(24, sampleRate);
+    word(28, sampleRate * 2);
+    half(32, 2);
+    half(34, 16);
+    word(36, 0x61746164);
+    word(40, frames * 2);
+
+    for (var i = 0; i < frames; i++) {
+      final t = i / sampleRate;
+      final progress = i / frames;
+      final phase =
+          2 *
+          pi *
+          switch (midi) {
+            36 => 58.0,
+            38 => 185.0,
+            _ => 7200.0,
+          } *
+          t;
+      final noise = _noise(i);
+      final wave = switch (midi) {
+        36 => sin(phase * (1 + 3 * exp(-28 * t))) * exp(-18 * t),
+        38 =>
+          (sin(phase) * .45 + sin(phase * 2.7) * .2 + noise * .5) *
+              exp(-22 * t),
+        _ => (noise * .7 + sin(phase) * .3) * exp(-55 * t),
+      };
+      final attack = min(1.0, t / .008).toDouble();
+      final release = pow(max(0.0, 1 - progress), 2.4).toDouble();
+      final sample = (wave * attack * release * .8 * 30000)
+          .round()
+          .clamp(-32768, 32767)
+          .toInt();
+      data.setInt16(44 + i * 2, sample, Endian.little);
+    }
+    return bytes;
+  }
+
+  static double _noise(int index) {
+    final value = sin((index + 1) * 12.9898) * 43758.5453;
+    return (value - value.floor()) * 2 - 1;
+  }
+}

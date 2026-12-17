@@ -1,0 +1,350 @@
+import '../music/music.dart';
+import 'arrangement.dart';
+import 'engine.dart';
+
+/// Creates the backing-track arrangement itself: independent, editable note
+/// events for drums, bass, harmony and a generated top-line phrase.
+class GenrePatternGenerator {
+  static const int _ticksPerQuarter = defaultTicksPerQuarter;
+  static const _major = [0, 2, 4, 5, 7, 9, 11];
+  static const _minor = [0, 2, 3, 5, 7, 8, 10];
+  static const _blues = [0, 3, 5, 6, 7, 10];
+
+  static MusicArrangement generate({
+    required String id,
+    required String songId,
+    required String name,
+    required List<Chord> chords,
+    required int bpm,
+    required int beatsPerBar,
+    int meterDenominator = 4,
+    required BackingStyle style,
+    int barsPerChord = 2,
+    int? keyRoot,
+    MusicalMode? keyMode,
+  }) {
+    if (chords.isEmpty || chords.length > 12) {
+      throw ArgumentError.value(chords.length, 'chords');
+    }
+    if (bpm < 30 || bpm > 300) {
+      throw ArgumentError.value(bpm, 'bpm');
+    }
+    if (beatsPerBar < 3 || beatsPerBar > 7) {
+      throw ArgumentError.value(beatsPerBar, 'beatsPerBar');
+    }
+    if (!const [2, 4, 8, 16].contains(meterDenominator)) {
+      throw ArgumentError.value(meterDenominator, 'meterDenominator');
+    }
+    if (barsPerChord < 1 || barsPerChord > 8) {
+      throw ArgumentError.value(barsPerChord, 'barsPerChord');
+    }
+    if ((keyRoot == null) != (keyMode == null) ||
+        (keyRoot != null && (keyRoot < 0 || keyRoot > 11))) {
+      throw ArgumentError('Key root and mode must be supplied together.');
+    }
+
+    const tracks = [
+      ArrangementTrack(
+        id: 'percussion',
+        name: 'Ударні',
+        kind: ArrangementTrackKind.percussion,
+      ),
+      ArrangementTrack(
+        id: 'bass',
+        name: 'Бас',
+        kind: ArrangementTrackKind.bass,
+      ),
+      ArrangementTrack(
+        id: 'harmony',
+        name: 'Гармонія',
+        kind: ArrangementTrackKind.chords,
+      ),
+      ArrangementTrack(
+        id: 'melody',
+        name: 'Мелодія',
+        kind: ArrangementTrackKind.melody,
+      ),
+    ];
+
+    final beatTicks = _ticksPerQuarter * 4 ~/ meterDenominator;
+    final barTicks = beatTicks * beatsPerBar;
+    final loopEndTick = chords.length * barsPerChord * barTicks;
+    final compoundSixEight = meterDenominator == 8 && beatsPerBar == 6;
+    final notes = <ArrangementNote>[];
+    var eventNumber = 0;
+
+    final scale = style == BackingStyle.blues
+        ? _blues
+        : keyMode == MusicalMode.minor
+        ? _minor
+        : _major;
+    final scaleRoot = keyRoot ?? chords.first.root;
+    final keyPitchClasses = {
+      for (final interval in scale) (scaleRoot + interval) % 12,
+    };
+
+    int fitMelodyToKey(int midi) {
+      for (final offset in [0, -1, 1, -2, 2, -3, 3]) {
+        final candidate = midi + offset;
+        if (keyPitchClasses.contains(candidate % 12)) return candidate;
+      }
+      return midi;
+    }
+
+    void add({
+      required String trackId,
+      required int startTick,
+      required int durationTicks,
+      required int midi,
+      required double velocity,
+    }) {
+      if (startTick < 0 || startTick >= loopEndTick || durationTicks <= 0) {
+        return;
+      }
+      final duration = startTick + durationTicks > loopEndTick
+          ? loopEndTick - startTick
+          : durationTicks;
+      notes.add(
+        ArrangementNote(
+          id: 'event_${eventNumber++}',
+          trackId: trackId,
+          startTick: startTick,
+          durationTicks: duration,
+          midi: midi.clamp(0, 127).toInt(),
+          velocity: velocity.clamp(0.0, 1.0).toDouble(),
+        ),
+      );
+    }
+
+    void addChordHit({
+      required List<int> tones,
+      required int tick,
+      required int duration,
+      required double velocity,
+      required bool strum,
+    }) {
+      for (var voice = 0; voice < tones.length && voice < 4; voice++) {
+        add(
+          trackId: 'harmony',
+          startTick: tick + (strum ? voice * (beatTicks ~/ 48) : 0),
+          durationTicks: duration,
+          midi: 48 + tones[voice],
+          velocity: velocity * (voice == 0 ? 1 : .92),
+        );
+      }
+    }
+
+    for (var chordIndex = 0; chordIndex < chords.length; chordIndex++) {
+      final chord = chords[chordIndex];
+      final chordStart = chordIndex * barsPerChord * barTicks;
+      final chordTones = chord.tones;
+      final bassRoot = 36 + chord.root;
+      final bassFifth = 36 + (chord.root + 7) % 12;
+
+      for (var bar = 0; bar < barsPerChord; bar++) {
+        final barStart = chordStart + bar * barTicks;
+        for (var beat = 0; beat < beatsPerBar; beat++) {
+          final at = barStart + beat * beatTicks;
+          final midpoint = beatsPerBar ~/ 2;
+          final strong =
+              beat == 0 ||
+              (beatsPerBar == 4 && beat == 2) ||
+              (compoundSixEight && beat == midpoint);
+
+          // Bass movement follows the groove, not just a repeated root note.
+          final bassOn = switch (style) {
+            BackingStyle.ballad => beat == 0 || beat == midpoint,
+            BackingStyle.blues =>
+              beat == 0 || beat == midpoint || (beatsPerBar == 4 && beat == 3),
+            BackingStyle.rock => strong,
+            BackingStyle.acoustic => beat == 0 || beat == midpoint,
+          };
+          if (bassOn) {
+            final isRoot = beat == 0;
+            final passing =
+                style == BackingStyle.blues && beatsPerBar == 4 && beat == 3;
+            add(
+              trackId: 'bass',
+              startTick: at,
+              durationTicks:
+                  (beatTicks * (style == BackingStyle.ballad ? 1.65 : .78))
+                      .round(),
+              midi: passing
+                  ? bassRoot - 1
+                  : isRoot
+                  ? bassRoot
+                  : bassFifth,
+              velocity: style == BackingStyle.rock
+                  ? .86
+                  : style == BackingStyle.blues
+                  ? .72
+                  : .64,
+            );
+          }
+
+          // Harmony voicings use different attack density per genre.
+          final harmonyOn = switch (style) {
+            BackingStyle.acoustic => true,
+            BackingStyle.rock => strong,
+            BackingStyle.ballad => beat == 0 || beat == midpoint,
+            BackingStyle.blues => beat == 0 || beat == midpoint,
+          };
+          if (harmonyOn) {
+            addChordHit(
+              tones: chordTones,
+              tick: at,
+              duration:
+                  (beatTicks *
+                          (style == BackingStyle.ballad
+                              ? 1.65
+                              : style == BackingStyle.rock
+                              ? .68
+                              : .72))
+                      .round(),
+              velocity: style == BackingStyle.rock ? .7 : .58,
+              strum: style == BackingStyle.acoustic,
+            );
+          }
+
+          // Acoustic upstrokes and blues shuffle create movement between beats.
+          if (style == BackingStyle.acoustic && meterDenominator == 4) {
+            addChordHit(
+              tones: chordTones,
+              tick: at + beatTicks ~/ 2,
+              duration: (beatTicks * .34).round(),
+              velocity: .36,
+              strum: true,
+            );
+          }
+          if (style == BackingStyle.blues && meterDenominator == 4) {
+            addChordHit(
+              tones: chordTones,
+              tick: at + beatTicks * 2 ~/ 3,
+              duration: (beatTicks * .22).round(),
+              velocity: .28,
+              strum: false,
+            );
+          }
+
+          // The top line uses chord tones, adjusted to the selected key where
+          // possible. Blues uses its own minor-blues vocabulary.
+          final melodyOn = switch (style) {
+            BackingStyle.acoustic => beat.isEven || beatsPerBar <= 3,
+            BackingStyle.rock => beat == 0 || beat.isEven,
+            BackingStyle.ballad => beat == 0 || beat == midpoint,
+            BackingStyle.blues => beat.isOdd,
+          };
+          if (melodyOn) {
+            final chordTone = chordTones[(beat + bar) % chordTones.length];
+            final rawPitch = style == BackingStyle.blues
+                ? 72 + chord.root + _blues[(beat + bar) % _blues.length]
+                : 72 + chordTone;
+            final pitch = fitMelodyToKey(rawPitch);
+            add(
+              trackId: 'melody',
+              startTick: at + (beatTicks * .14).round(),
+              durationTicks:
+                  (beatTicks * (style == BackingStyle.ballad ? .72 : .4))
+                      .round(),
+              midi: pitch,
+              velocity: style == BackingStyle.rock ? .62 : .46,
+            );
+          }
+
+          // Drum pattern: a distinct backbeat, a compound-meter pulse and
+          // regular subdivisions for hats. The six-eight kick is not doubled
+          // with the snare on the middle group.
+          final kick = compoundSixEight
+              ? beat == 0
+              : beat == 0 || (beatsPerBar >= 4 && beat == midpoint);
+          final snare = compoundSixEight
+              ? beat == midpoint
+              : beatsPerBar >= 4
+              ? beat == 1 || beat == beatsPerBar - 1
+              : beatsPerBar == 3 && beat == 2;
+          final percussionOn =
+              style != BackingStyle.ballad ||
+              beat == 0 ||
+              beat.isEven ||
+              (compoundSixEight && beat == midpoint);
+          if (percussionOn) {
+            if (kick) {
+              add(
+                trackId: 'percussion',
+                startTick: at,
+                durationTicks: 180,
+                midi: 36,
+                velocity: style == BackingStyle.rock ? .92 : .72,
+              );
+            }
+            if (snare) {
+              add(
+                trackId: 'percussion',
+                startTick: at,
+                durationTicks: 150,
+                midi: 38,
+                velocity: style == BackingStyle.rock ? .78 : .56,
+              );
+            }
+
+            final hatOn = style == BackingStyle.blues
+                ? true
+                : style == BackingStyle.ballad
+                ? beat.isEven || compoundSixEight
+                : true;
+            if (hatOn) {
+              add(
+                trackId: 'percussion',
+                startTick: at,
+                durationTicks: 72,
+                midi: 42,
+                velocity: style == BackingStyle.ballad ? .2 : .34,
+              );
+            }
+            if (meterDenominator == 4 &&
+                (style == BackingStyle.acoustic ||
+                    style == BackingStyle.rock)) {
+              add(
+                trackId: 'percussion',
+                startTick: at + beatTicks ~/ 2,
+                durationTicks: 54,
+                midi: 42,
+                velocity: style == BackingStyle.rock ? .26 : .2,
+              );
+            }
+            if (style == BackingStyle.blues && meterDenominator == 4) {
+              add(
+                trackId: 'percussion',
+                startTick: at + beatTicks * 2 ~/ 3,
+                durationTicks: 54,
+                midi: 42,
+                velocity: .25,
+              );
+            }
+          }
+        }
+      }
+    }
+
+    notes.sort((a, b) {
+      final byTick = a.startTick.compareTo(b.startTick);
+      if (byTick != 0) return byTick;
+      final byTrack = a.trackId.compareTo(b.trackId);
+      return byTrack != 0 ? byTrack : a.id.compareTo(b.id);
+    });
+
+    return MusicArrangement(
+      id: id,
+      songId: songId,
+      name: name,
+      bpm: bpm,
+      meterNumerator: beatsPerBar,
+      meterDenominator: meterDenominator,
+      loopEndTick: loopEndTick,
+      keyRoot: keyRoot,
+      keyMode: keyMode,
+      tracks: tracks,
+      notes: notes,
+    );
+  }
+}

@@ -1,0 +1,197 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:luna_studio/music/music.dart';
+import 'package:luna_studio/music_space/engine.dart';
+import 'package:luna_studio/music_space/generator.dart';
+import 'package:luna_studio/music_space/arrangement.dart';
+
+void main() {
+  group('GenrePatternGenerator', () {
+    test('creates editable note events without rendering an audio buffer', () {
+      final arrangement = GenrePatternGenerator.generate(
+        id: 'arr_1',
+        songId: 'song_1',
+        name: 'Акустична версія',
+        chords: [
+          Chord.parse('Am')!,
+          Chord.parse('F')!,
+          Chord.parse('C')!,
+          Chord.parse('G')!,
+        ],
+        bpm: 96,
+        beatsPerBar: 4,
+        style: BackingStyle.acoustic,
+        barsPerChord: 1,
+        keyRoot: 9,
+        keyMode: MusicalMode.minor,
+      );
+
+      expect(arrangement.isValid, isTrue);
+      expect(arrangement.songId, 'song_1');
+      expect(arrangement.durationSeconds, closeTo(10, .001));
+      expect(arrangement.keyRoot, 9);
+      expect(arrangement.keyMode, MusicalMode.minor);
+      expect(
+        arrangement.tracks.map((track) => track.kind).toSet(),
+        containsAll(ArrangementTrackKind.values.take(4)),
+      );
+      expect(arrangement.notes, isNotEmpty);
+      expect(arrangement.notes.every((note) => note.startTick >= 0), isTrue);
+      expect(
+        arrangement.notes.every(
+          (note) =>
+              note.startTick + note.durationTicks <= arrangement.loopEndTick,
+        ),
+        isTrue,
+      );
+    });
+
+    test('supports compound 6/8 meter on the same quarter-note clock', () {
+      final arrangement = GenrePatternGenerator.generate(
+        id: 'compound',
+        songId: 'song',
+        name: '6/8',
+        chords: [Chord.parse('Am')!],
+        bpm: 120,
+        beatsPerBar: 6,
+        meterDenominator: 8,
+        style: BackingStyle.ballad,
+        barsPerChord: 2,
+      );
+
+      expect(arrangement.meterNumerator, 6);
+      expect(arrangement.meterDenominator, 8);
+      expect(arrangement.loopEndTick, 5760);
+      expect(arrangement.durationSeconds, closeTo(3, .001));
+      expect(
+        arrangement.notes.any(
+          (note) =>
+              note.trackId == 'percussion' &&
+              note.midi == 38 &&
+              note.startTick == 1440,
+        ),
+        isTrue,
+      );
+      expect(arrangement.isValid, isTrue);
+    });
+
+    test('genre templates change note placement and density, not duration', () {
+      final chords = [
+        Chord.parse('Am')!,
+        Chord.parse('F')!,
+        Chord.parse('C')!,
+        Chord.parse('G')!,
+      ];
+      MusicArrangement create(BackingStyle style) =>
+          GenrePatternGenerator.generate(
+            id: style.name,
+            songId: 'song',
+            name: style.name,
+            chords: chords,
+            bpm: 100,
+            beatsPerBar: 5,
+            style: style,
+            barsPerChord: 1,
+          );
+
+      final acoustic = create(BackingStyle.acoustic);
+      final rock = create(BackingStyle.rock);
+      final ballad = create(BackingStyle.ballad);
+      final blues = create(BackingStyle.blues);
+
+      expect(acoustic.durationSeconds, rock.durationSeconds);
+      expect(rock.durationSeconds, ballad.durationSeconds);
+      expect(ballad.durationSeconds, blues.durationSeconds);
+      expect(
+        {
+          acoustic.notes.length,
+          rock.notes.length,
+          ballad.notes.length,
+          blues.notes.length,
+        }.length,
+        greaterThan(1),
+      );
+      expect(blues.notes.where((note) => note.trackId == 'melody'), isNotEmpty);
+    });
+
+    test('uses the selected key to shape the generated top line', () {
+      final arrangement = GenrePatternGenerator.generate(
+        id: 'key-aware',
+        songId: 'song',
+        name: 'Key aware',
+        chords: [Chord.parse('F#dim')!],
+        bpm: 100,
+        beatsPerBar: 4,
+        style: BackingStyle.acoustic,
+        barsPerChord: 1,
+        keyRoot: 0,
+        keyMode: MusicalMode.major,
+      );
+
+      const cMajor = {0, 2, 4, 5, 7, 9, 11};
+      final melody = arrangement.notes.where(
+        (note) => note.trackId == 'melody',
+      );
+      expect(melody, isNotEmpty);
+      expect(melody.every((note) => cMajor.contains(note.midi % 12)), isTrue);
+    });
+
+    test('adds acoustic upstrokes and a swung blues subdivision', () {
+      final chord = [Chord.parse('Am')!];
+      MusicArrangement create(BackingStyle style) =>
+          GenrePatternGenerator.generate(
+            id: style.name,
+            songId: 'song',
+            name: style.name,
+            chords: chord,
+            bpm: 100,
+            beatsPerBar: 4,
+            style: style,
+            barsPerChord: 1,
+          );
+
+      final acoustic = create(BackingStyle.acoustic);
+      final blues = create(BackingStyle.blues);
+      expect(
+        acoustic.notes.any(
+          (note) => note.trackId == 'harmony' && note.startTick == 480,
+        ),
+        isTrue,
+      );
+      expect(
+        blues.notes.any(
+          (note) => note.trackId == 'percussion' && note.startTick == 640,
+        ),
+        isTrue,
+      );
+    });
+
+    test('rejects incomplete key metadata and invalid generator settings', () {
+      final chords = [Chord.parse('Am')!];
+      expect(
+        () => GenrePatternGenerator.generate(
+          id: 'arr',
+          songId: 'song',
+          name: 'Bad key',
+          chords: chords,
+          bpm: 90,
+          beatsPerBar: 4,
+          style: BackingStyle.acoustic,
+          keyRoot: 9,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => GenrePatternGenerator.generate(
+          id: 'arr',
+          songId: 'song',
+          name: 'Bad meter',
+          chords: chords,
+          bpm: 90,
+          beatsPerBar: 2,
+          style: BackingStyle.acoustic,
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+}

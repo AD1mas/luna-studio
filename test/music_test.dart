@@ -79,6 +79,82 @@ void main() {
     expect(portable.sectionRhythms, restored.sectionRhythms);
   });
 
+  test('song key is optional, serialized, and preserved in shared scores', () {
+    final unkeyed = Song('Без тональності', '[Am]Текст', '');
+    expect(unkeyed.keyRoot, isNull);
+    expect(unkeyed.keyMode, isNull);
+
+    final keyed = Song(
+      'Ля мінор',
+      '[Am]Текст',
+      '',
+      keyRoot: 9,
+      keyMode: MusicalMode.minor,
+    );
+    final restored = unpack(pack([keyed])).single;
+    expect(restored.keyRoot, 9);
+    expect(restored.keyMode, MusicalMode.minor);
+
+    final shared = unpack(shareScore(keyed)).single;
+    expect(shared.keyRoot, 9);
+    expect(shared.keyMode, MusicalMode.minor);
+  });
+
+  test('rejects incomplete or out-of-range song key metadata', () {
+    expect(
+      () => unpack(
+        '{"version":1,"songs":[{"title":"X","body":"","memo":"","keyRoot":12,"keyMode":"major"}]}',
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => unpack(
+        '{"version":1,"songs":[{"title":"X","body":"","memo":"","keyRoot":0}]}',
+      ),
+      throwsFormatException,
+    );
+  });
+
+  test(
+    'scale definitions distinguish key, scale, and melodic-minor direction',
+    () {
+      expect(ScaleDefinition.pitchClasses(9, MusicalScale.harmonicMinor), [
+        9,
+        11,
+        0,
+        2,
+        4,
+        5,
+        8,
+      ]);
+      expect(ScaleDefinition.pitchClasses(9, MusicalScale.melodicMinor), [
+        9,
+        11,
+        0,
+        2,
+        4,
+        6,
+        8,
+      ]);
+      expect(
+        ScaleDefinition.pitchClasses(
+          9,
+          MusicalScale.melodicMinor,
+          descending: true,
+        ),
+        [9, 11, 0, 2, 4, 5, 7],
+      );
+      expect(ScaleDefinition.pitchClasses(0, MusicalScale.blues), [
+        0,
+        3,
+        5,
+        6,
+        7,
+        10,
+      ]);
+    },
+  );
+
   test('legacy songs default to a 4/4 meter without a forced rhythm', () {
     final restored = unpack(
       '{"version":1,"songs":[{"title":"Стара","body":"[Am]Текст","memo":"","shift":0,"bpm":84}]}',

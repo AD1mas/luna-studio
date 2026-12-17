@@ -2,6 +2,78 @@ import 'dart:math';
 import 'dart:typed_data';
 
 const notes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+enum MusicalMode { major, minor }
+
+enum MusicalScale {
+  major,
+  naturalMinor,
+  harmonicMinor,
+  melodicMinor,
+  majorPentatonic,
+  minorPentatonic,
+  blues,
+  dorian,
+  phrygian,
+  lydian,
+  mixolydian,
+  locrian,
+}
+
+/// Scale intervals are independent from the song's key and its genre.
+/// Melodic minor follows the traditional convention: ascending melodic minor,
+/// descending natural minor.
+class ScaleDefinition {
+  static const Map<MusicalScale, List<int>> _ascending = {
+    MusicalScale.major: [0, 2, 4, 5, 7, 9, 11],
+    MusicalScale.naturalMinor: [0, 2, 3, 5, 7, 8, 10],
+    MusicalScale.harmonicMinor: [0, 2, 3, 5, 7, 8, 11],
+    MusicalScale.melodicMinor: [0, 2, 3, 5, 7, 9, 11],
+    MusicalScale.majorPentatonic: [0, 2, 4, 7, 9],
+    MusicalScale.minorPentatonic: [0, 3, 5, 7, 10],
+    MusicalScale.blues: [0, 3, 5, 6, 7, 10],
+    MusicalScale.dorian: [0, 2, 3, 5, 7, 9, 10],
+    MusicalScale.phrygian: [0, 1, 3, 5, 7, 8, 10],
+    MusicalScale.lydian: [0, 2, 4, 6, 7, 9, 11],
+    MusicalScale.mixolydian: [0, 2, 4, 5, 7, 9, 10],
+    MusicalScale.locrian: [0, 1, 3, 5, 6, 8, 10],
+  };
+
+  static const Map<MusicalScale, String> labels = {
+    MusicalScale.major: 'Мажор (іонійський)',
+    MusicalScale.naturalMinor: 'Натуральний мінор (еолійський)',
+    MusicalScale.harmonicMinor: 'Гармонічний мінор',
+    MusicalScale.melodicMinor: 'Мелодичний мінор',
+    MusicalScale.majorPentatonic: 'Мажорна пентатоніка',
+    MusicalScale.minorPentatonic: 'Мінорна пентатоніка',
+    MusicalScale.blues: 'Блюзова гама',
+    MusicalScale.dorian: 'Дорійський лад',
+    MusicalScale.phrygian: 'Фригійський лад',
+    MusicalScale.lydian: 'Лідійський лад',
+    MusicalScale.mixolydian: 'Міксолідійський лад',
+    MusicalScale.locrian: 'Локрійський лад',
+  };
+
+  static List<int> intervals(MusicalScale scale, {bool descending = false}) {
+    if (scale == MusicalScale.melodicMinor && descending) {
+      return _ascending[MusicalScale.naturalMinor]!;
+    }
+    return _ascending[scale]!;
+  }
+
+  static List<int> pitchClasses(
+    int tonic,
+    MusicalScale scale, {
+    bool descending = false,
+  }) {
+    final root = ((tonic % 12) + 12) % 12;
+    return intervals(
+      scale,
+      descending: descending,
+    ).map((interval) => (root + interval) % 12).toList(growable: false);
+  }
+}
+
 const tuning = [40, 45, 50, 55, 59, 64];
 const intervals = {
   '': [0, 4, 7],

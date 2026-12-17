@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luna_studio/music/book.dart';
+import 'package:luna_studio/music/music.dart';
 import 'package:luna_studio/music/merge.dart';
 
 Song song(String body, {String title = 'Пісня', int bpm = 84}) =>
@@ -55,6 +56,24 @@ void main() {
 
     expect(result.merged.bpm, 100);
     expect(result.merged.body, 'Новий текст');
+    expect(result.hasConflicts, isFalse);
+  });
+
+  test('song key metadata is preserved and merged independently', () {
+    final base = song('Текст');
+    final local = Song(
+      'Пісня',
+      'Текст',
+      '',
+      keyRoot: 9,
+      keyMode: MusicalMode.minor,
+    );
+    final incoming = song('Новий текст');
+
+    final result = mergeSongs(base, local, incoming);
+
+    expect(result.merged.keyRoot, 9);
+    expect(result.merged.keyMode, MusicalMode.minor);
     expect(result.hasConflicts, isFalse);
   });
 
