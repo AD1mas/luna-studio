@@ -132,6 +132,7 @@ extension _StudioActions on _StudioState {
     List<Song> batch, {
     String folder = '',
     Map<String, String>? folders,
+    Map<String, String>? sourceIds,
   }) async {
     final added = <Track>[];
     final updates = <(Track, Song, List<Song>)>[];
@@ -142,11 +143,17 @@ extension _StudioActions on _StudioState {
         skipped++;
         continue;
       }
-      final matches = lib.active
-          .where((track) =>
-              track.song.title.trim().toLowerCase() ==
-              incoming.title.trim().toLowerCase())
-          .toList();
+      final sourceId = sourceIds?[signature(incoming)];
+      final byId = sourceId == null
+          ? <Track>[]
+          : lib.active.where((track) => track.id == sourceId).toList();
+      final matches = byId.isNotEmpty
+          ? byId
+          : lib.active
+                .where((track) =>
+                    track.song.title.trim().toLowerCase() ==
+                    incoming.title.trim().toLowerCase())
+                .toList();
 
       if (matches.isNotEmpty) {
         Track? target;
@@ -323,7 +330,7 @@ extension _StudioActions on _StudioState {
         ],
         'songs': [
           for (final track in lib.active.where((track) => ids.contains(track.folder)))
-            {'folder': track.folder, 'song': track.song.toJson()},
+            {'folder': track.folder, 'id': track.id, 'song': track.song.toJson()},
         ],
       };
       await FilePicker.platform.saveFile(
@@ -373,6 +380,7 @@ extension _StudioActions on _StudioState {
     }
     final imported = <Song>[];
     final destinations = <String, String>{};
+    final sourceIds = <String, String>{};
     for (final raw in package['songs'] as List) {
       final item = Map<String, dynamic>.from(raw as Map);
       final folderId = folderMap[item['folder'] as String?];
@@ -381,9 +389,10 @@ extension _StudioActions on _StudioState {
       final parsed = unpack(jsonEncode({'version': 1, 'songs': [songJson]})).single;
       imported.add(parsed);
       destinations[signature(parsed)] = folderId;
+      if (item['id'] is String) sourceIds[signature(parsed)] = item['id'] as String;
     }
     if (imported.isNotEmpty) {
-      await importSongs(imported, folders: destinations);
+      await importSongs(imported, folders: destinations, sourceIds: sourceIds);
     }
     if (!await save()) {
       lib.folders..clear()..addAll(oldFolders);
@@ -400,7 +409,12 @@ extension _StudioActions on _StudioState {
           onSave: save,
           onImport: (folder) => backup(false, folder: folder ?? ''),
           onExport: () => backup(true),
-          onExportTrack: (track) => backup(true, single: true, targetSong: track.song),
+          onExportTrack: (track) => backup(
+            true,
+            single: true,
+            targetSong: track.song,
+            targetTrackId: track.id,
+          ),
           onExportFolder: exportFolder,
           onOpen: openTrack,
           onMoveTrack: (track, trash) async {
@@ -546,6 +560,7 @@ extension _StudioActions on _StudioState {
     bool single = false,
     String folder = '',
     Song? targetSong,
+    String? targetTrackId,
   }) async {
     try {
       if (write) {
@@ -555,7 +570,14 @@ extension _StudioActions on _StudioState {
               ? 'Luna-song.json'
               : 'Luna-${DateTime.now().millisecondsSinceEpoch}.json',
           bytes: Uint8List.fromList(
-            utf8.encode(single ? shareScore(targetSong ?? song) : pack(songs)),
+            utf8.encode(single
+                ? jsonEncode({
+                    'format': 'luna.song',
+                    'version': 1,
+                    'id': targetTrackId,
+                    'song': unpack(shareScore(targetSong ?? song)).single.toJson(),
+                  })
+                : pack(songs)),
           ),
         );
       } else {
@@ -571,6 +593,21 @@ extension _StudioActions on _StudioState {
           final decoded = jsonDecode(text);
           if (decoded is Map && decoded['format'] == 'luna.folder') {
             await importFolderPackage(Map<String, dynamic>.from(decoded), folder);
+          } else if (decoded is Map && decoded['format'] == 'luna.song') {
+            if (decoded['version'] != 1 || decoded['song'] is! Map) {
+              throw const FormatException();
+            }
+            final parsed = unpack(jsonEncode({
+              'version': 1,
+              'songs': [decoded['song']],
+            })).single;
+            await importSongs(
+              [parsed],
+              folder: folder,
+              sourceIds: decoded['id'] is String
+                  ? {signature(parsed): decoded['id'] as String}
+                  : null,
+            );
           } else {
             await importSongs(unpack(text), folder: folder);
           }
