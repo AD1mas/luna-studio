@@ -58,6 +58,24 @@ void main() {
     expect(result.hasConflicts, isFalse);
   });
 
+  test('song key metadata is preserved and merged independently', () {
+    final base = song('Текст');
+    final local = Song(
+      'Пісня',
+      'Текст',
+      '',
+      keyRoot: 9,
+      keyMode: MusicalMode.minor,
+    );
+    final incoming = song('Новий текст');
+
+    final result = mergeSongs(base, local, incoming);
+
+    expect(result.merged.keyRoot, 9);
+    expect(result.merged.keyMode, MusicalMode.minor);
+    expect(result.hasConflicts, isFalse);
+  });
+
   test('same metadata field changed differently becomes a conflict', () {
     final base = song('Текст', bpm: 84);
     final local = song('Текст', bpm: 96);
