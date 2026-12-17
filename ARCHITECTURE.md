@@ -468,6 +468,7 @@ The music workspace has been reorganized around the backing-track generator rath
 ### Realtime audio backend
 - `ArrangementAudioBackend` uses `flutter_soloud` 4.1.7. It initializes a shared SoLoud engine, caches additive sine-harmonic sources per instrument/pitch, and schedules voices with `playScheduled` against the engine clock. Bass uses a fundamental plus a quiet second harmonic; harmony and melody use three harmonic layers with different gains. Kick/snare/hat are generated one-shots using the legacy generator's synthesis formulas.
 - A 500 ms look-ahead window is replenished by a lightweight 40 ms scheduler. The timer does not determine the sound's actual onset; the audio engine clock does.
+- Waveform sources are shared by MIDI pitch and harmonic index across track kinds. The scheduler caches the audible-track map at start and advances a sorted event cursor, avoiding repeated source creation and track-filter scans.
 - Each event carries track volume and velocity. Per-voice attack and release fades reduce clicks. Mute/solo are applied before scheduling; master volume is applied at the engine output.
 - Pause captures the current musical tick, cancels pending/active voices and resumes from that tick. Loop scheduling advances by full arrangement cycles without relying on Flutter frame rate.
 - This is realtime procedural synthesis, not SoundFont instrument playback yet. Bass, harmony and melody currently use SoLoud waveforms; kick/snare/hat are generated PCM one-shots. A SoundFont instrument layer remains a later timbre-quality upgrade.
