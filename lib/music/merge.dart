@@ -199,12 +199,7 @@ SongMergeResult mergeSongs(Song base, Song local, Song incoming) {
       local.rhythmType,
       incoming.rhythmType,
     ),
-    keyRoot: choose(
-      'Тоніка',
-      base.keyRoot,
-      local.keyRoot,
-      incoming.keyRoot,
-    ),
+    keyRoot: choose('Тоніка', base.keyRoot, local.keyRoot, incoming.keyRoot),
     keyMode: choose(
       'Лад тональності',
       base.keyMode,
