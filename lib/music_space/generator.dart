@@ -10,6 +10,22 @@ class GenrePatternGenerator {
   static const _minor = [0, 2, 3, 5, 7, 8, 10];
   static const _blues = [0, 3, 5, 6, 7, 10];
 
+  /// Builds a compact ascending chord voicing instead of stacking pitch
+  /// classes in unrelated octaves (e.g. A3-C3-E3).
+  static List<int> _chordVoicing(Chord chord) {
+    final result = <int>[];
+    var previous = 47;
+    for (final pitchClass in chord.tones) {
+      var midi = 48 + pitchClass;
+      while (midi <= previous) {
+        midi += 12;
+      }
+      result.add(midi);
+      previous = midi;
+    }
+    return result;
+  }
+
   static MusicArrangement generate({
     required String id,
     required String songId,
@@ -128,7 +144,7 @@ class GenrePatternGenerator {
           trackId: 'harmony',
           startTick: tick + (strum ? voice * (beatTicks ~/ 48) : 0),
           durationTicks: duration,
-          midi: 48 + tones[voice],
+          midi: tones[voice],
           velocity: velocity * (voice == 0 ? 1 : .92),
         );
       }
@@ -137,8 +153,8 @@ class GenrePatternGenerator {
     for (var chordIndex = 0; chordIndex < chords.length; chordIndex++) {
       final chord = chords[chordIndex];
       final chordStart = chordIndex * barsPerChord * barTicks;
-      final chordTones = chord.tones;
-      final bassRoot = 36 + chord.root;
+      final chordTones = _chordVoicing(chord);
+      final bassRoot = 36 + (chord.bass ?? chord.root);
       final bassFifth = 36 + (chord.root + 7) % 12;
 
       for (var bar = 0; bar < barsPerChord; bar++) {
@@ -154,8 +170,7 @@ class GenrePatternGenerator {
           // Bass movement follows the groove, not just a repeated root note.
           final bassOn = switch (style) {
             BackingStyle.ballad => beat == 0 || beat == midpoint,
-            BackingStyle.blues =>
-              beat == 0 || beat == midpoint || (beatsPerBar == 4 && beat == 3),
+            BackingStyle.blues => true,
             BackingStyle.rock => strong,
             BackingStyle.acoustic => beat == 0 || beat == midpoint,
           };
@@ -171,6 +186,8 @@ class GenrePatternGenerator {
                       .round(),
               midi: passing
                   ? bassRoot - 1
+                  : style == BackingStyle.blues
+                  ? bassRoot + const [0, 7, 9, 10, 7, 10, 9][beat % 7]
                   : isRoot
                   ? bassRoot
                   : bassFifth,
