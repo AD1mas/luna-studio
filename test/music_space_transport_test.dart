@@ -130,6 +130,50 @@ void main() {
       expect(transport.localTick, 1920);
     });
 
+    test('dispatches only audible tracks when solo or mute is active', () {
+      const arrangement = MusicArrangement(
+        id: 'mix',
+        songId: 'song',
+        name: 'Mixer',
+        loopEndTick: 960,
+        tracks: [
+          ArrangementTrack(
+            id: 'bass',
+            name: 'Bass',
+            kind: ArrangementTrackKind.bass,
+            solo: true,
+          ),
+          ArrangementTrack(
+            id: 'melody',
+            name: 'Melody',
+            kind: ArrangementTrackKind.melody,
+          ),
+        ],
+        notes: [
+          ArrangementNote(
+            id: 'bass_event',
+            trackId: 'bass',
+            startTick: 0,
+            durationTicks: 240,
+            midi: 36,
+          ),
+          ArrangementNote(
+            id: 'melody_event',
+            trackId: 'melody',
+            startTick: 0,
+            durationTicks: 240,
+            midi: 60,
+          ),
+        ],
+      );
+      final transport = ArrangementTransport(arrangement);
+      transport.start();
+
+      final events = transport.advanceByTicks(1);
+
+      expect(events.map((event) => event.note.id), ['bass_event']);
+    });
+
     test('can query events without advancing transport state', () {
       final transport = ArrangementTransport(fixture());
 
