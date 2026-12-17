@@ -62,6 +62,20 @@ void main() {
       },
     );
 
+    test('blues style renders a non-empty synchronized WAV track', () {
+      final track = BackingTrackEngine.render(
+        chords: BackingTrackEngine.parseProgression('A7 D7 E7 A7'),
+        bpm: 92,
+        beatsPerBar: 4,
+        style: BackingStyle.blues,
+      );
+
+      expect(track.wav.length, greaterThan(44));
+      expect(track.wav.take(4).toList(), [0x52, 0x49, 0x46, 0x46]);
+      expect(track.duration.inMilliseconds, greaterThan(0));
+      expect(track.eventCount, greaterThan(0));
+    });
+
     test('rejects an unknown chord instead of silently skipping it', () {
       expect(
         () => BackingTrackEngine.parseProgression('Am H7 C'),
