@@ -45,6 +45,26 @@ void main() {
       );
     });
 
+    test('supports compound 6/8 meter on the same quarter-note clock', () {
+      final arrangement = GenrePatternGenerator.generate(
+        id: 'compound',
+        songId: 'song',
+        name: '6/8',
+        chords: [Chord.parse('Am')!],
+        bpm: 120,
+        beatsPerBar: 6,
+        meterDenominator: 8,
+        style: BackingStyle.ballad,
+        barsPerChord: 2,
+      );
+
+      expect(arrangement.meterNumerator, 6);
+      expect(arrangement.meterDenominator, 8);
+      expect(arrangement.loopEndTick, 5760);
+      expect(arrangement.durationSeconds, closeTo(3, .001));
+      expect(arrangement.isValid, isTrue);
+    });
+
     test('genre templates change note placement and density, not duration', () {
       final chords = [
         Chord.parse('Am')!,
