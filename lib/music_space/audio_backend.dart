@@ -20,7 +20,10 @@ class ArrangementAudioBackend {
   SoLoud? _engineInstance;
   SoLoud get _engine => _engineInstance ??= SoLoud.instance;
   final Map<String, List<_VoiceLayer>> _sources = {};
+  final Map<String, AudioSource> _waveformSources = {};
+  final Set<AudioSource> _ownedSources = {};
   final List<SoundHandle> _handles = [];
+  Map<String, ArrangementTrack> _activeTracks = {};
 
   Timer? _scheduler;
   MusicArrangement? _arrangement;
@@ -110,8 +113,17 @@ class ArrangementAudioBackend {
       };
       final voices = <_VoiceLayer>[];
       for (var harmonic = 0; harmonic < harmonicGains.length; harmonic++) {
-        final source = await _engine.loadWaveform(WaveForm.sin, false, 1, 0);
-        _engine.setWaveformFreq(source, _frequency(note.midi) * (harmonic + 1));
+        final sourceKey = 'wave_${note.midi}_$harmonic';
+        var source = _waveformSources[sourceKey];
+        if (source == null) {
+          source = await _engine.loadWaveform(WaveForm.sin, false, 1, 0);
+          _engine.setWaveformFreq(
+            source,
+            _frequency(note.midi) * (harmonic + 1),
+          );
+          _waveformSources[sourceKey] = source;
+          _ownedSources.add(source);
+        }
         voices.add(_VoiceLayer(source, harmonicGains[harmonic]));
       }
       layers = voices;
@@ -152,6 +164,7 @@ class ArrangementAudioBackend {
     if (request != _requestId) return;
 
     _arrangement = arrangement;
+    _activeTracks = _audibleTracks(arrangement);
     _looping = looping;
     _startTick = (fromTick ?? arrangement.loopStartTick).clamp(
       arrangement.loopStartTick,
@@ -210,7 +223,7 @@ class ArrangementAudioBackend {
 
   Future<void> _scheduleUntil(int targetOffset) async {
     final arrangement = _arrangement!;
-    final audibleTracks = _audibleTracks(arrangement);
+    final audibleTracks = _activeTracks;
     while (_nextOffsetTick < targetOffset && !_schedulingComplete) {
       final chunkStart = _nextLocalTick;
       final offsetStart = _nextOffsetTick;
@@ -332,6 +345,7 @@ class ArrangementAudioBackend {
     _scheduler = null;
     _playing = false;
     _schedulingComplete = false;
+    _activeTracks = {};
     final engine = _engineInstance;
     if (engine != null && engine.isInitialized && _handles.isNotEmpty) {
       final handles = List<SoundHandle>.of(_handles);
@@ -416,17 +430,17 @@ class ArrangementAudioBackend {
     await stop();
     final engine = _engineInstance;
     if (engine != null && engine.isInitialized) {
-      for (final layers in _sources.values) {
-        for (final layer in layers) {
-          try {
-            await engine.disposeSource(layer.source);
-          } catch (_) {
-            // The engine may already have reclaimed a source.
-          }
+      for (final source in _ownedSources) {
+        try {
+          await engine.disposeSource(source);
+        } catch (_) {
+          // The engine may already have reclaimed a source.
         }
       }
     }
     _sources.clear();
+    _waveformSources.clear();
+    _ownedSources.clear();
   }
 
   static int _ticksForDuration(Duration duration, int bpm) =>
