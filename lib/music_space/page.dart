@@ -44,6 +44,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   bool automaticKey = true;
   List<KeyCandidate> keyCandidates = [];
   bool showScaleOnly = false;
+  bool showChordShape = false;
+  int selectedChordIndex = 0;
   bool generating = false;
   bool loadingSoundFont = false;
   String? soundFontFilename;
@@ -976,25 +978,42 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     ),
   );
 
-  Widget _workspaceFretboard({required bool expanded}) => FretboardView(
-    frets: 17,
-    cellWidth: expanded ? 58 : 42,
-    cellHeight: expanded ? 58 : 44,
-    showAllNotes: !showScaleOnly,
-    showMutedNotes: showScaleOnly,
-    highlightPitchClasses: showScaleOnly
-        ? {
-            ...ScaleDefinition.pitchClasses(
-              root,
-              scale,
-              descending: scale == MusicalScale.melodicMinor,
-            ),
-          }
-        : null,
-    rootPitchClass: root,
-    controller: expanded ? null : workspaceFretboardScroll,
-    onNoteTap: (midi) => unawaited(audio.auditionNote(midi)),
-  );
+  Chord? get selectedChord {
+    final tokens = chordTokens;
+    if (tokens.isEmpty) return null;
+    final index = selectedChordIndex.clamp(0, tokens.length - 1);
+    return Chord.parse(tokens[index]);
+  }
+
+  Widget _workspaceFretboard({required bool expanded}) {
+    final chord = selectedChord;
+    final fingering = showChordShape && chord != null
+        ? chord.shapes.first
+        : null;
+    return FretboardView(
+      frets: 17,
+      cellWidth: expanded ? 58 : 42,
+      cellHeight: expanded ? 58 : 44,
+      fingering: fingering,
+      showAllNotes: !showScaleOnly && !showChordShape,
+      showMutedNotes: showScaleOnly || showChordShape,
+      mutedMarkers: showChordShape,
+      highlightPitchClasses: showChordShape
+          ? null
+          : showScaleOnly
+          ? {
+              ...ScaleDefinition.pitchClasses(
+                root,
+                scale,
+                descending: scale == MusicalScale.melodicMinor,
+              ),
+            }
+          : null,
+      rootPitchClass: showChordShape ? chord?.root : root,
+      controller: expanded ? null : workspaceFretboardScroll,
+      onNoteTap: (midi) => unawaited(audio.auditionNote(midi)),
+    );
+  }
 
   Future<void> openFretboardFullscreen() async {
     await showDialog<void>(
@@ -1201,11 +1220,37 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                     if (value != null) setState(() => scale = value);
                   },
                 ),
+                if (chordTokens.isNotEmpty)
+                  DropdownButton<int>(
+                    value: selectedChordIndex.clamp(0, chordTokens.length - 1),
+                    items: [
+                      for (var index = 0; index < chordTokens.length; index++)
+                        DropdownMenuItem(
+                          value: index,
+                          child: Text(chordTokens[index]),
+                        ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        setState(() => selectedChordIndex = value);
+                      }
+                    },
+                  ),
                 FilterChip(
-                  label: const Text('Показати гаму'),
-                  selected: showScaleOnly,
-                  onSelected: (value) =>
-                      setState(() => showScaleOnly = value),
+                  label: const Text('Гама'),
+                  selected: showScaleOnly && !showChordShape,
+                  onSelected: (value) => setState(() {
+                    showScaleOnly = value;
+                    if (value) showChordShape = false;
+                  }),
+                ),
+                FilterChip(
+                  label: const Text('Форма акорду'),
+                  selected: showChordShape,
+                  onSelected: (value) => setState(() {
+                    showChordShape = value;
+                    if (value) showScaleOnly = false;
+                  }),
                 ),
               ],
             ),
