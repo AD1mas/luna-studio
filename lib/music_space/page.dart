@@ -1031,7 +1031,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             actions: [
               IconButton(
                 tooltip: 'Підсвічування гами',
-                onPressed: () => setState(() => showScaleOnly = !showScaleOnly),
+                onPressed: () => setState(() {
+                  showScaleOnly = !showScaleOnly;
+                  if (showScaleOnly) showChordShape = false;
+                }),
                 icon: Icon(
                   showScaleOnly ? Icons.filter_alt : Icons.filter_alt_off,
                 ),
@@ -1057,7 +1060,12 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                         ),
                       ),
                       onChanged: (value) {
-                        if (value != null) setState(() => root = value);
+                        if (value != null) {
+                          setState(() {
+                            root = value;
+                            automaticKey = false;
+                          });
+                        }
                       },
                     ),
                     DropdownButton<MusicalScale>(
@@ -1076,9 +1084,11 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                     ),
                     FilterChip(
                       label: const Text('Лише ноти гами'),
-                      selected: showScaleOnly,
-                      onSelected: (value) =>
-                          setState(() => showScaleOnly = value),
+                      selected: showScaleOnly && !showChordShape,
+                      onSelected: (value) => setState(() {
+                        showScaleOnly = value;
+                        if (value) showChordShape = false;
+                      }),
                     ),
                   ],
                 ),
@@ -1208,12 +1218,16 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                   ),
                   onChanged: (value) {
                     if (value != null) {
-                      setState(() => root = value);
+                      setState(() {
+                        root = value;
+                        automaticKey = false;
+                      });
                       invalidateArrangement();
                     }
                   },
                 ),
                 DropdownButton<MusicalScale>(
+                  isExpanded: true,
                   value: scale,
                   items: MusicalScale.values
                       .map(
