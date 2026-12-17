@@ -132,7 +132,7 @@ class BackingTrackEngine {
     word(24, sampleRate); word(28, sampleRate * 2); half(32, 2); half(34, 16);
     word(36, 0x61746164); word(40, pcmBytes);
     for (var i = 0; i < frames; i++) {
-      final sample = (mix[i] * gain * 30000).round().clamp(-32768, 32767);
+      final sample = (mix[i] * gain * 30000).round().clamp(-32768, 32767).toInt();
       data.setInt16(44 + i * 2, sample, Endian.little);
     }
     return BackingTrack(data.buffer.asUint8List(),
