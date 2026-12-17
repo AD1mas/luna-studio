@@ -199,7 +199,10 @@ extension _StudioPageView on _StudioState {
                         wide ? 30 : 14,
                         wide ? 30 : 14,
                         wide ? 30 : 14,
-                        scrollControlsVisible ? 110 : (wide ? 30 : 14),
+                        wide
+                            ? (scrollControlsVisible ? 110 : 30)
+                            : (mobileChordExpanded ? 380 : 150) +
+                                  (scrollControlsVisible ? 76 : 0),
                       ),
                       children: [
                         Row(
@@ -406,12 +409,72 @@ extension _StudioPageView on _StudioState {
                         else ...[
                           sheet(),
                           const SizedBox(height: 20),
-                          tools,
                         ],
                         const SizedBox(height: 40),
                       ],
                     ),
                   ),
+                  if (!wide && list.isNotEmpty)
+                    Positioned(
+                      left: 8,
+                      right: 8,
+                      bottom: scrollControlsVisible ? 82 : 8,
+                      child: SafeArea(
+                        top: false,
+                        child: Material(
+                          elevation: 8,
+                          color: Theme.of(context).colorScheme.surface,
+                          borderRadius: BorderRadius.circular(18),
+                          clipBehavior: Clip.antiAlias,
+                          child: AnimatedSize(
+                            duration: const Duration(milliseconds: 180),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                InkWell(
+                                  onTap: () => updateState(
+                                    () => mobileChordExpanded = !mobileChordExpanded,
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 10,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(Icons.music_note),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            'Поточний акорд · ${list[pos.clamp(0, list.length - 1)].label}',
+                                            style: Theme.of(context).textTheme.titleMedium,
+                                          ),
+                                        ),
+                                        Icon(
+                                          mobileChordExpanded
+                                              ? Icons.expand_more
+                                              : Icons.expand_less,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                if (mobileChordExpanded)
+                                  ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      maxHeight: MediaQuery.of(context).size.height * .42,
+                                    ),
+                                    child: SingleChildScrollView(
+                                      padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
+                                      child: tools,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   if (autoScroll || scrollControlsVisible)
                     Positioned(
                       left: 8,
