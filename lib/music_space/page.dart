@@ -159,25 +159,23 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     invalidateTrack();
   }
 
-  Future<void> updateTrackMix(
-    String trackId, {
-    bool? muted,
-    bool? solo,
-  }) async {
+  Future<void> updateTrackMix(String trackId, {bool? muted, bool? solo}) async {
     final current = arrangement;
     if (current == null) return;
     await stopPlayback();
-    final updatedTracks = current.tracks.map((track) {
-      if (track.id != trackId) return track;
-      return ArrangementTrack(
-        id: track.id,
-        name: track.name,
-        kind: track.kind,
-        muted: muted ?? track.muted,
-        solo: solo ?? track.solo,
-        volume: track.volume,
-      );
-    }).toList(growable: false);
+    final updatedTracks = current.tracks
+        .map((track) {
+          if (track.id != trackId) return track;
+          return ArrangementTrack(
+            id: track.id,
+            name: track.name,
+            kind: track.kind,
+            muted: muted ?? track.muted,
+            solo: solo ?? track.solo,
+            volume: track.volume,
+          );
+        })
+        .toList(growable: false);
     final updated = current.copyWith(tracks: updatedTracks);
     final rendered = ArrangementPcmRenderer.render(updated);
     if (!mounted) return;
@@ -452,23 +450,31 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                       children: [
                         Expanded(child: Text(trackItem.name)),
                         IconButton(
-                          tooltip: trackItem.muted ? 'Увімкнути доріжку' : 'Заглушити доріжку',
+                          tooltip: trackItem.muted
+                              ? 'Увімкнути доріжку'
+                              : 'Заглушити доріжку',
                           onPressed: () => updateTrackMix(
                             trackItem.id,
                             muted: !trackItem.muted,
                           ),
                           icon: Icon(
-                            trackItem.muted ? Icons.volume_off : Icons.volume_up,
+                            trackItem.muted
+                                ? Icons.volume_off
+                                : Icons.volume_up,
                           ),
                         ),
                         IconButton(
-                          tooltip: trackItem.solo ? 'Вимкнути Solo' : 'Слухати лише цю доріжку',
+                          tooltip: trackItem.solo
+                              ? 'Вимкнути Solo'
+                              : 'Слухати лише цю доріжку',
                           onPressed: () => updateTrackMix(
                             trackItem.id,
                             solo: !trackItem.solo,
                           ),
                           icon: Icon(
-                            trackItem.solo ? Icons.headphones : Icons.headphones_outlined,
+                            trackItem.solo
+                                ? Icons.headphones
+                                : Icons.headphones_outlined,
                             color: trackItem.solo
                                 ? Theme.of(context).colorScheme.primary
                                 : null,
