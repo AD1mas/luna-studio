@@ -147,13 +147,18 @@ extension _StudioActions on _StudioState {
         continue;
       }
       final sourceId = sourceIds?[signature(incoming)];
-      final preferredId = sourceId ??
-          (preferredUsed ? null : preferredTargetId);
-      final byId = preferredId == null
+      final sourceMatches = sourceId == null
           ? <Track>[]
-          : lib.active.where((track) => track.id == preferredId).toList();
-      final matches = byId.isNotEmpty
-          ? byId
+          : lib.active.where((track) => track.id == sourceId).toList();
+      final preferredMatches = preferredUsed || preferredTargetId == null
+          ? <Track>[]
+          : lib.active
+                .where((track) => track.id == preferredTargetId)
+                .toList();
+      final matches = sourceMatches.isNotEmpty
+          ? sourceMatches
+          : preferredMatches.isNotEmpty
+          ? preferredMatches
           : lib.active
                 .where((track) =>
                     track.song.title.trim().toLowerCase() ==
@@ -191,7 +196,9 @@ extension _StudioActions on _StudioState {
           continue;
         }
         if (target != null) {
-          if (preferredId != null && target.id == preferredId) preferredUsed = true;
+          if (preferredTargetId != null && target.id == preferredTargetId) {
+            preferredUsed = true;
+          }
           final decision = await showDialog<int>(
             context: context,
             builder: (ctx) => LunaDialog(
@@ -674,6 +681,11 @@ extension _StudioActions on _StudioState {
               )],
               folder: folder,
               preferredTargetId: targetTrackId,
+              preserveMemoFor: {signature(Song(
+                name,
+                convertScore(text.replaceFirst(title, '').trim()),
+                '',
+              ))},
             );
             return;
           }
