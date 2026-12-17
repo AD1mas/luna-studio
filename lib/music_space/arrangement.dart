@@ -52,6 +52,7 @@ class ArrangementTrack {
   final String name;
   final ArrangementTrackKind kind;
   final bool muted;
+  final bool solo;
   final double volume;
 
   const ArrangementTrack({
@@ -59,6 +60,7 @@ class ArrangementTrack {
     required this.name,
     required this.kind,
     this.muted = false,
+    this.solo = false,
     this.volume = 1,
   });
 
@@ -67,6 +69,7 @@ class ArrangementTrack {
     'name': name,
     'kind': kind.name,
     'muted': muted,
+    'solo': solo,
     'volume': volume,
   };
 
@@ -76,6 +79,7 @@ class ArrangementTrack {
         name: json['name'] as String,
         kind: ArrangementTrackKind.values.byName(json['kind'] as String),
         muted: json['muted'] as bool? ?? false,
+        solo: json['solo'] as bool? ?? false,
         volume: (json['volume'] as num?)?.toDouble() ?? 1,
       );
 }
@@ -115,6 +119,17 @@ class MusicArrangement {
 
   int get ticksPerBar =>
       ticksPerQuarter * 4 * meterNumerator ~/ meterDenominator;
+
+  bool get hasSoloTracks => tracks.any((track) => track.solo);
+
+  /// Applies standard mixer rules: mute always wins; when any track is soloed,
+  /// only soloed, unmuted tracks are audible.
+  bool isTrackAudible(String trackId) {
+    final matches = tracks.where((track) => track.id == trackId);
+    if (matches.isEmpty) return false;
+    final track = matches.first;
+    return !track.muted && (!hasSoloTracks || track.solo);
+  }
 
   double get durationSeconds =>
       (loopEndTick - loopStartTick) * 60 / (ticksPerQuarter * bpm);
