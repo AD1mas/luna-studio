@@ -133,10 +133,12 @@ extension _StudioActions on _StudioState {
     String folder = '',
     Map<String, String>? folders,
     Map<String, String>? sourceIds,
+    String? preferredTargetId,
   }) async {
     final added = <Track>[];
     final updates = <(Track, Song, List<Song>)>[];
     var skipped = 0;
+    var preferredUsed = false;
 
     for (final incoming in batch) {
       if (lib.tracks.any((track) => signature(track.song) == signature(incoming))) {
@@ -144,9 +146,11 @@ extension _StudioActions on _StudioState {
         continue;
       }
       final sourceId = sourceIds?[signature(incoming)];
-      final byId = sourceId == null
+      final preferredId = sourceId ??
+          (preferredUsed ? null : preferredTargetId);
+      final byId = preferredId == null
           ? <Track>[]
-          : lib.active.where((track) => track.id == sourceId).toList();
+          : lib.active.where((track) => track.id == preferredId).toList();
       final matches = byId.isNotEmpty
           ? byId
           : lib.active
@@ -186,6 +190,7 @@ extension _StudioActions on _StudioState {
           continue;
         }
         if (target != null) {
+          if (preferredId != null && target.id == preferredId) preferredUsed = true;
           final decision = await showDialog<int>(
             context: context,
             builder: (ctx) => LunaDialog(
@@ -408,6 +413,11 @@ extension _StudioActions on _StudioState {
         builder: (_) => ExplorerPage(
           onSave: save,
           onImport: (folder) => backup(false, folder: folder ?? ''),
+          onImportTrack: (track) => backup(
+            false,
+            folder: track.folder,
+            targetTrackId: track.id,
+          ),
           onExport: () => backup(true),
           onExportTrack: (track) => backup(
             true,
@@ -607,9 +617,14 @@ extension _StudioActions on _StudioState {
               sourceIds: decoded['id'] is String
                   ? {signature(parsed): decoded['id'] as String}
                   : null,
+              preferredTargetId: targetTrackId,
             );
           } else {
-            await importSongs(unpack(text), folder: folder);
+            await importSongs(
+              unpack(text),
+              folder: folder,
+              preferredTargetId: targetTrackId,
+            );
           }
         } else {
           final title = RegExp(
@@ -618,6 +633,18 @@ extension _StudioActions on _StudioState {
             caseSensitive: false,
           );
           final name = title.firstMatch(text)?[1] ?? src.name.split('.').first;
+          if (targetTrackId != null) {
+            await importSongs(
+              [Song(
+                name,
+                convertScore(text.replaceFirst(title, '').trim()),
+                '',
+              )],
+              folder: folder,
+              preferredTargetId: targetTrackId,
+            );
+            return;
+          }
           await edit(
             true,
             folder: folder,
