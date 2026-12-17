@@ -75,14 +75,15 @@ void main() {
 
     test('rejects invalid clock settings', () {
       expect(
-        () => MusicalClock.tickAt(
-          elapsed: Duration.zero,
-          bpm: 0,
-        ),
+        () => MusicalClock.tickAt(elapsed: Duration.zero, bpm: 0),
         throwsArgumentError,
       );
       expect(
-        () => MusicalClock.durationForTicks(ticks: 960, bpm: 120, ticksPerQuarter: 0),
+        () => MusicalClock.durationForTicks(
+          ticks: 960,
+          bpm: 120,
+          ticksPerQuarter: 0,
+        ),
         throwsArgumentError,
       );
     });
@@ -101,18 +102,21 @@ void main() {
       expect(second.single.absoluteTick, 480);
     });
 
-    test('wraps the shared timeline and preserves absolute event positions', () {
-      final transport = ArrangementTransport(fixture());
-      transport.seek(1440);
-      transport.start();
+    test(
+      'wraps the shared timeline and preserves absolute event positions',
+      () {
+        final transport = ArrangementTransport(fixture());
+        transport.seek(1440);
+        transport.start();
 
-      final events = transport.advanceByTicks(960);
+        final events = transport.advanceByTicks(960);
 
-      expect(events.map((event) => event.note.id), ['n3', 'n0']);
-      expect(events.map((event) => event.absoluteTick), [1440, 1920]);
-      expect(transport.localTick, 480);
-      expect(transport.absoluteTick, 2400);
-    });
+        expect(events.map((event) => event.note.id), ['n3', 'n0']);
+        expect(events.map((event) => event.absoluteTick), [1440, 1920]);
+        expect(transport.localTick, 480);
+        expect(transport.absoluteTick, 2400);
+      },
+    );
 
     test('stops at loop end when looping is disabled', () {
       final transport = ArrangementTransport(fixture(), looping: false);
