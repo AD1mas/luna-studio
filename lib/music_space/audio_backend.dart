@@ -60,7 +60,6 @@ class ArrangementAudioBackend {
       await _engine.init(
         bufferSize: 512,
         lowLatency: true,
-        renderAheadFrames: 1024,
       );
     }
     _engine.setMaxActiveVoiceCount(256);
@@ -225,11 +224,6 @@ class ArrangementAudioBackend {
           source,
           atTime,
           duration: duration,
-          fadeOut: Duration(
-            milliseconds: track.kind == ArrangementTrackKind.percussion
-                ? 5
-                : 18,
-          ),
           volume: 0,
         );
         _engine.fadeScheduled(
@@ -241,6 +235,24 @@ class ArrangementAudioBackend {
                 ? 2
                 : 8,
           ),
+        );
+        final preferredRelease = Duration(
+          milliseconds: track.kind == ArrangementTrackKind.percussion
+              ? 5
+              : 18,
+        );
+        final release = Duration(
+          microseconds: min(
+            preferredRelease.inMicroseconds,
+            max(1000, duration.inMicroseconds ~/ 3),
+          ),
+        );
+        _engine.fadeScheduled(
+          handle,
+          atTime + duration - release,
+          0,
+          release,
+          thenStop: true,
         );
         _handles.add(handle);
       }
@@ -287,18 +299,23 @@ class ArrangementAudioBackend {
     if (_engine.isInitialized && _handles.isNotEmpty) {
       final handles = List<SoundHandle>.of(_handles);
       _handles.clear();
-      await Future.wait(
-        handles.map((handle) async {
-          try {
-            await _engine.stop(
+      final now = _engine.getEngineTime();
+      for (final handle in handles) {
+        try {
+          if (_engine.getIsValidVoiceHandle(handle)) {
+            _engine.fadeScheduled(
               handle,
-              fadeOut: const Duration(milliseconds: 6),
+              now,
+              0,
+              const Duration(milliseconds: 6),
+              thenStop: true,
             );
-          } catch (_) {
-            // A voice may have naturally ended before the stop reached it.
           }
-        }),
-      );
+        } catch (_) {
+          // A voice may have naturally ended before the fade was scheduled.
+        }
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 8));
     } else {
       _handles.clear();
     }
@@ -334,7 +351,6 @@ class ArrangementAudioBackend {
       source,
       atTime,
       duration: const Duration(milliseconds: 650),
-      fadeOut: const Duration(milliseconds: 70),
       volume: 0,
     );
     _engine.fadeScheduled(
@@ -342,6 +358,13 @@ class ArrangementAudioBackend {
       atTime,
       volume,
       const Duration(milliseconds: 8),
+    );
+    _engine.fadeScheduled(
+      handle,
+      atTime + const Duration(milliseconds: 580),
+      0,
+      const Duration(milliseconds: 70),
+      thenStop: true,
     );
     _handles.add(handle);
   }
