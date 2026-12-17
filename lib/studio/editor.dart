@@ -8,6 +8,7 @@ import 'dart:async';
 import '../music/music.dart';
 import '../music/score.dart';
 import '../music/segments_editor.dart';
+import '../music_space/arrangement.dart';
 
 // Keep text and selection offsets intact when the offline font lacks accidentals.
 class ScoreController extends TextEditingController {
@@ -55,6 +56,8 @@ class _EditorState extends State<Editor> {
   int? selectedKeyRoot;
   MusicalMode? selectedKeyMode;
   Map<String, dynamic>? _segments;
+  List<KeyCandidate> get keySuggestions =>
+      MusicalKeyDetector.detectChords(value.chords);
   Song get value => Song(
     title.text,
     body.text,
@@ -774,6 +777,15 @@ class _EditorState extends State<Editor> {
                               ),
                             ],
                           ),
+                          if (selectedKeyRoot == null && keySuggestions.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              'Попередня оцінка за акордами: '
+                              '${notes[keySuggestions.first.root]} '
+                              '${keySuggestions.first.mode == MusicalMode.major ? 'мажор' : 'мінор'}',
+                              style: TextStyle(color: context.soft),
+                            ),
+                          ],
                         ],
                       ),
                     ),
