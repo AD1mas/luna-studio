@@ -116,7 +116,7 @@ class MusicArrangement {
       ticksPerQuarter * 4 * meterNumerator ~/ meterDenominator;
 
   double get durationSeconds =>
-      loopEndTick * 60 / (ticksPerQuarter * bpm);
+      (loopEndTick - loopStartTick) * 60 / (ticksPerQuarter * bpm);
 
   int ticksForSubdivision(int subdivisionsPerQuarter) {
     if (subdivisionsPerQuarter < 1 ||
@@ -131,7 +131,7 @@ class MusicArrangement {
 
   int quantizeTick(int tick, {required int subdivisionsPerQuarter}) {
     final step = ticksForSubdivision(subdivisionsPerQuarter);
-    return ((tick / step).round() * step).clamp(0, loopEndTick);
+    return ((tick / step).round() * step).clamp(0, loopEndTick).toInt();
   }
 
   MusicArrangement copyWith({
