@@ -110,7 +110,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<int>(
-                value: selectedRoot,
+                initialValue: selectedRoot,
                 decoration: const InputDecoration(labelText: 'Основна нота'),
                 items: List.generate(
                   12,
@@ -120,7 +120,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
-                value: selectedQuality,
+                initialValue: selectedQuality,
                 decoration: const InputDecoration(labelText: 'Тип акорду'),
                 items: chordQualities.entries
                     .map(
@@ -422,7 +422,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       'Тоніка й жанр визначають підсвічування. Сірі ноти лежать поза вибраною гамою.',
     ),
     DropdownButtonFormField<int>(
-      value: root,
+      initialValue: root,
       decoration: const InputDecoration(labelText: 'Тоніка'),
       items: List.generate(
         12,
@@ -435,7 +435,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     ),
     if (style == BackingStyle.acoustic || style == BackingStyle.ballad)
       DropdownButtonFormField<bool>(
-        value: minorMode,
+        initialValue: minorMode,
         decoration: const InputDecoration(labelText: 'Лад'),
         items: const [
           DropdownMenuItem(value: false, child: Text('Мажор')),
