@@ -198,10 +198,11 @@ extension _StudioActions on _StudioState {
           continue;
         }
         if (target != null) {
+          final selectedTrack = target;
           final decision = await showDialog<int>(
             context: context,
             builder: (ctx) => LunaDialog(
-              title: Text('Знайдено «${target.song.title}»'),
+              title: Text('Знайдено «${selectedTrack.song.title}»'),
               content: const Text(
                 'Це може бути нова редакція наявної композиції. Можна порівняти тексти, додати окремою копією або пропустити файл.',
               ),
@@ -228,9 +229,9 @@ extension _StudioActions on _StudioState {
           if (decision == 2) {
             final mergeIncoming = cloneSong(incoming);
             if (preserveMemoFor?.contains(signature(incoming)) == true) {
-              mergeIncoming.memo = target!.song.memo;
+              mergeIncoming.memo = selectedTrack.song.memo;
             }
-            if (signature(mergeIncoming) == signature(target!.song)) {
+            if (signature(mergeIncoming) == signature(selectedTrack.song)) {
               skipped++;
               continue;
             }
@@ -238,9 +239,9 @@ extension _StudioActions on _StudioState {
               context,
               MaterialPageRoute(
                 builder: (_) => SongMergePage(
-                  local: target!.song,
+                  local: selectedTrack.song,
                   incoming: mergeIncoming,
-                  base: target.base,
+                  base: selectedTrack.base,
                 ),
               ),
             );
@@ -249,9 +250,9 @@ extension _StudioActions on _StudioState {
               skipped++;
               continue;
             }
-            updates.add((target, cloneSong(target.song), [...target.history]));
-            target.remember(target.song);
-            target.song = merged;
+            updates.add((selectedTrack, cloneSong(selectedTrack.song), [...selectedTrack.history]));
+            selectedTrack.remember(selectedTrack.song);
+            selectedTrack.song = merged;
             continue;
           }
         }
