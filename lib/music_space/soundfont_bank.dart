@@ -4,6 +4,9 @@ import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:soundfont_kit/soundfont_kit.dart';
 
 /// Owns one parsed SoundFont and its cached SoLoud playback player.
+///
+/// Parsing is kept separate from transport scheduling so the event engine can
+/// continue using the procedural renderer whenever a preset is unavailable.
 class SoundFontBank {
   final SoundFontFile file;
   final SoundFontPlayer player;
