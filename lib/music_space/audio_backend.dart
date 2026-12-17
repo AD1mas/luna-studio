@@ -150,26 +150,32 @@ class ArrangementAudioBackend {
   }
 
   Future<void> _scheduleAhead() async {
-    if (!_playing || _scheduling || _schedulingComplete) return;
+    if (!_playing || _scheduling) return;
     final arrangement = _arrangement;
     if (arrangement == null) return;
     _scheduling = true;
     try {
       final elapsed = _engine.getEngineTime() - _baseTime;
-      if (!elapsed.isNegative) {
-        final currentOffset = _ticksForDuration(elapsed, arrangement.bpm);
+      final currentOffset = elapsed.isNegative
+          ? 0
+          : _ticksForDuration(elapsed, arrangement.bpm);
+      if (!_schedulingComplete) {
         final lookAheadTicks = _ticksForDuration(
           _lookAhead,
           arrangement.bpm,
         );
         await _scheduleUntil(currentOffset + lookAheadTicks);
-        if (!_looping &&
-            currentOffset >= arrangement.loopEndTick - _startTick) {
-          _lastPositionTick = arrangement.loopEndTick;
-          _playing = false;
-          _scheduler?.cancel();
-          _scheduler = null;
-        }
+      }
+      if (!_looping &&
+          !elapsed.isNegative &&
+          currentOffset >= arrangement.loopEndTick - _startTick) {
+        _lastPositionTick = arrangement.loopEndTick;
+        _playing = false;
+        _scheduler?.cancel();
+        _scheduler = null;
+      }
+      if (_handles.length > 256) {
+        _handles.removeWhere((handle) => !_engine.getIsValidVoiceHandle(handle));
       }
     } finally {
       _scheduling = false;
@@ -262,13 +268,18 @@ class ArrangementAudioBackend {
     if (_engine.isInitialized && _handles.isNotEmpty) {
       final handles = List<SoundHandle>.of(_handles);
       _handles.clear();
-      for (final handle in handles) {
-        try {
-          await _engine.stop(handle, fadeOut: const Duration(milliseconds: 6));
-        } catch (_) {
-          // A voice may have naturally ended before the stop reached it.
-        }
-      }
+      await Future.wait(
+        handles.map((handle) async {
+          try {
+            await _engine.stop(
+              handle,
+              fadeOut: const Duration(milliseconds: 6),
+            );
+          } catch (_) {
+            // A voice may have naturally ended before the stop reached it.
+          }
+        }),
+      );
     } else {
       _handles.clear();
     }
