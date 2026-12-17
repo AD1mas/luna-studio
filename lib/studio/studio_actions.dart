@@ -134,6 +134,7 @@ extension _StudioActions on _StudioState {
     Map<String, String>? folders,
     Map<String, String>? sourceIds,
     String? preferredTargetId,
+    Set<String>? preserveMemoFor,
   }) async {
     final added = <Track>[];
     final updates = <(Track, Song, List<Song>)>[];
@@ -219,12 +220,16 @@ extension _StudioActions on _StudioState {
             continue;
           }
           if (decision == 2) {
+            final mergeIncoming = cloneSong(incoming);
+            if (preserveMemoFor?.contains(signature(incoming)) == true) {
+              mergeIncoming.memo = target!.song.memo;
+            }
             final merged = await Navigator.push<Song>(
               context,
               MaterialPageRoute(
                 builder: (_) => SongMergePage(
                   local: target!.song,
-                  incoming: incoming,
+                  incoming: mergeIncoming,
                   base: target.base,
                 ),
               ),
@@ -604,6 +609,7 @@ extension _StudioActions on _StudioState {
                     'format': 'luna.song',
                     'version': 1,
                     'id': targetTrackId,
+                    'memoIncluded': false,
                     'song': unpack(shareScore(targetSong ?? song)).single.toJson(),
                   })
                 : pack(songs)),
@@ -637,6 +643,9 @@ extension _StudioActions on _StudioState {
                   ? {signature(parsed): decoded['id'] as String}
                   : null,
               preferredTargetId: targetTrackId,
+              preserveMemoFor: decoded['memoIncluded'] == false
+                  ? {signature(parsed)}
+                  : null,
             );
           } else {
             await importSongs(
