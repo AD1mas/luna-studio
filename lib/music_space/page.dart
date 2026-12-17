@@ -41,6 +41,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   bool playing = false;
   bool looping = true;
   bool minorMode = true;
+  bool automaticKey = true;
+  List<KeyCandidate> keyCandidates = [];
   bool showScaleOnly = false;
   bool generating = false;
   bool loadingSoundFont = false;
@@ -323,6 +325,26 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     }
   }
 
+  void _updateDetectedKey() {
+    if (!automaticKey) return;
+    try {
+      final chords = BackingTrackEngine.parseProgression(progression.text);
+      final candidates = MusicalKeyDetector.detectChords(chords);
+      if (!mounted) return;
+      setState(() {
+        keyCandidates = candidates;
+        if (candidates.isNotEmpty) {
+          final key = candidates.first;
+          root = key.root;
+          minorMode = key.mode == MusicalMode.minor;
+          scale = minorMode ? MusicalScale.naturalMinor : MusicalScale.major;
+        }
+      });
+    } on FormatException {
+      if (mounted) setState(() => keyCandidates = []);
+    }
+  }
+
   List<String> get chordTokens => progression.text
       .replaceAll(',', ' ')
       .replaceAll('|', ' ')
@@ -430,6 +452,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     if (chord == null || !mounted) return;
     final current = progression.text.trim();
     progression.text = current.isEmpty ? chord : '$current $chord';
+    _updateDetectedKey();
     invalidateArrangement();
   }
 
@@ -442,6 +465,16 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     });
     try {
       final chords = BackingTrackEngine.parseProgression(progression.text);
+      final detected = MusicalKeyDetector.detectChords(chords);
+      final detectedKey = detected.isEmpty ? null : detected.first;
+      final activeRoot = automaticKey && detectedKey != null
+          ? detectedKey.root
+          : root;
+      final activeMode = automaticKey && detectedKey != null
+          ? detectedKey.mode
+          : minorMode
+          ? MusicalMode.minor
+          : MusicalMode.major;
       final generated = GenrePatternGenerator.generate(
         id: 'backing_${DateTime.now().microsecondsSinceEpoch}',
         songId: 'preview',
@@ -452,13 +485,19 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         meterDenominator: meterDenominator,
         barsPerChord: barsPerChord,
         style: style,
-        keyRoot: root,
-        keyMode: minorMode ? MusicalMode.minor : MusicalMode.major,
+        keyRoot: activeRoot,
+        keyMode: activeMode,
       );
       final mixed = generated.copyWith(tracks: _applyMix(generated.tracks));
       if (!mounted) return;
       setState(() {
         arrangement = mixed;
+        keyCandidates = detected;
+        if (automaticKey && detectedKey != null) {
+          root = activeRoot;
+          minorMode = activeMode == MusicalMode.minor;
+          scale = minorMode ? MusicalScale.naturalMinor : MusicalScale.major;
+        }
         generating = false;
         resumeTick = mixed.loopStartTick;
         playheadTick = mixed.loopStartTick;
@@ -855,7 +894,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 hintText: 'Am F C G',
                 border: OutlineInputBorder(),
               ),
-              onChanged: (_) => invalidateArrangement(),
+              onChanged: (_) {
+                _updateDetectedKey();
+                invalidateArrangement();
+              },
             ),
             const SizedBox(height: 10),
             Wrap(
@@ -1045,34 +1087,66 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       _sectionCard(
         title: 'Тональність',
         subtitle:
-            'Визнач контекст для генерації та підсвічування нот на грифі.',
-        child: Wrap(
-          spacing: 14,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
+            'Тональний центр автоматично оцінюється за введеними акордами.',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            DropdownButton<int>(
-              value: root,
-              items: List.generate(
-                12,
-                (index) =>
-                    DropdownMenuItem(value: index, child: Text(roots[index])),
-              ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Автовизначення з акордів'),
+              value: automaticKey,
               onChanged: (value) {
-                setState(() => root = value ?? 9);
+                setState(() => automaticKey = value);
+                if (value) _updateDetectedKey();
                 invalidateArrangement();
               },
             ),
-            SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, label: Text('Мажор')),
-                ButtonSegment(value: true, label: Text('Мінор')),
+            if (automaticKey && keyCandidates.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text(
+                  'Найімовірніше: ${roots[keyCandidates.first.root]} ${keyCandidates.first.mode == MusicalMode.minor ? 'мінор' : 'мажор'}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+            Wrap(
+              spacing: 14,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                DropdownButton<int>(
+                  value: root,
+                  items: List.generate(
+                    12,
+                    (index) =>
+                        DropdownMenuItem(value: index, child: Text(roots[index])),
+                  ),
+                  onChanged: automaticKey
+                      ? null
+                      : (value) {
+                          setState(() => root = value ?? 9);
+                          invalidateArrangement();
+                        },
+                ),
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('Мажор')),
+                    ButtonSegment(value: true, label: Text('Мінор')),
+                  ],
+                  selected: {minorMode},
+                  onSelectionChanged: automaticKey
+                      ? null
+                      : (selection) {
+                          setState(() {
+                            minorMode = selection.first;
+                            scale = minorMode
+                                ? MusicalScale.naturalMinor
+                                : MusicalScale.major;
+                          });
+                          invalidateArrangement();
+                        },
+                ),
               ],
-              selected: {minorMode},
-              onSelectionChanged: (selection) {
-                setState(() => minorMode = selection.first);
-                invalidateArrangement();
-              },
             ),
           ],
         ),
