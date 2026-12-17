@@ -246,10 +246,7 @@ class _SongSegmentsEditorState extends State<SongSegmentsEditor> {
                           child: Center(
                             child: ReorderableDragStartListener(
                               index: index,
-                              child: const Icon(
-                                Icons.drag_handle,
-                                size: 26,
-                              ),
+                              child: const Icon(Icons.drag_handle, size: 26),
                             ),
                           ),
                         ),
