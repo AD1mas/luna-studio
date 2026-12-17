@@ -7,6 +7,7 @@ class Song {
   String rhythmType;
   List<String> rhythmPattern;
   Map<String, dynamic> sectionRhythms;
+  Map<String, dynamic>? segments;
 
   Song(
     this.title,
@@ -19,11 +20,62 @@ class Song {
     this.rhythmType = 'strum',
     List<String>? rhythmPattern,
     Map<String, dynamic>? sectionRhythms,
+    Map<String, dynamic>? segments,
   }) : rhythmPattern = rhythmPattern ?? [],
-       sectionRhythms = sectionRhythms ?? {};
+       sectionRhythms = sectionRhythms ?? {},
+       segments = segments == null ? null : cloneSegments(segments) {
+    if (this.segments != null) syncSegmentBody();
+  }
+
+  bool get usesSegments => segments != null;
+
+  Map<String, dynamic> get segmentDefinitions =>
+      Map<String, dynamic>.from(segments?['definitions'] ?? const {});
+
+  List<Map<String, dynamic>> get segmentOrder => [
+    for (final item in (segments?['order'] as List? ?? const []))
+      Map<String, dynamic>.from(item as Map),
+  ];
+
+  String get renderedBody => usesSegments ? renderSegmentBody(segments!) : body;
+
+  void syncSegmentBody() {
+    if (segments != null) body = renderSegmentBody(segments!);
+  }
+
+  void enableSegments() {
+    if (segments != null) return;
+    final lines = body.split('\n');
+    final starts = <int>[0];
+    for (var i = 1; i < lines.length; i++) {
+      if (RegExp(r'^\s*#+\s*[^\[\]]+\s*$').hasMatch(lines[i])) {
+        starts.add(i);
+      }
+    }
+    final definitions = <String, dynamic>{};
+    final order = <Map<String, dynamic>>[];
+    for (var i = 0; i < starts.length; i++) {
+      final start = starts[i];
+      final end = i + 1 < starts.length ? starts[i + 1] : lines.length;
+      final chunk = lines.sublist(start, end).join('\n').trimRight();
+      if (chunk.trim().isEmpty) continue;
+      final heading = RegExp(r'^\s*#+\s*(.+?)\s*$', multiLine: true)
+          .firstMatch(chunk);
+      final name = heading?[1]?.trim() ?? 'Частина ${definitions.length + 1}';
+      final id = 'segment_${definitions.length + 1}';
+      definitions[id] = {'name': name, 'body': chunk};
+      order.add({'type': 'segment', 'id': id});
+    }
+    if (definitions.isEmpty) {
+      definitions['segment_1'] = {'name': 'Основна частина', 'body': body};
+      order.add({'type': 'segment', 'id': 'segment_1'});
+    }
+    segments = {'version': 1, 'definitions': definitions, 'order': order};
+    syncSegmentBody();
+  }
 
   List<Chord> get chords => token
-      .allMatches(body)
+      .allMatches(renderedBody)
       .map((m) => Chord.parse(m[1]!, shift))
       .whereType<Chord>()
       .toList();
@@ -33,11 +85,11 @@ class Song {
   List<String> get sectionNames => RegExp(
     r'^\s*#\s*([^\[\]]+)\s*$',
     multiLine: true,
-  ).allMatches(body).map((match) => match[1]!.trim()).toSet().toList();
+  ).allMatches(renderedBody).map((match) => match[1]!.trim()).toSet().toList();
 
   Map<String, dynamic> toJson() => {
     'title': title,
-    'body': body,
+    'body': renderedBody,
     'memo': memo,
     'shift': shift,
     'bpm': bpm,
@@ -46,7 +98,57 @@ class Song {
     'rhythmType': rhythmType,
     'rhythmPattern': rhythmPattern,
     'sectionRhythms': sectionRhythms,
+    if (segments != null) 'segments': cloneSegments(segments!),
   };
+}
+
+Map<String, dynamic> cloneSegments(Map source) =>
+    jsonDecode(jsonEncode(source)) as Map<String, dynamic>;
+
+String renderSegmentBody(Map<String, dynamic> data) {
+  final definitions = Map<String, dynamic>.from(data['definitions'] as Map);
+  final order = data['order'] as List;
+  return [
+    for (final raw in order)
+      if (raw is Map && definitions[raw['id']] is Map)
+        (definitions[raw['id']] as Map)['body'] as String,
+  ].join('\n\n');
+}
+
+bool validSegmentsData(Object? raw) {
+  if (raw is! Map) return false;
+  if (raw.keys.toSet().difference({'version', 'definitions', 'order'}).isNotEmpty ||
+      raw['version'] != 1 ||
+      raw['definitions'] is! Map ||
+      raw['order'] is! List) return false;
+  final definitions = Map<String, dynamic>.from(raw['definitions'] as Map);
+  final order = raw['order'] as List;
+  if (definitions.isEmpty || definitions.length > 100 || order.isEmpty || order.length > 500) {
+    return false;
+  }
+  for (final entry in definitions.entries) {
+    if (entry.key.isEmpty || entry.key.length > 80 ||
+        !RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(entry.key) ||
+        entry.value is! Map) return false;
+    final value = Map<String, dynamic>.from(entry.value as Map);
+    if (value.keys.toSet().difference({'name', 'body'}).isNotEmpty ||
+        value['name'] is! String || (value['name'] as String).trim().isEmpty ||
+        (value['name'] as String).length > 100 ||
+        value['body'] is! String || (value['body'] as String).length > 100000) {
+      return false;
+    }
+  }
+  final used = <String>{};
+  for (final item in order) {
+    if (item is! Map ||
+        item.keys.toSet().difference({'type', 'id'}).isNotEmpty ||
+        item['type'] != 'segment' ||
+        item['id'] is! String ||
+        !definitions.containsKey(item['id'])) return false;
+    used.add(item['id'] as String);
+  }
+  if (used.length != definitions.length) return false;
+  return true;
 }
 
 bool validRhythm(String type, List<String> pattern) {
@@ -93,6 +195,9 @@ List<Song> unpack(String raw) {
         sectionRhythms: Map<String, dynamic>.from(
           s['sectionRhythms'] ?? const {},
         ),
+        segments: s['segments'] == null
+            ? null
+            : Map<String, dynamic>.from(s['segments'] as Map),
       ),
   ];
   if (songs.isEmpty ||
@@ -106,7 +211,9 @@ List<Song> unpack(String raw) {
             s.meterNumerator > 12 ||
             !const [2, 4, 8, 16].contains(s.meterDenominator) ||
             !validRhythm(s.rhythmType, s.rhythmPattern) ||
-            !validSectionRhythms(s.sectionRhythms),
+            !validSectionRhythms(s.sectionRhythms) ||
+            s.renderedBody.length > 100000 ||
+            (s.segments != null && !validSegmentsData(s.segments)),
       )) {
     throw const FormatException();
   }
@@ -127,7 +234,7 @@ List<Song> examples() => [
 String shareScore(Song song) => pack([
   Song(
     song.title,
-    song.body,
+    song.renderedBody,
     '',
     shift: song.shift,
     bpm: song.bpm,
@@ -136,6 +243,7 @@ String shareScore(Song song) => pack([
     rhythmType: song.rhythmType,
     rhythmPattern: [...song.rhythmPattern],
     sectionRhythms: Map<String, dynamic>.from(song.sectionRhythms),
+    segments: song.segments,
   ),
 ]);
 
