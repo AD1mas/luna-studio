@@ -32,4 +32,4 @@
 3. Compare CPU/memory for preloaded samples versus isolate synthesis; avoid preloading an entire large SoundFont by default.
 4. Only after both platform tests pass, route generated arrangement events to voices and retain WAV rendering for export/fallback.
 
-**Status:** Research and architecture selection only. No new audio-engine dependency has been added yet. The current workspace preview remains the event-based offline WAV path.
+**Status update (2026-12-17):** `flutter_soloud: ^5.6.0` is now added and `ArrangementAudioBackend` schedules per-note voices against the SoLoud engine clock. The generator UI uses this realtime path; `ArrangementPcmRenderer` remains for offline preview/export tests. Current voices are procedural waveforms plus generated drum one-shots, not SoundFont presets. SoundFont Kit is not yet integrated.
