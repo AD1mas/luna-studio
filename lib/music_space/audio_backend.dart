@@ -352,9 +352,7 @@ class ArrangementAudioBackend {
         _sources[_sourceKey(track, note)] ?? await _sourceFor(track, note);
     for (final layer in layers) {
       final voiceDuration = layer.duration ?? noteDuration;
-      final baseGain = track.kind == ArrangementTrackKind.percussion
-          ? .5
-          : .42;
+      final baseGain = track.kind == ArrangementTrackKind.percussion ? .5 : .42;
       final targetVolume = note.velocity * track.volume * baseGain * layer.gain;
       final handle = _engine.playScheduled(
         layer.source,
@@ -639,8 +637,7 @@ class ArrangementAudioBackend {
               exp(-(midi == 42 ? 82 : 13) * t),
         // Low/mid toms.
         45 || 47 =>
-          (sin(2 * pi * (midi == 45 ? 92 : 132) * t) * .72 +
-                  noise * .18) *
+          (sin(2 * pi * (midi == 45 ? 92 : 132) * t) * .72 + noise * .18) *
               exp(-15 * t),
         // Crash: bright noisy wash with a long, soft decay.
         49 =>
