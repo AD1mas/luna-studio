@@ -352,7 +352,10 @@ class ArrangementAudioBackend {
         _sources[_sourceKey(track, note)] ?? await _sourceFor(track, note);
     for (final layer in layers) {
       final voiceDuration = layer.duration ?? noteDuration;
-      final targetVolume = note.velocity * track.volume * .22 * layer.gain;
+      final baseGain = track.kind == ArrangementTrackKind.percussion
+          ? .5
+          : .42;
+      final targetVolume = note.velocity * track.volume * baseGain * layer.gain;
       final handle = _engine.playScheduled(
         layer.source,
         atTime,
