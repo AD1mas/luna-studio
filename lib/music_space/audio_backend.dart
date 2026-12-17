@@ -50,19 +50,13 @@ class ArrangementAudioBackend {
       return arrangement.loopStartTick +
           ((absolute - arrangement.loopStartTick) % length);
     }
-    return absolute.clamp(
-      arrangement.loopStartTick,
-      arrangement.loopEndTick,
-    );
+    return absolute.clamp(arrangement.loopStartTick, arrangement.loopEndTick);
   }
 
   Future<void> _ensureInitialized() async {
     final engine = _engine;
     if (!engine.isInitialized) {
-      await engine.init(
-        bufferSize: 512,
-        lowLatency: true,
-      );
+      await engine.init(bufferSize: 512, lowLatency: true);
     }
     engine.setMaxActiveVoiceCount(256);
     engine.setGlobalVolume(_masterVolume);
@@ -168,10 +162,7 @@ class ArrangementAudioBackend {
           ? 0
           : _ticksForDuration(elapsed, arrangement.bpm);
       if (!_schedulingComplete) {
-        final lookAheadTicks = _ticksForDuration(
-          _lookAhead,
-          arrangement.bpm,
-        );
+        final lookAheadTicks = _ticksForDuration(_lookAhead, arrangement.bpm);
         await _scheduleUntil(currentOffset + lookAheadTicks);
       }
       if (!_looping &&
@@ -183,7 +174,9 @@ class ArrangementAudioBackend {
         _scheduler = null;
       }
       if (_handles.length > 256) {
-        _handles.removeWhere((handle) => !_engine.getIsValidVoiceHandle(handle));
+        _handles.removeWhere(
+          (handle) => !_engine.getIsValidVoiceHandle(handle),
+        );
       }
     } finally {
       _scheduling = false;
@@ -215,12 +208,9 @@ class ArrangementAudioBackend {
         final source = _sources[_sourceKey(track, note)];
         if (source == null) continue;
         final noteOffset = offsetStart + note.startTick - chunkStart;
-        final atTime = _baseTime +
-            _durationForTicks(noteOffset, arrangement.bpm);
-        final duration = _durationForTicks(
-          note.durationTicks,
-          arrangement.bpm,
-        );
+        final atTime =
+            _baseTime + _durationForTicks(noteOffset, arrangement.bpm);
+        final duration = _durationForTicks(note.durationTicks, arrangement.bpm);
         final targetVolume = note.velocity * track.volume * .32;
         final handle = _engine.playScheduled(
           source,
@@ -233,15 +223,11 @@ class ArrangementAudioBackend {
           atTime,
           targetVolume,
           Duration(
-            milliseconds: track.kind == ArrangementTrackKind.percussion
-                ? 2
-                : 8,
+            milliseconds: track.kind == ArrangementTrackKind.percussion ? 2 : 8,
           ),
         );
         final preferredRelease = Duration(
-          milliseconds: track.kind == ArrangementTrackKind.percussion
-              ? 5
-              : 18,
+          milliseconds: track.kind == ArrangementTrackKind.percussion ? 5 : 18,
         );
         final release = Duration(
           microseconds: min(
@@ -391,15 +377,18 @@ class ArrangementAudioBackend {
   }
 
   static int _ticksForDuration(Duration duration, int bpm) =>
-      duration.inMicroseconds * bpm * defaultTicksPerQuarter ~/
+      duration.inMicroseconds *
+      bpm *
+      defaultTicksPerQuarter ~/
       (60 * Duration.microsecondsPerSecond);
 
   static Duration _durationForTicks(int ticks, int bpm) => Duration(
-    microseconds: (ticks *
-            60 *
-            Duration.microsecondsPerSecond /
-            (bpm * defaultTicksPerQuarter))
-        .round(),
+    microseconds:
+        (ticks *
+                60 *
+                Duration.microsecondsPerSecond /
+                (bpm * defaultTicksPerQuarter))
+            .round(),
   );
 
   static double _frequency(int midi) =>
@@ -441,11 +430,14 @@ class ArrangementAudioBackend {
         38 => exp(-25 * t),
         _ => exp(-75 * t),
       };
-      final phase = 2 * pi * switch (midi) {
-        36 => 62 * t + 1.5 * (1 - exp(-24 * t)) / 24,
-        38 => 190 * t,
-        _ => 7400 * t,
-      };
+      final phase =
+          2 *
+          pi *
+          switch (midi) {
+            36 => 62 * t + 1.5 * (1 - exp(-24 * t)) / 24,
+            38 => 190 * t,
+            _ => 7400 * t,
+          };
       final wave = switch (midi) {
         36 => sin(phase),
         38 => noise * .78 + sin(phase) * .22,

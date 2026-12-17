@@ -146,27 +146,29 @@ class GenrePatternGenerator {
         for (var beat = 0; beat < beatsPerBar; beat++) {
           final at = barStart + beat * beatTicks;
           final midpoint = beatsPerBar ~/ 2;
-          final strong = beat == 0 ||
+          final strong =
+              beat == 0 ||
               (beatsPerBar == 4 && beat == 2) ||
               (compoundSixEight && beat == midpoint);
 
           // Bass movement follows the groove, not just a repeated root note.
           final bassOn = switch (style) {
             BackingStyle.ballad => beat == 0 || beat == midpoint,
-            BackingStyle.blues => beat == 0 || beat == midpoint ||
-                (beatsPerBar == 4 && beat == 3),
+            BackingStyle.blues =>
+              beat == 0 || beat == midpoint || (beatsPerBar == 4 && beat == 3),
             BackingStyle.rock => strong,
             BackingStyle.acoustic => beat == 0 || beat == midpoint,
           };
           if (bassOn) {
             final isRoot = beat == 0;
-            final passing = style == BackingStyle.blues &&
-                beatsPerBar == 4 &&
-                beat == 3;
+            final passing =
+                style == BackingStyle.blues && beatsPerBar == 4 && beat == 3;
             add(
               trackId: 'bass',
               startTick: at,
-              durationTicks: (beatTicks * (style == BackingStyle.ballad ? 1.65 : .78)).round(),
+              durationTicks:
+                  (beatTicks * (style == BackingStyle.ballad ? 1.65 : .78))
+                      .round(),
               midi: passing
                   ? bassRoot - 1
                   : isRoot
@@ -191,13 +193,14 @@ class GenrePatternGenerator {
             addChordHit(
               tones: chordTones,
               tick: at,
-              duration: (beatTicks *
-                      (style == BackingStyle.ballad
-                          ? 1.65
-                          : style == BackingStyle.rock
-                          ? .68
-                          : .72))
-                  .round(),
+              duration:
+                  (beatTicks *
+                          (style == BackingStyle.ballad
+                              ? 1.65
+                              : style == BackingStyle.rock
+                              ? .68
+                              : .72))
+                      .round(),
               velocity: style == BackingStyle.rock ? .7 : .58,
               strum: style == BackingStyle.acoustic,
             );
@@ -240,9 +243,9 @@ class GenrePatternGenerator {
             add(
               trackId: 'melody',
               startTick: at + (beatTicks * .14).round(),
-              durationTicks: (beatTicks *
-                      (style == BackingStyle.ballad ? .72 : .4))
-                  .round(),
+              durationTicks:
+                  (beatTicks * (style == BackingStyle.ballad ? .72 : .4))
+                      .round(),
               midi: pitch,
               velocity: style == BackingStyle.rock ? .62 : .46,
             );
@@ -259,7 +262,8 @@ class GenrePatternGenerator {
               : beatsPerBar >= 4
               ? beat == 1 || beat == beatsPerBar - 1
               : beatsPerBar == 3 && beat == 2;
-          final percussionOn = style != BackingStyle.ballad ||
+          final percussionOn =
+              style != BackingStyle.ballad ||
               beat == 0 ||
               beat.isEven ||
               (compoundSixEight && beat == midpoint);

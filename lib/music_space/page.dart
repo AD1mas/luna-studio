@@ -61,8 +61,18 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   };
 
   static const roots = [
-    'C', 'C#', 'D', 'D#', 'E', 'F',
-    'F#', 'G', 'G#', 'A', 'A#', 'B',
+    'C',
+    'C#',
+    'D',
+    'D#',
+    'E',
+    'F',
+    'F#',
+    'G',
+    'G#',
+    'A',
+    'A#',
+    'B',
   ];
 
   static const chordQualities = <String, String>{
@@ -97,11 +107,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       name: 'Ударні',
       kind: ArrangementTrackKind.percussion,
     ),
-    ArrangementTrack(
-      id: 'bass',
-      name: 'Бас',
-      kind: ArrangementTrackKind.bass,
-    ),
+    ArrangementTrack(id: 'bass', name: 'Бас', kind: ArrangementTrackKind.bass),
     ArrangementTrack(
       id: 'harmony',
       name: 'Гармонія',
@@ -209,13 +215,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 decoration: const InputDecoration(labelText: 'Основна нота'),
                 items: List.generate(
                   12,
-                  (index) => DropdownMenuItem(
-                    value: index,
-                    child: Text(roots[index]),
-                  ),
+                  (index) =>
+                      DropdownMenuItem(value: index, child: Text(roots[index])),
                 ),
-                onChanged: (value) =>
-                    refresh(() => selectedRoot = value ?? 0),
+                onChanged: (value) => refresh(() => selectedRoot = value ?? 0),
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
@@ -422,10 +425,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             Text(title, style: Theme.of(context).textTheme.titleMedium),
             if (subtitle != null) ...[
               const SizedBox(height: 4),
-              Text(
-                subtitle,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+              Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
             ],
             const SizedBox(height: 14),
             child,
@@ -451,18 +451,12 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               icon: Icon(Icons.auto_awesome),
               label: 'Генератор',
             ),
-            NavigationDestination(
-              icon: Icon(Icons.music_note),
-              label: 'Гриф',
-            ),
+            NavigationDestination(icon: Icon(Icons.music_note), label: 'Гриф'),
             NavigationDestination(
               icon: Icon(Icons.school_outlined),
               label: 'Навчання',
             ),
-            NavigationDestination(
-              icon: Icon(Icons.graphic_eq),
-              label: 'Звук',
-            ),
+            NavigationDestination(icon: Icon(Icons.graphic_eq), label: 'Звук'),
           ],
         ),
         Expanded(
@@ -535,17 +529,15 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       ),
       _sectionCard(
         title: 'Ритм і темп',
-        subtitle: 'Керуй швидкістю, музичним розміром і довжиною гармонічного циклу.',
+        subtitle:
+            'Керуй швидкістю, музичним розміром і довжиною гармонічного циклу.',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 const Expanded(child: Text('Темп')),
-                Text(
-                  '$bpm BPM',
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
+                Text('$bpm BPM', style: Theme.of(context).textTheme.titleSmall),
               ],
             ),
             Slider(
@@ -628,7 +620,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       ),
       _sectionCard(
         title: 'Тональність',
-        subtitle: 'Визнач контекст для генерації та підсвічування нот на грифі.',
+        subtitle:
+            'Визнач контекст для генерації та підсвічування нот на грифі.',
         child: Wrap(
           spacing: 14,
           runSpacing: 8,
@@ -638,10 +631,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               value: root,
               items: List.generate(
                 12,
-                (index) => DropdownMenuItem(
-                  value: index,
-                  child: Text(roots[index]),
-                ),
+                (index) =>
+                    DropdownMenuItem(value: index, child: Text(roots[index])),
               ),
               onChanged: (value) {
                 setState(() => root = value ?? 9);
@@ -664,7 +655,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       ),
       _sectionCard(
         title: 'Мікшер доріжок',
-        subtitle: 'Кожну партію можна заглушити, прослухати окремо або налаштувати за рівнем.',
+        subtitle:
+            'Кожну партію можна заглушити, прослухати окремо або налаштувати за рівнем.',
         child: Column(
           children: [
             for (final track in arrangement?.tracks ?? defaultTracks)
@@ -701,7 +693,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
             : const Icon(Icons.auto_awesome),
-        label: Text(generating ? 'Створюю партії…' : 'Згенерувати акомпанемент'),
+        label: Text(
+          generating ? 'Створюю партії…' : 'Згенерувати акомпанемент',
+        ),
       ),
       if (error != null) ...[
         const SizedBox(height: 10),
@@ -714,7 +708,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         const SizedBox(height: 14),
         _sectionCard(
           title: 'Готовий backing track',
-          subtitle: '${arrangement!.notes.length} музичних подій · ${arrangement!.tracks.length} доріжки',
+          subtitle:
+              '${arrangement!.notes.length} музичних подій · ${arrangement!.tracks.length} доріжки',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -748,10 +743,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Text('Loop'),
-                      Switch(
-                        value: looping,
-                        onChanged: updateLooping,
-                      ),
+                      Switch(value: looping, onChanged: updateLooping),
                     ],
                   ),
                 ],
@@ -761,9 +753,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 value: arrangement!.loopEndTick == arrangement!.loopStartTick
                     ? 0
                     : ((playheadTick - arrangement!.loopStartTick) /
-                            (arrangement!.loopEndTick - arrangement!.loopStartTick))
-                        .clamp(0.0, 1.0)
-                        .toDouble(),
+                              (arrangement!.loopEndTick -
+                                  arrangement!.loopStartTick))
+                          .clamp(0.0, 1.0)
+                          .toDouble(),
               ),
               const SizedBox(height: 6),
               Text(
@@ -805,9 +798,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 onPressed: () => updateTrackMix(track.id, isSolo: !isSolo),
                 icon: Icon(
                   isSolo ? Icons.headphones : Icons.headphones_outlined,
-                  color: isSolo
-                      ? Theme.of(context).colorScheme.primary
-                      : null,
+                  color: isSolo ? Theme.of(context).colorScheme.primary : null,
                 ),
               ),
               SizedBox(
@@ -926,7 +917,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   Widget learningView() => ListView(
     padding: const EdgeInsets.all(16),
     children: [
-      Text('Куточок навчання', style: Theme.of(context).textTheme.headlineSmall),
+      Text(
+        'Куточок навчання',
+        style: Theme.of(context).textTheme.headlineSmall,
+      ),
       const SizedBox(height: 4),
       const Text(
         'Короткі пояснення допоможуть зрозуміти, що саме змінює генератор і як зібрати акомпанемент під власну пісню.',
@@ -967,7 +961,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   Widget audioView() => ListView(
     padding: const EdgeInsets.all(16),
     children: [
-      Text('Звукова лабораторія', style: Theme.of(context).textTheme.headlineSmall),
+      Text(
+        'Звукова лабораторія',
+        style: Theme.of(context).textTheme.headlineSmall,
+      ),
       const SizedBox(height: 4),
       const Text(
         'Перевір відгук аудіовиходу окремими нотами. Генератор використовує синхронний багатоголосий рушій, а не один довгий WAV-буфер.',
@@ -975,7 +972,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       const SizedBox(height: 16),
       _sectionCard(
         title: 'Тестові ноти',
-        subtitle: 'Кожна нота запускається як окремий голос на спільному аудіорушії.',
+        subtitle:
+            'Кожна нота запускається як окремий голос на спільному аудіорушії.',
         child: Wrap(
           spacing: 8,
           runSpacing: 8,

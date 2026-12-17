@@ -12,9 +12,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(
-        const MaterialApp(home: MusicWorkspacePage()),
-      );
+      await tester.pumpWidget(const MaterialApp(home: MusicWorkspacePage()));
       await tester.pump();
 
       expect(find.text('Генератор backing track'), findsOneWidget);
