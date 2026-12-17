@@ -132,3 +132,6 @@ PR #16 мав успішний CI run `49771793779`: форматування, a
 - `ArrangementAudioBackend` використовує `flutter_soloud` 4.1.7 для синхронного realtime playback окремих голосів, look-ahead scheduling, loop, pause/resume, mute/solo і per-track gain. Повний backing WAV більше не потрібен для звичайного прослуховування.
 - На Web підключено loader scripts SoLoud 4.1.7. Ця версія працює через однопотоковий WASM шлях без COOP/COEP; AudioWorklet — майбутній напрямок.
 - Поточні тембри процедурні, не SoundFont. Потрібні ручні Web/Android перевірки аудіовиходу й навантаження.
+
+
+- Realtime тембри покращено: бас/гармонія/мелодія використовують кілька гармонічних шарів, а kick/snare/hat зберігають формули синтезу legacy `BackingTrackEngine`. Web loader scripts гарантовано виконуються перед deferred Flutter bootstrap.
