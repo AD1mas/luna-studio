@@ -150,7 +150,13 @@ class ArrangementAudioBackend {
         final sourceKey = 'wave_${note.midi}_$harmonic';
         var source = _waveformSources[sourceKey];
         if (source == null) {
-          source = await _engine.loadWaveform(WaveForm.sin, false, 1, 0);
+          final waveform = switch (track.kind) {
+            ArrangementTrackKind.bass => WaveForm.triangle,
+            ArrangementTrackKind.chords => WaveForm.fsaw,
+            ArrangementTrackKind.melody => WaveForm.sin,
+            _ => WaveForm.triangle,
+          };
+          source = await _engine.loadWaveform(waveform, false, 1, 0);
           _engine.setWaveformFreq(
             source,
             _frequency(note.midi) * (harmonic + 1),
