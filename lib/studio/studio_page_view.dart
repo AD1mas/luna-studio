@@ -365,7 +365,7 @@ extension _StudioPageView on _StudioState {
                           icon: const Icon(Icons.text_increase),
                         ),
                         const SizedBox(width: 8),
-                        if (!autoScroll)
+                        if (!scrollControlsVisible)
                           ActionChip(
                             avatar: const Icon(Icons.vertical_align_bottom),
                             label: const Text('Автопрокручування'),
@@ -394,7 +394,7 @@ extension _StudioPageView on _StudioState {
                   ],
                     ),
                   ),
-                  if (autoScroll)
+                  if (scrollControlsVisible)
                     Positioned(
                       left: 8,
                       right: 8,
@@ -410,9 +410,9 @@ extension _StudioPageView on _StudioState {
                             child: Row(
                               children: [
                                 IconButton(
-                                  tooltip: 'Призупинити автопрокручування',
+                                  tooltip: autoScroll ? 'Призупинити автопрокручування' : 'Продовжити автопрокручування',
                                   onPressed: toggleAutoScroll,
-                                  icon: const Icon(Icons.pause_circle_filled),
+                                  icon: Icon(autoScroll ? Icons.pause_circle_filled : Icons.play_circle_fill),
                                 ),
                                 IconButton(
                                   tooltip: 'Повільніше',
