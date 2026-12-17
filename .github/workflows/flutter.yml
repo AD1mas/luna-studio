@@ -23,6 +23,10 @@ jobs:
           flutter-version: '3.44.4'
           channel: stable
       - run: flutter pub get
+      - name: Inspect formatter output
+        run: |
+          dart format --language-version=3.8 lib test
+          git diff --no-ext-diff --unified=2 -- lib test
       - run: dart format --language-version=3.8 --output=none --set-exit-if-changed lib test
       - run: dart analyze lib test
       - run: flutter test
