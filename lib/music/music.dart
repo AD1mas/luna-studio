@@ -75,6 +75,7 @@ class ScaleDefinition {
         .toList(growable: false);
   }
 }
+
 const tuning = [40, 45, 50, 55, 59, 64];
 const intervals = {
   '': [0, 4, 7],
