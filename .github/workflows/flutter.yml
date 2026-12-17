@@ -4,7 +4,7 @@ on:
     branches: [main]
     types: [opened, synchronize, reopened, edited]
   push:
-    branches: [main, 'feature/**']
+    branches: [main, 'feature/**', 'release/**']
 permissions:
   contents: read
 jobs:
@@ -23,6 +23,11 @@ jobs:
           flutter-version: '3.44.4'
           channel: stable
       - run: flutter pub get
+      - name: Inspect SoundFont formatter and dependency lock
+        run: |
+          dart format --language-version=3.8 lib/music_space/soundfont_bank.dart
+          git diff -- lib/music_space/soundfont_bank.dart
+          grep -A7 -E '^  (archive|posix|soundfont_kit|flutter_soloud):$' pubspec.lock
       - run: dart format --language-version=3.8 --output=none --set-exit-if-changed lib test
       - run: dart analyze lib test
       - run: flutter test
