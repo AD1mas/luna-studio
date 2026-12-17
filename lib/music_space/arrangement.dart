@@ -190,8 +190,8 @@ class MusicArrangement {
       bpm: json['bpm'] as int? ?? 92,
       meterNumerator: json['meterNumerator'] as int? ?? 4,
       meterDenominator: json['meterDenominator'] as int? ?? 4,
-      ticksPerQuarter: json['ticksPerQuarter'] as int? ??
-          defaultTicksPerQuarter,
+      ticksPerQuarter:
+          json['ticksPerQuarter'] as int? ?? defaultTicksPerQuarter,
       loopStartTick: json['loopStartTick'] as int? ?? 0,
       loopEndTick: json['loopEndTick'] as int? ?? 7680,
       keyRoot: json['keyRoot'] as int?,
@@ -235,25 +235,29 @@ class MusicArrangement {
     }
     final trackIds = tracks.map((track) => track.id).toSet();
     if (trackIds.length != tracks.length ||
-        tracks.any((track) =>
-            track.id.isEmpty ||
-            track.name.trim().isEmpty ||
-            !track.volume.isFinite ||
-            track.volume < 0 ||
-            track.volume > 1)) {
+        tracks.any(
+          (track) =>
+              track.id.isEmpty ||
+              track.name.trim().isEmpty ||
+              !track.volume.isFinite ||
+              track.volume < 0 ||
+              track.volume > 1,
+        )) {
       return false;
     }
-    return notes.every((note) =>
-        note.id.isNotEmpty &&
-        trackIds.contains(note.trackId) &&
-        note.startTick >= loopStartTick &&
-        note.durationTicks > 0 &&
-        note.startTick + note.durationTicks <= loopEndTick &&
-        note.midi >= 0 &&
-        note.midi <= 127 &&
-        note.velocity.isFinite &&
-        note.velocity >= 0 &&
-        note.velocity <= 1);
+    return notes.every(
+      (note) =>
+          note.id.isNotEmpty &&
+          trackIds.contains(note.trackId) &&
+          note.startTick >= loopStartTick &&
+          note.durationTicks > 0 &&
+          note.startTick + note.durationTicks <= loopEndTick &&
+          note.midi >= 0 &&
+          note.midi <= 127 &&
+          note.velocity.isFinite &&
+          note.velocity >= 0 &&
+          note.velocity <= 1,
+    );
   }
 }
 
@@ -269,12 +273,32 @@ class KeyCandidate {
 /// candidates rather than pretending enharmonic/relative keys are certain.
 class MusicalKeyDetector {
   static const majorProfile = [
-    6.35, 2.23, 3.48, 2.33, 4.38, 4.09,
-    2.52, 5.19, 2.39, 3.66, 2.29, 2.88,
+    6.35,
+    2.23,
+    3.48,
+    2.33,
+    4.38,
+    4.09,
+    2.52,
+    5.19,
+    2.39,
+    3.66,
+    2.29,
+    2.88,
   ];
   static const minorProfile = [
-    6.33, 2.68, 3.52, 5.38, 2.60, 3.53,
-    2.54, 4.75, 3.98, 2.69, 3.34, 3.17,
+    6.33,
+    2.68,
+    3.52,
+    5.38,
+    2.60,
+    3.53,
+    2.54,
+    4.75,
+    3.98,
+    2.69,
+    3.34,
+    3.17,
   ];
 
   static List<KeyCandidate> detect(List<int> midiNotes) {
@@ -311,9 +335,7 @@ class MusicalKeyDetector {
     final candidates = <KeyCandidate>[];
     for (var root = 0; root < 12; root++) {
       for (final mode in MusicalMode.values) {
-        final profile = mode == MusicalMode.major
-            ? majorProfile
-            : minorProfile;
+        final profile = mode == MusicalMode.major ? majorProfile : minorProfile;
         var score = 0.0;
         for (var i = 0; i < 12; i++) {
           score += centered[(i + root) % 12] * profile[i];
