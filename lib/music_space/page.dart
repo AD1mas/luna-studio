@@ -165,7 +165,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       final wave = sin(2 * pi * hz * t) + .18 * sin(4 * pi * hz * t);
       data.setInt16(44 + i * 2, (wave * env * 12000).round(), Endian.little);
     }
-    await player.stop();
+    await stopPlayback();
     await player.play(
       BytesSource(data.buffer.asUint8List(), mimeType: 'audio/wav'),
     );
