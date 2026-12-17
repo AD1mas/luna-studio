@@ -435,7 +435,7 @@ The first event-based implementation slice is now present in code:
 - Arrangement tracks persist mute, solo and volume metadata. Volume is data-only until the audio mixer is implemented.
 - The song model now supports an optional manually selected tonic + major/minor mode, with a chord-based ranked suggestion when unset. Scale definitions are separate from key and genre.
 
-This is deliberately **not yet the finished audio engine**. The transport is deterministic scheduling logic with no real audio backend. The existing `MusicWorkspacePage` still uses its legacy WAV/PCM preview path. The next implementation stage is an audio-voice backend and look-ahead scheduler that can play simultaneous instrument events on the shared clock, followed by DAW timeline UI integration. Do not claim that normal backing playback has already moved away from WAV rendering.
+At the time this section was first written, the transport had no audio output. That milestone has since been superseded by section 10.18: a SoLoud-based realtime voice backend is now connected to the generator UI. Arrangement editing and a full DAW timeline remain deferred; the first priority remains a usable backing-track generator.
 
 
 ## 10.17 Backing generator integration and preview renderer
@@ -444,4 +444,36 @@ The music workspace now routes backing generation through `GenrePatternGenerator
 
 `ArrangementPcmRenderer` renders the event arrangement to a synchronized offline WAV preview. It applies track mute/solo and per-track volume from the arrangement model, plus master volume. Track filtering is precomputed once per render and note release envelopes use arithmetic rather than a per-sample power operation to reduce CPU work.
 
-This is an integration milestone, not the final real-time engine: playback still submits one rendered preview buffer to the audio player. The event transport is not yet connected to a native/WebAudio voice backend, and the workspace does not yet schedule individual voices live. The legacy `BackingTrackEngine.render` remains for compatibility/tests, while the workspace preview now uses the event generator + arrangement renderer.
+This section records the intermediate offline-preview milestone. It has been superseded by section 10.18: normal backing playback now schedules individual event voices through SoLoud. `ArrangementPcmRenderer` remains available for offline preview/export tests; it is no longer the normal playback path.
+
+
+## 10.18 Generator-first UI and realtime audio playback
+
+The music workspace has been reorganized around the backing-track generator rather than a DAW arrangement editor. This follows the original scope: make a useful generator first, and defer manual note/timeline editing, saving and export until the generator is musically reliable.
+
+### Generator and UI
+- The first workspace destination is **Генератор**. Its controls are grouped by harmony, rhythm/tempo, meter, bars per chord, style, key and track mixer.
+- Chord progression remains user-authored: manual chord text plus an in-app chord builder and removable chord chips.
+- The user can select BPM, 3/4–7/4 or 6/8, 1/2/4 bars per chord, acoustic/rock/ballad/blues, tonic and major/minor mode.
+- Track mixer is visible before and after generation, with per-track mute, solo and level for percussion, bass, harmony and melody. Master volume and loop control are separate.
+- Fretboard, learning corner and audio test are separate workspace destinations. The fretboard shows the full 17-fret span and can highlight a selected scale.
+- The generator remains the central feature. Arrangement editing, piano roll, song-linked persistence, export and user presets are not part of this stage.
+
+### Event generation
+- `GenrePatternGenerator` is the source of backing events. It creates four independent tracks on the same integer-tick timeline.
+- Acoustic includes strummed down/up movement; rock emphasizes the backbeat and subdivisions; ballad uses sustained harmony and a softer pulse; blues adds shuffle placement and blues-scale vocabulary.
+- Selected key/mode informs the generated top line. Compound 6/8 keeps the quarter-note clock and places kick/snare on distinct compound-meter accents.
+- Events are sorted by tick and track so the playback scheduler can advance sequentially without repeatedly scanning the whole arrangement.
+
+### Realtime audio backend
+- `ArrangementAudioBackend` uses `flutter_soloud` 5.6.x. It initializes a shared SoLoud engine, caches procedural waveform sources per instrument/pitch and generated drum one-shots, and schedules voices with `playScheduled` against the engine clock.
+- A 500 ms look-ahead window is replenished by a lightweight 40 ms scheduler. The timer does not determine the sound's actual onset; the audio engine clock does.
+- Each event carries track volume and velocity. Per-voice attack and release fades reduce clicks. Mute/solo are applied before scheduling; master volume is applied at the engine output.
+- Pause captures the current musical tick, cancels pending/active voices and resumes from that tick. Loop scheduling advances by full arrangement cycles without relying on Flutter frame rate.
+- This is realtime procedural synthesis, not SoundFont instrument playback yet. Bass, harmony and melody currently use SoLoud waveforms; kick/snare/hat are generated PCM one-shots. A SoundFont instrument layer remains a later timbre-quality upgrade.
+- The old `BackingTrackEngine.render` and `ArrangementPcmRenderer` remain for legacy compatibility and offline rendering tests; neither is used for normal generator playback.
+
+### Web and platform constraints
+- `web/index.html` loads SoLoud's `init_soloud.js` before Flutter bootstrap.
+- AudioWorklet rendering requires cross-origin isolation (COOP/COEP). These headers are not enabled in Firebase Hosting because the app uses Firebase popup authentication; the Web build therefore uses the plugin's compatible fallback unless hosting/auth architecture is deliberately changed.
+- CI can verify Web compilation, but actual output quality, latency, browser/device behavior and Android audio routing still require manual tests on real devices.
