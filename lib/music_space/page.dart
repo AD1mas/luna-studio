@@ -3,6 +3,9 @@ import 'dart:typed_data';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'engine.dart';
+import 'generator.dart';
+import 'renderer.dart';
+import 'arrangement.dart';
 import 'fretboard.dart';
 
 class MusicWorkspacePage extends StatefulWidget {
@@ -14,11 +17,12 @@ class MusicWorkspacePage extends StatefulWidget {
 class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   final player = AudioPlayer();
   final progression = TextEditingController(text: 'Am F C G');
-  int tab = 0, bpm = 92, meter = 4, root = 9;
+  int tab = 0, bpm = 92, meter = 4, meterDenominator = 4, root = 9;
   bool playing = false, minorMode = true;
   double volume = .8;
   BackingStyle style = BackingStyle.acoustic;
   BackingTrack? track;
+  MusicArrangement? arrangement;
   String? error;
   static const majorScale = [0, 2, 4, 5, 7, 9, 11];
   static const minorScale = [0, 2, 3, 5, 7, 8, 10];
@@ -155,18 +159,29 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   Future<void> generate() async {
     await stopPlayback();
     try {
-      final result = BackingTrackEngine.render(
-        chords: BackingTrackEngine.parseProgression(progression.text),
+      final chords = BackingTrackEngine.parseProgression(progression.text);
+      final generated = GenrePatternGenerator.generate(
+        id: 'backing_preview',
+        songId: 'preview',
+        name: 'Backing preview',
+        chords: chords,
         bpm: bpm,
         beatsPerBar: meter,
+        meterDenominator: meterDenominator,
         style: style,
       );
-      if (mounted)
+      final result = ArrangementPcmRenderer.render(
+        generated,
+        masterVolume: volume,
+      );
+      if (mounted) {
         setState(() {
+          arrangement = generated;
           track = result;
           error = null;
           playing = false;
         });
+      }
     } on FormatException catch (e) {
       if (mounted) setState(() => error = e.message);
     } catch (e) {
@@ -287,6 +302,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           setState(() {
             bpm = v.round();
             track = null;
+          arrangement = null;
           });
         },
       ),
@@ -307,6 +323,23 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               setState(() {
                 meter = v ?? 4;
                 track = null;
+                arrangement = null;
+              });
+            },
+          ),
+          const SizedBox(width: 12),
+          DropdownButton<int>(
+            value: meterDenominator,
+            items: const [
+              DropdownMenuItem(value: 4, child: Text('/4')),
+              DropdownMenuItem(value: 8, child: Text('/8')),
+            ],
+            onChanged: (v) {
+              stopPlayback();
+              setState(() {
+                meterDenominator = v ?? 4;
+                track = null;
+                arrangement = null;
               });
             },
           ),
@@ -374,6 +407,17 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                       track!.eventCount.toString() +
                       ' подій',
                 ),
+                if (arrangement != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Окремі доріжки: ${arrangement!.tracks.map((t) => t.name).join(' · ')}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  Text(
+                    '${arrangement!.notes.length} нотних подій · ${arrangement!.meterNumerator}/${arrangement!.meterDenominator}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
                 Row(
                   children: [
                     FilledButton.icon(
@@ -406,7 +450,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           ),
         ),
       Text(
-        'Гармонія, бас, перкусія та додаткові верхні музичні фрази зведені в один WAV. Розмір такту задається окремо від стилю.',
+        'Генератор спочатку створює окремі MIDI-події на спільній шкалі часу (бас, гармонія, мелодія, перкусія), а потім формує синхронізоване прев’ю. Це поки offline-прев’ю, не realtime-аудіобекенд.',
         style: Theme.of(context).textTheme.bodySmall,
       ),
     ],
