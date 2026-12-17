@@ -688,12 +688,12 @@ class _EditorState extends State<Editor> {
                     runSpacing: 4,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
+                      ActionChip(
+                        avatar: Icon(_segments == null ? Icons.account_tree_outlined : Icons.queue_music),
+                        label: Text(_segments == null ? 'Структура' : 'Сегменти · ${_segments!['order'].length}'),
+                        onPressed: openSegments,
+                      ),
                       if (!preview) ...[
-                        ActionChip(
-                          avatar: Icon(_segments == null ? Icons.account_tree_outlined : Icons.queue_music),
-                          label: Text(_segments == null ? 'Структура' : 'Сегменти · ${_segments!['order'].length}'),
-                          onPressed: openSegments,
-                        ),
                         ActionChip(
                           avatar: const Icon(Icons.add),
                           label: const Text('Акорд'),
