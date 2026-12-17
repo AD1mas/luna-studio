@@ -124,16 +124,21 @@ class GenrePatternGenerator {
             BackingStyle.blues => beat == 0 || beat == 2 % beatsPerBar,
           };
           if (harmonyOn) {
-            for (var voice = 0; voice < chordTones.length && voice < 4; voice++) {
+            for (
+              var voice = 0;
+              voice < chordTones.length && voice < 4;
+              voice++
+            ) {
               add(
                 trackId: 'harmony',
-                startTick: at +
+                startTick:
+                    at +
                     (style == BackingStyle.acoustic
                         ? voice * (beatTicks ~/ 32)
                         : 0),
-                durationTicks: (beatTicks *
-                        (style == BackingStyle.ballad ? 1.55 : .72))
-                    .round(),
+                durationTicks:
+                    (beatTicks * (style == BackingStyle.ballad ? 1.55 : .72))
+                        .round(),
                 midi: 48 + chordTones[voice],
                 velocity: style == BackingStyle.rock ? .72 : .58,
               );
@@ -148,23 +153,20 @@ class GenrePatternGenerator {
           };
           if (melodyOn) {
             final pitch = style == BackingStyle.blues
-                ? 72 +
-                    chord.root +
-                    const [0, 3, 5, 6, 7, 10][(beat + bar) % 6]
+                ? 72 + chord.root + const [0, 3, 5, 6, 7, 10][(beat + bar) % 6]
                 : 72 + chordTones[(beat + bar) % chordTones.length];
             add(
               trackId: 'melody',
               startTick: at + (beatTicks * .16).round(),
-              durationTicks: (beatTicks *
-                      (style == BackingStyle.ballad ? .7 : .42))
-                  .round(),
+              durationTicks:
+                  (beatTicks * (style == BackingStyle.ballad ? .7 : .42))
+                      .round(),
               midi: pitch,
               velocity: style == BackingStyle.rock ? .7 : .48,
             );
           }
 
-          final kick = beat == 0 ||
-              (beatsPerBar >= 4 && beat == midpoint);
+          final kick = beat == 0 || (beatsPerBar >= 4 && beat == midpoint);
           final snare = beatsPerBar >= 4
               ? beat == 1 || beat == beatsPerBar - 1
               : beatsPerBar == 3 && beat == 2;
