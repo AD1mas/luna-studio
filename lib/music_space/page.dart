@@ -445,17 +445,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       if (!mounted) return;
       setState(() {
         soundFontFilename = file.name;
-        selectedPresets
-          ..clear()
-          ..addAll({
-            'bass': bank.presets.first,
-            'harmony': bank.presets.first,
-            'melody': bank.presets.first,
-          });
+        selectedPresets.clear();
       });
-      for (final entry in selectedPresets.entries) {
-        audio.setTrackPreset(entry.key, entry.value);
-      }
     } catch (exception) {
       if (mounted) {
         setState(() => error = 'Не вдалося завантажити SoundFont: $exception');
@@ -470,6 +461,17 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     audio.setTrackPreset(trackId, preset);
     if (mounted) {
       setState(() => selectedPresets[trackId] = preset);
+    }
+  }
+
+  Future<void> clearSoundFont() async {
+    if (playing) await stopPlayback();
+    await audio.clearSoundFont();
+    if (mounted) {
+      setState(() {
+        soundFontFilename = null;
+        selectedPresets.clear();
+      });
     }
   }
 
@@ -1098,6 +1100,12 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                       : const Icon(Icons.folder_open),
                   label: Text(loadingSoundFont ? 'Завантаження…' : 'Відкрити'),
                 ),
+                if (audio.soundFontBank != null)
+                  IconButton(
+                    onPressed: clearSoundFont,
+                    tooltip: 'Вивантажити SoundFont',
+                    icon: const Icon(Icons.close),
+                  ),
               ],
             ),
             if (audio.soundFontBank != null) ...[
@@ -1114,22 +1122,26 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               ])
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: DropdownButtonFormField<Preset>(
+                  child: DropdownButtonFormField<Preset?>(
                     initialValue: selectedPresets[track.id],
                     isExpanded: true,
                     decoration: InputDecoration(labelText: track.label),
-                    items: audio.soundFontBank!.presets
-                        .map(
-                          (preset) => DropdownMenuItem(
-                            value: preset,
-                            child: Text(
-                              '${preset.name} · ${preset.program}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                    items: [
+                      const DropdownMenuItem<Preset?>(
+                        value: null,
+                        child: Text('Процедурний тембр'),
+                      ),
+                      ...audio.soundFontBank!.presets.map(
+                        (preset) => DropdownMenuItem<Preset?>(
+                          value: preset,
+                          child: Text(
+                            '${preset.name} · ${preset.program}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        )
-                        .toList(),
+                        ),
+                      ),
+                    ],
                     onChanged: (preset) =>
                         selectSoundFontPreset(track.id, preset),
                   ),
