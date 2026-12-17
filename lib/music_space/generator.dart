@@ -113,7 +113,7 @@ class GenrePatternGenerator {
             BackingStyle.ballad => beat == 0 || beat == midpoint,
             BackingStyle.blues =>
               beat == 0 ||
-              beat == (meterDenominator == 8 ? midpoint : 2 % beatsPerBar),
+                  beat == (meterDenominator == 8 ? midpoint : 2 % beatsPerBar),
             _ => strong,
           };
           if (bassOn) {
@@ -132,7 +132,7 @@ class GenrePatternGenerator {
             BackingStyle.ballad => beat == 0 || beat == midpoint,
             BackingStyle.blues =>
               beat == 0 ||
-              beat == (meterDenominator == 8 ? midpoint : 2 % beatsPerBar),
+                  beat == (meterDenominator == 8 ? midpoint : 2 % beatsPerBar),
           };
           if (harmonyOn) {
             for (
