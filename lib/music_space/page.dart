@@ -250,12 +250,15 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         runSpacing: 8,
         children: [
           for (final chord in chordTokens)
-            InputChip(label: Text(chord), onDeleted: () {
-              final items = chordTokens;
-              items.remove(chord);
-              progression.text = items.join(' ');
-              invalidateTrack();
-            }),
+            InputChip(
+              label: Text(chord),
+              onDeleted: () {
+                final items = chordTokens;
+                items.remove(chord);
+                progression.text = items.join(' ');
+                invalidateTrack();
+              },
+            ),
           ActionChip(
             avatar: const Icon(Icons.add),
             label: const Text('Обрати акорд'),
