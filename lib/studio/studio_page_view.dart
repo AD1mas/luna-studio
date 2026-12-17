@@ -195,11 +195,11 @@ extension _StudioPageView on _StudioState {
                       controller: page,
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: EdgeInsets.fromLTRB(
-                    wide ? 30 : 14,
-                    wide ? 30 : 14,
-                    wide ? 30 : 14,
-                    scrollControlsVisible ? 110 : (wide ? 30 : 14),
-                  ),
+                        wide ? 30 : 14,
+                        wide ? 30 : 14,
+                        wide ? 30 : 14,
+                        scrollControlsVisible ? 110 : (wide ? 30 : 14),
+                      ),
                       children: [
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -492,7 +492,9 @@ extension _StudioPageView on _StudioState {
                                 if (!autoScroll)
                                   IconButton(
                                     tooltip: 'Згорнути керування',
-                                    onPressed: () => updateState(() => scrollControlsVisible = false),
+                                    onPressed: () => updateState(
+                                      () => scrollControlsVisible = false,
+                                    ),
                                     icon: const Icon(Icons.expand_more),
                                   ),
                               ],
