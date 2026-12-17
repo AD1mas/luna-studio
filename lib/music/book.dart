@@ -66,14 +66,13 @@ class Song {
       if (chunk.trim().isEmpty) continue;
       final heading = RegExp(r'^\s*#+\s*(.+?)\s*$', multiLine: true)
           .firstMatch(chunk);
-      final name =
-          heading?[1]?.trim() ?? 'Частина ' + (definitions.length + 1).toString();
+      final name = heading?[1]?.trim() ?? 'Частина ${definitions.length + 1}';
       final existing = knownBodies[chunk];
       if (existing != null) {
         order.add({'type': 'segment', 'id': existing});
         continue;
       }
-      final id = 'segment_' + (definitions.length + 1).toString();
+      final id = 'segment_${definitions.length + 1}';
       definitions[id] = {'name': name, 'body': chunk};
       knownBodies[chunk] = id;
       order.add({'type': 'segment', 'id': id});
