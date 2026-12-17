@@ -23,10 +23,7 @@ void main() {
   });
 
   test('scale labels are available for every scale', () {
-    expect(
-      ScaleDefinition.labels.keys.toSet(),
-      MusicalScale.values.toSet(),
-    );
+    expect(ScaleDefinition.labels.keys.toSet(), MusicalScale.values.toSet());
     expect(
       ScaleDefinition.labels.values.every((label) => label.isNotEmpty),
       isTrue,
