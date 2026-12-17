@@ -9,7 +9,8 @@ import 'arrangement.dart';
 /// Realtime arrangement playback. Notes are scheduled against SoLoud's
 /// absolute engine clock; Dart timers only keep a short scheduling window full.
 class ArrangementAudioBackend {
-  final SoLoud _engine = SoLoud.instance;
+  SoLoud? _engineInstance;
+  SoLoud get _engine => _engineInstance ??= SoLoud.instance;
   final Map<String, AudioSource> _sources = {};
   final List<SoundHandle> _handles = [];
 
@@ -56,14 +57,15 @@ class ArrangementAudioBackend {
   }
 
   Future<void> _ensureInitialized() async {
-    if (!_engine.isInitialized) {
-      await _engine.init(
+    final engine = _engine;
+    if (!engine.isInitialized) {
+      await engine.init(
         bufferSize: 512,
         lowLatency: true,
       );
     }
-    _engine.setMaxActiveVoiceCount(256);
-    _engine.setGlobalVolume(_masterVolume);
+    engine.setMaxActiveVoiceCount(256);
+    engine.setGlobalVolume(_masterVolume);
   }
 
   Future<AudioSource> _sourceFor(
@@ -296,14 +298,15 @@ class ArrangementAudioBackend {
     _scheduler = null;
     _playing = false;
     _schedulingComplete = false;
-    if (_engine.isInitialized && _handles.isNotEmpty) {
+    final engine = _engineInstance;
+    if (engine != null && engine.isInitialized && _handles.isNotEmpty) {
       final handles = List<SoundHandle>.of(_handles);
       _handles.clear();
-      final now = _engine.getEngineTime();
+      final now = engine.getEngineTime();
       for (final handle in handles) {
         try {
-          if (_engine.getIsValidVoiceHandle(handle)) {
-            _engine.fadeScheduled(
+          if (engine.getIsValidVoiceHandle(handle)) {
+            engine.fadeScheduled(
               handle,
               now,
               0,
@@ -328,7 +331,10 @@ class ArrangementAudioBackend {
       throw ArgumentError.value(volume, 'volume');
     }
     _masterVolume = volume;
-    if (_engine.isInitialized) _engine.setGlobalVolume(_masterVolume);
+    final engine = _engineInstance;
+    if (engine != null && engine.isInitialized) {
+      engine.setGlobalVolume(_masterVolume);
+    }
   }
 
   Future<void> auditionNote(int midi, {double volume = .75}) async {
@@ -371,10 +377,11 @@ class ArrangementAudioBackend {
 
   Future<void> dispose() async {
     await stop();
-    if (_engine.isInitialized) {
+    final engine = _engineInstance;
+    if (engine != null && engine.isInitialized) {
       for (final source in _sources.values) {
         try {
-          await _engine.disposeSource(source);
+          await engine.disposeSource(source);
         } catch (_) {
           // The engine may already have reclaimed a source.
         }
