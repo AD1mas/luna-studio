@@ -83,6 +83,13 @@ class _SongMergePageState extends State<SongMergePage>
             jsonDecode(value) as Map,
           );
           break;
+        case 'Структура сегментів':
+          chosen.segments = value == 'null'
+              ? null
+              : Map<String, dynamic>.from(jsonDecode(value) as Map);
+          chosen.syncSegmentBody();
+          body.text = chosen.body;
+          break;
       }
     });
   }
@@ -101,6 +108,7 @@ class _SongMergePageState extends State<SongMergePage>
         rhythmType: chosen.rhythmType,
         rhythmPattern: [...chosen.rhythmPattern],
         sectionRhythms: Map<String, dynamic>.from(chosen.sectionRhythms),
+        segments: chosen.segments,
       ),
     );
   }
@@ -115,7 +123,9 @@ class _SongMergePageState extends State<SongMergePage>
         style: Theme.of(context).textTheme.bodySmall,
       ),
       const SizedBox(height: 16),
-      SelectableText(song.body.isEmpty ? 'Порожній текст' : song.body),
+      SelectableText(
+        song.renderedBody.isEmpty ? 'Порожній текст' : song.renderedBody,
+      ),
       if (song.memo.isNotEmpty) ...[
         const Divider(height: 28),
         Text('Нотатки', style: Theme.of(context).textTheme.titleSmall),
@@ -193,11 +203,15 @@ class _SongMergePageState extends State<SongMergePage>
                         controller: body,
                         minLines: 12,
                         maxLines: null,
+                        readOnly: chosen.usesSegments,
                         keyboardType: TextInputType.multiline,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           labelText: 'Об’єднаний текст',
+                          helperText: chosen.usesSegments
+                              ? 'Текст формується зі структури сегментів. Обери версію структури в конфліктах вище.'
+                              : null,
                           alignLabelWithHint: true,
-                          border: OutlineInputBorder(),
+                          border: const OutlineInputBorder(),
                         ),
                       ),
                       const SizedBox(height: 12),
