@@ -719,7 +719,9 @@ class _EditorState extends State<Editor> {
                             children: [
                               Expanded(
                                 child: DropdownButtonFormField<int>(
-                                  key: ValueKey('song-key-root-$selectedKeyRoot'),
+                                  key: ValueKey(
+                                    'song-key-root-$selectedKeyRoot',
+                                  ),
                                   initialValue: selectedKeyRoot ?? -1,
                                   isExpanded: true,
                                   decoration: const InputDecoration(
@@ -738,8 +740,9 @@ class _EditorState extends State<Editor> {
                                   ],
                                   onChanged: (value) {
                                     setState(() {
-                                      selectedKeyRoot =
-                                          value == null || value < 0 ? null : value;
+                                      selectedKeyRoot = value == null || value < 0
+                                          ? null
+                                          : value;
                                       if (selectedKeyRoot == null) {
                                         selectedKeyMode = null;
                                       } else {
@@ -753,8 +756,11 @@ class _EditorState extends State<Editor> {
                               const SizedBox(width: 10),
                               Expanded(
                                 child: DropdownButtonFormField<MusicalMode>(
-                                  key: ValueKey('song-key-mode-$selectedKeyMode'),
-                                  initialValue: selectedKeyMode ?? MusicalMode.major,
+                                  key: ValueKey(
+                                    'song-key-mode-$selectedKeyMode',
+                                  ),
+                                  initialValue:
+                                      selectedKeyMode ?? MusicalMode.major,
                                   isExpanded: true,
                                   decoration: const InputDecoration(
                                     labelText: 'Лад',
@@ -779,7 +785,8 @@ class _EditorState extends State<Editor> {
                               ),
                             ],
                           ),
-                          if (selectedKeyRoot == null && keySuggestions.isNotEmpty) ...[
+                          if (selectedKeyRoot == null &&
+                              keySuggestions.isNotEmpty) ...[
                             const SizedBox(height: 8),
                             Text(
                               'Попередня оцінка за акордами: '
