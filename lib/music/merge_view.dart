@@ -56,24 +56,33 @@ class _SongMergePageState extends State<SongMergePage>
       switch (conflict.field) {
         case 'Назва':
           title.text = value;
+          break;
         case 'Нотатки':
           memo.text = value;
+          break;
         case 'Тональність':
           chosen.shift = int.parse(value);
+          break;
         case 'Темп':
           chosen.bpm = int.parse(value);
+          break;
         case 'Чисельник розміру':
           chosen.meterNumerator = int.parse(value);
+          break;
         case 'Знаменник розміру':
           chosen.meterDenominator = int.parse(value);
+          break;
         case 'Тип ритму':
           chosen.rhythmType = value;
+          break;
         case 'Патерн ритму':
           chosen.rhythmPattern = value.isEmpty ? [] : value.split('|');
+          break;
         case 'Ритми частин':
           chosen.sectionRhythms = Map<String, dynamic>.from(
             jsonDecode(value) as Map,
           );
+          break;
       }
     });
   }
