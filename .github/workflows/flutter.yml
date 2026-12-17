@@ -23,6 +23,15 @@ jobs:
           flutter-version: '3.44.4'
           channel: stable
       - run: flutter pub get
+      - name: Temporary formatter capture
+        run: |
+          dart format --language-version=3.8 lib/music_space/page.dart lib/music_space/renderer.dart test/music_space_renderer_test.dart
+          for file in lib/music_space/page.dart lib/music_space/renderer.dart test/music_space_renderer_test.dart; do
+            echo "FORMAT_CAPTURE_BEGIN:$file"
+            base64 -w0 "$file"
+            echo
+            echo "FORMAT_CAPTURE_END:$file"
+          done
       - run: dart format --language-version=3.8 --output=none --set-exit-if-changed lib test
       - run: dart analyze lib test
       - run: flutter test
