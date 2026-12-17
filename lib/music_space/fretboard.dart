@@ -7,6 +7,7 @@ class FretboardView extends StatelessWidget {
   final Set<int>? highlightPitchClasses;
   final int? rootPitchClass;
   final bool showAllNotes;
+  final bool showMutedNotes;
   final bool mutedMarkers;
   final bool darkBoard;
   final double cellWidth, cellHeight;
@@ -20,6 +21,7 @@ class FretboardView extends StatelessWidget {
     this.highlightPitchClasses,
     this.rootPitchClass,
     this.showAllNotes = true,
+    this.showMutedNotes = false,
     this.mutedMarkers = false,
     this.darkBoard = true,
     this.cellWidth = 49,
@@ -155,6 +157,18 @@ class FretboardView extends StatelessWidget {
                     color: const Color(0xff25212b),
                     fontSize: cellHeight < 40 ? 11 : 12,
                     fontWeight: FontWeight.w700,
+                  ),
+                ),
+              )
+            else if (showMutedNotes && highlightPitchClasses != null)
+              CircleAvatar(
+                radius: cellHeight < 40 ? 14 : 15,
+                backgroundColor: const Color(0xff77727d).withValues(alpha: .42),
+                child: Text(
+                  notes[pitch],
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: .62),
+                    fontSize: cellHeight < 40 ? 11 : 12,
                   ),
                 ),
               )
