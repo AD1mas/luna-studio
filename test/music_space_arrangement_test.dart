@@ -20,6 +20,7 @@ void main() {
             id: 'melody',
             name: 'Мелодія',
             kind: ArrangementTrackKind.melody,
+            solo: true,
           ),
         ],
         notes: [
@@ -40,7 +41,42 @@ void main() {
       expect(restored.ticksPerBar, 2880);
       expect(restored.notes.single.midi, 69);
       expect(restored.keyMode, MusicalMode.minor);
+      expect(restored.tracks.single.solo, isTrue);
       expect(restored.isValid, isTrue);
+    });
+
+    test('applies mute and solo rules to independent tracks', () {
+      const arrangement = MusicArrangement(
+        id: 'mix',
+        songId: 'song',
+        name: 'Mixer',
+        tracks: [
+          ArrangementTrack(
+            id: 'bass',
+            name: 'Bass',
+            kind: ArrangementTrackKind.bass,
+            solo: true,
+          ),
+          ArrangementTrack(
+            id: 'melody',
+            name: 'Melody',
+            kind: ArrangementTrackKind.melody,
+          ),
+          ArrangementTrack(
+            id: 'muted',
+            name: 'Muted',
+            kind: ArrangementTrackKind.other,
+            muted: true,
+            solo: true,
+          ),
+        ],
+      );
+
+      expect(arrangement.hasSoloTracks, isTrue);
+      expect(arrangement.isTrackAudible('bass'), isTrue);
+      expect(arrangement.isTrackAudible('melody'), isFalse);
+      expect(arrangement.isTrackAudible('muted'), isFalse);
+      expect(arrangement.isTrackAudible('missing'), isFalse);
     });
 
     test('supports arbitrary beat subdivisions using integer ticks', () {
