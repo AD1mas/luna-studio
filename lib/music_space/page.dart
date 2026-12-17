@@ -92,6 +92,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       .toList();
 
   Future<void> chooseChord() async {
+    await stopPlayback();
     var selectedRoot = root;
     var selectedQuality = style == BackingStyle.blues
         ? '7'
@@ -150,6 +151,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   }
 
   Future<void> generate() async {
+    await stopPlayback();
     try {
       final result = BackingTrackEngine.render(
         chords: BackingTrackEngine.parseProgression(progression.text),
@@ -157,7 +159,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         beatsPerBar: meter,
         style: style,
       );
-      await player.stop();
       if (mounted)
         setState(() {
           track = result;
