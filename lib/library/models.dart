@@ -18,6 +18,9 @@ Song decodeSong(Json data) => Song(
   rhythmType: data['rhythmType'] ?? 'strum',
   rhythmPattern: List<String>.from(data['rhythmPattern'] ?? const []),
   sectionRhythms: Map<String, dynamic>.from(data['sectionRhythms'] ?? const {}),
+  segments: data['segments'] == null
+      ? null
+      : Map<String, dynamic>.from(data['segments'] as Map),
 );
 Song cloneSong(Song song) => decodeSong(song.toJson());
 String signature(Song song) => jsonEncode(song);
