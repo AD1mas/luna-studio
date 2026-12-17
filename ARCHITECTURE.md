@@ -466,7 +466,7 @@ The music workspace has been reorganized around the backing-track generator rath
 - Events are sorted by tick and track so the playback scheduler can advance sequentially without repeatedly scanning the whole arrangement.
 
 ### Realtime audio backend
-- `ArrangementAudioBackend` uses `flutter_soloud` 5.6.x. It initializes a shared SoLoud engine, caches procedural waveform sources per instrument/pitch and generated drum one-shots, and schedules voices with `playScheduled` against the engine clock.
+- `ArrangementAudioBackend` uses `flutter_soloud` 4.1.7. It initializes a shared SoLoud engine, caches procedural waveform sources per instrument/pitch and generated drum one-shots, and schedules voices with `playScheduled` against the engine clock.
 - A 500 ms look-ahead window is replenished by a lightweight 40 ms scheduler. The timer does not determine the sound's actual onset; the audio engine clock does.
 - Each event carries track volume and velocity. Per-voice attack and release fades reduce clicks. Mute/solo are applied before scheduling; master volume is applied at the engine output.
 - Pause captures the current musical tick, cancels pending/active voices and resumes from that tick. Loop scheduling advances by full arrangement cycles without relying on Flutter frame rate.
@@ -474,6 +474,6 @@ The music workspace has been reorganized around the backing-track generator rath
 - The old `BackingTrackEngine.render` and `ArrangementPcmRenderer` remain for legacy compatibility and offline rendering tests; neither is used for normal generator playback.
 
 ### Web and platform constraints
-- `web/index.html` loads SoLoud's `init_soloud.js` before Flutter bootstrap.
-- AudioWorklet rendering requires cross-origin isolation (COOP/COEP). These headers are not enabled in Firebase Hosting because the app uses Firebase popup authentication; the Web build therefore uses the plugin's compatible fallback unless hosting/auth architecture is deliberately changed.
+- `web/index.html` loads the two SoLoud 4.1 Web scripts (`libflutter_soloud_plugin.js` and `init_module.dart.js`) before Flutter bootstrap.
+- SoLoud 4.1.7 uses its single-threaded Web WASM path and does not require COOP/COEP. AudioWorklet rendering is not part of this pinned version; a later upgrade can evaluate it separately.
 - CI can verify Web compilation, but actual output quality, latency, browser/device behavior and Android audio routing still require manual tests on real devices.
