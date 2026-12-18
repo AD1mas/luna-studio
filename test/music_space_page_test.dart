@@ -70,7 +70,9 @@ void main() {
       expect(find.text('MASTER'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Зберегти бекінг'));
-      await tester.pumpAndSettle();
+      // The dialog text field requests focus and blinks its caret, so settle
+      // the route transition with a fixed pump rather than pumpAndSettle.
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.enterText(find.byType(TextField).last, 'Test backing');
       await tester.tap(find.text('Зберегти'));
       await tester.pumpAndSettle();
