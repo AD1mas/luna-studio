@@ -824,8 +824,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     if (needsRefresh) {
       error = null;
       invalidateArrangement();
-      if (mounted) setState(() {});
     }
+    // The project overview and harmony chips are derived from the controller.
+    // Rebuild even when the arrangement was already dirty.
+    if (mounted) setState(() {});
   }
 
   void confirmChords() {
