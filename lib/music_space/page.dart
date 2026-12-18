@@ -385,12 +385,13 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       await stopPlayback();
       if (!mounted) return;
       _restoreArrangement(imported, loadProject: importedProject == null);
-      if (importedProject != null) {
+      final project = importedProject;
+      if (project != null) {
         setState(() {
-          backingProject = importedProject;
-          songSections = importedProject.sections;
-          scale = importedProject.keyContext?.scale ?? scale;
-          minorMode = importedProject.keyContext?.mode == MusicalMode.minor;
+          backingProject = project;
+          songSections = project.sections;
+          scale = project.keyContext?.scale ?? scale;
+          minorMode = project.keyContext?.mode == MusicalMode.minor;
         });
       }
       ScaffoldMessenger.of(context).showSnackBar(
