@@ -385,7 +385,7 @@ extension _StudioActions on _StudioState {
             },
         ],
       };
-      await FilePicker.platform.saveFile(
+      await FilePicker.saveFile(
         dialogTitle: folder == null ? 'Експорт бібліотеки' : 'Експорт папки',
         fileName: folder == null
             ? 'Luna-library.luna.json'
@@ -659,7 +659,7 @@ extension _StudioActions on _StudioState {
   }) async {
     try {
       if (write) {
-        await FilePicker.platform.saveFile(
+        await FilePicker.saveFile(
           dialogTitle: 'Резервна копія',
           fileName: single
               ? 'Luna-song.json'
@@ -681,14 +681,12 @@ extension _StudioActions on _StudioState {
           ),
         );
       } else {
-        final file = await FilePicker.platform.pickFiles(
-          withData: true,
+        final src = await FilePicker.pickFile(
           type: FileType.custom,
           allowedExtensions: ['json', 'txt', 'cho', 'chordpro', 'crd', 'pro'],
         );
-        if (file == null || !mounted) return;
-        final src = file.files.single;
-        final text = utf8.decode(src.bytes!);
+        if (src == null || !mounted) return;
+        final text = utf8.decode(await src.readAsBytes());
         if (src.extension?.toLowerCase() == 'json') {
           final decoded = jsonDecode(text);
           if (decoded is Map && decoded['format'] == 'luna.bundle') {
