@@ -158,11 +158,12 @@ class GenrePatternGenerator {
       required bool strum,
     }) {
       for (var voice = 0; voice < tones.length && voice < 4; voice++) {
+        final toneIndex = grooveVariant.isOdd ? tones.length - 1 - voice : voice;
         add(
           trackId: 'harmony',
           startTick: tick + (strum ? voice * (beatTicks ~/ 48) : 0),
           durationTicks: duration,
-          midi: tones[voice],
+          midi: tones[toneIndex],
           velocity: velocity * (voice == 0 ? 1 : .92),
         );
       }
@@ -309,9 +310,10 @@ class GenrePatternGenerator {
           // Drum pattern: a distinct backbeat, a compound-meter pulse and
           // regular subdivisions for hats. The six-eight kick is not doubled
           // with the snare on the middle group.
-          final kick = compoundSixEight
+          final kick = (compoundSixEight
               ? beat == 0
-              : beat == 0 || (beatsPerBar >= 4 && beat == midpoint);
+              : beat == 0 || (beatsPerBar >= 4 && beat == midpoint)) ||
+              (grooveVariant == 1 && beat == beatsPerBar - 1);
           final snare = compoundSixEight
               ? beat == midpoint
               : beatsPerBar >= 4
@@ -401,6 +403,30 @@ class GenrePatternGenerator {
                 durationTicks: 54,
                 midi: 42,
                 velocity: .25,
+              );
+            }
+            if (grooveVariant == 2 &&
+                meterDenominator == 4 &&
+                beat == beatsPerBar - 1 &&
+                chordIndex < chords.length - 1) {
+              add(
+                trackId: 'percussion',
+                startTick: at + beatTicks ~/ 2,
+                durationTicks: 120,
+                midi: 50,
+                velocity: .3,
+              );
+            }
+            if (grooveVariant == 3 &&
+                meterDenominator == 4 &&
+                style == BackingStyle.ballad &&
+                beat == 0) {
+              add(
+                trackId: 'percussion',
+                startTick: at + beatTicks ~/ 2,
+                durationTicks: 54,
+                midi: 42,
+                velocity: .22,
               );
             }
           }
