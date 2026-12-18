@@ -120,3 +120,12 @@ PR #16 мав успішний CI run `49771793779`: форматування, a
 - Додано unit-тести моделі, round-trip, legacy migration і генерації акордів. Результат CI для актуального HEAD ще очікується.
 - UI, повна song-level генерація партій, мобільний transport та вилучення drag-sort ще не реалізовані в цьому стані.
 - Гриф поки залишається в поточному робочому контексті; окреме меню/глобальний dock не додається.
+
+
+## 0.5.3 UI implementation update
+- Added three focused workspace views: segment timeline, full arrangement timeline, and instruments/settings.
+- Removed draggable panel handles, drag targets, panel reordering and width cycling. Workspace sections now use a stable responsive vertical layout.
+- Moved backing generation out of the persistent bottom transport into the segment workspace.
+- Reworked the compact transport layout for narrow screens; playback, stop, progress, loop and save remain transport actions.
+- Updated app/package version metadata to `0.5.3+53`.
+- Remaining UI work: editable song-section/segment cards and contextual editors, full song-level timeline binding, fretboard pinning on desktop, and final mobile/desktop visual verification.
