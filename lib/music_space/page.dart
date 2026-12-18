@@ -40,7 +40,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   int bpm = 92;
   int meter = 4;
   int meterDenominator = 4;
-  int barsPerChord = 2;
   int root = 9;
   int resumeTick = 0;
   int playheadTick = 0;
@@ -281,7 +280,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       meter = saved.meterNumerator;
       meterDenominator = saved.meterDenominator;
       songSections = _defaultSongSections();
-      barsPerChord = saved.barsPerChord.clamp(1, 8).toInt();
       if (saved.keyRoot != null) root = saved.keyRoot!;
       if (saved.keyMode != null) {
         minorMode = saved.keyMode == MusicalMode.minor;
@@ -431,7 +429,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       (id: 'pre_chorus', name: 'Перехід', role: SongSectionRole.preChorus, energy: .62, tension: .62),
       (id: 'chorus_1', name: 'Приспів 1', role: SongSectionRole.chorus, energy: .9, tension: .72),
       (id: 'verse_2', name: 'Куплет 2', role: SongSectionRole.verse, energy: .5, tension: .34),
+      (id: 'pre_chorus_2', name: 'Перехід 2', role: SongSectionRole.preChorus, energy: .68, tension: .66),
+      (id: 'chorus_2', name: 'Приспів 2', role: SongSectionRole.chorus, energy: .92, tension: .74),
       (id: 'bridge', name: 'Брідж', role: SongSectionRole.bridge, energy: .55, tension: .82),
+      (id: 'instrumental', name: 'Інструментал', role: SongSectionRole.instrumental, energy: .7, tension: .48),
       (id: 'final_chorus', name: 'Фінальний приспів', role: SongSectionRole.finalChorus, energy: 1, tension: .9),
       (id: 'outro', name: 'Аутро', role: SongSectionRole.outro, energy: .22, tension: .12),
     ];
