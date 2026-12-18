@@ -2120,7 +2120,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   Widget _arrangementOverview({String title = 'ПОВНА ЗВУКОВА ДОРІЖКА'}) => ArrangementTimeline(
     title: title,
     arrangement: arrangement,
-    sections: songSections,
+    sections: arrangement == null || backingProject != null
+        ? songSections
+        : const <SongSection>[],
     chordTokens: chordTokens,
     meter: meter,
     meterDenominator: meterDenominator,
