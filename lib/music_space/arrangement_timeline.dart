@@ -6,6 +6,7 @@ import 'arrangement.dart';
 class ArrangementTimeline extends StatelessWidget {
   const ArrangementTimeline({
     super.key,
+    this.title = title,
     required this.arrangement,
     required this.chordTokens,
     required this.meter,
@@ -17,6 +18,7 @@ class ArrangementTimeline extends StatelessWidget {
     required this.trackColor,
   });
 
+  final String title;
   final MusicArrangement? arrangement;
   final List<String> chordTokens;
   final int meter;
