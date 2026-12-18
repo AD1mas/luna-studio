@@ -43,65 +43,84 @@ class FretboardWorkspace extends StatelessWidget {
   final ValueChanged<bool> onSettingsChanged;
   final String scaleLabel;
 
-  Widget _settings(BuildContext context) => AnimatedSize(
-    duration: const Duration(milliseconds: 180),
-    curve: Curves.easeOutCubic,
-    alignment: Alignment.topCenter,
-    child: settingsExpanded
-        ? Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Chip(
-                  avatar: const Icon(Icons.music_note, size: 16),
-                  label: Text(scaleLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  visualDensity: VisualDensity.compact,
+  Widget _settings(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      InkWell(
+        borderRadius: BorderRadius.circular(9),
+        onTap: () => onSettingsChanged(!settingsExpanded),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+          child: Row(
+            children: [
+              const Icon(Icons.tune, size: 17),
+              const SizedBox(width: 7),
+              const Expanded(child: Text('Налаштування',
+                style: TextStyle(fontWeight: FontWeight.w700))),
+              Icon(settingsExpanded ? Icons.expand_less : Icons.expand_more),
+            ],
+          ),
+        ),
+      ),
+      AnimatedSize(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: settingsExpanded
+            ? Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
                 ),
-                if (chordTokens.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<int>(
-                    initialValue: selectedChordIndex.clamp(0, chordTokens.length - 1).toInt(),
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Акорд на грифі',
-                      isDense: true,
-                    ),
-                    items: [
-                      for (var index = 0; index < chordTokens.length; index++)
-                        DropdownMenuItem(value: index, child: Text(chordTokens[index])),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) onChordChanged(value);
-                    },
-                  ),
-                ],
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    FilterChip(
-                      label: const Text('Гама'),
-                      selected: showScaleOnly && !showChordShape,
-                      onSelected: onScaleChanged,
+                    Chip(
+                      avatar: const Icon(Icons.music_note, size: 16),
+                      label: Text(scaleLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      visualDensity: VisualDensity.compact,
                     ),
-                    FilterChip(
-                      label: const Text('Аплікатура'),
-                      selected: showChordShape,
-                      onSelected: onChordShapeChanged,
+                    if (chordTokens.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      DropdownButtonFormField<int>(
+                        initialValue: selectedChordIndex.clamp(0, chordTokens.length - 1).toInt(),
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Акорд на грифі', isDense: true),
+                        items: [
+                          for (var index = 0; index < chordTokens.length; index++)
+                            DropdownMenuItem(value: index, child: Text(chordTokens[index])),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) onChordChanged(value);
+                        },
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        FilterChip(label: const Text('Гама'),
+                          selected: showScaleOnly && !showChordShape,
+                          onSelected: onScaleChanged),
+                        FilterChip(label: const Text('Аплікатура'),
+                          selected: showChordShape,
+                          onSelected: onChordShapeChanged),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
-          )
-        : const SizedBox.shrink(),
+              )
+            : Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                child: Text('Гама: $scaleLabel',
+                  style: Theme.of(context).textTheme.labelSmall,
+                  maxLines: 2, overflow: TextOverflow.ellipsis),
+              ),
+      ),
+    ],
   );
 
   Widget _fretboardPane(BuildContext context) => Column(
@@ -114,12 +133,6 @@ class FretboardWorkspace extends StatelessWidget {
           const SizedBox(width: 7),
           const Expanded(
             child: Text('Гітарний гриф', style: TextStyle(fontWeight: FontWeight.w700)),
-          ),
-          IconButton(
-            tooltip: settingsExpanded ? 'Приховати налаштування грифа' : 'Налаштування грифа',
-            visualDensity: VisualDensity.compact,
-            onPressed: () => onSettingsChanged(!settingsExpanded),
-            icon: Icon(settingsExpanded ? Icons.tune : Icons.tune_outlined),
           ),
           IconButton(
             tooltip: 'Зменшити гриф',
