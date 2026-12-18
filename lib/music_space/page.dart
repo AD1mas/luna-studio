@@ -481,6 +481,31 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       ),
   ];
 
+  List<SongSection> _rescaleSectionHarmony() => [
+    for (final section in songSections)
+      SongSection(
+        id: section.id,
+        name: section.name,
+        role: section.role,
+        profile: section.profile,
+        segments: [
+          for (final segment in section.segments)
+            MusicalSegment(
+              id: segment.id,
+              name: segment.name,
+              durationBars: segment.durationBars,
+              harmony: _makeHarmony(
+                segment.harmony.map((event) => event.chord).toList(),
+                segment.durationBars,
+                segment.id,
+                origin: segment.harmony.isEmpty ? HarmonyOrigin.automatic : segment.harmony.first.origin,
+              ),
+              partStates: segment.partStates,
+            ),
+        ],
+      ),
+  ];
+
   void _moveSongSection(String id, int offset) {
     final sections = songSections.toList();
     final index = sections.indexWhere((section) => section.id == id);
@@ -1582,10 +1607,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             _workspaceMetric(Icons.speed, '$bpm BPM'),
             _workspaceMetric(Icons.timelapse, '$meter/$meterDenominator'),
             _workspaceMetric(Icons.piano, '${chordTokens.length} акорди'),
-            _workspaceMetric(
-              Icons.view_week_outlined,
-              '${barsPerChord} такт${barsPerChord == 1 ? '' : 'и'} / акорд',
-            ),
           ],
         ),
       ],
@@ -1798,7 +1819,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       leading: const Icon(Icons.speed),
       title: const Text('Ритм і характер'),
       subtitle: Text(
-        '$bpm BPM · $meter/$meterDenominator · $barsPerChord такти на акорд',
+        '$bpm BPM · $meter/$meterDenominator · тривалість задається секціями',
       ),
       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
       children: [
@@ -1840,20 +1861,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 setState(() {
                   meter = int.parse(parts[0]);
                   meterDenominator = int.parse(parts[1]);
+                  songSections = _rescaleSectionHarmony();
                 });
-                invalidateArrangement();
-              },
-            ),
-            const Text('Такти на акорд'),
-            DropdownButton<int>(
-              value: barsPerChord,
-              items: const [
-                DropdownMenuItem(value: 1, child: Text('1')),
-                DropdownMenuItem(value: 2, child: Text('2')),
-                DropdownMenuItem(value: 4, child: Text('4')),
-              ],
-              onChanged: (value) {
-                setState(() => barsPerChord = value ?? 2);
                 invalidateArrangement();
               },
             ),
