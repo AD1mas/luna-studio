@@ -2,12 +2,14 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import 'arrangement.dart';
+import 'song_project.dart';
 
 class ArrangementTimeline extends StatelessWidget {
   const ArrangementTimeline({
     super.key,
     this.title = 'ТАЙМЛАЙН КОМПОЗИЦІЇ',
     required this.arrangement,
+    required this.sections,
     required this.chordTokens,
     required this.meter,
     required this.meterDenominator,
@@ -20,6 +22,7 @@ class ArrangementTimeline extends StatelessWidget {
 
   final String title;
   final MusicArrangement? arrangement;
+  final List<SongSection> sections;
   final List<String> chordTokens;
   final int meter;
   final int meterDenominator;
@@ -67,7 +70,10 @@ class ArrangementTimeline extends StatelessWidget {
                 'Тут ти зможеш бачити й змінювати розміщення кожної партії.',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
+              if (sections.isNotEmpty)
+                _sectionMarkerStrip(context, sections, sections.fold<int>(0, (sum, section) => sum + section.segments.fold<int>(0, (s, segment) => s + segment.durationBars)), sections.fold<int>(0, (sum, section) => sum + section.segments.fold<int>(0, (s, segment) => s + segment.durationBars)) * 96.0),
+              const SizedBox(height: 10),
               if (chordTokens.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -313,6 +319,10 @@ class ArrangementTimeline extends StatelessWidget {
                       width: timelineWidth,
                       child: Column(
                         children: [
+                          if (sections.isNotEmpty)
+                            _sectionMarkerStrip(context, sections,
+                              sections.fold<int>(0, (sum, section) => sum + section.segments.fold<int>(0, (s, segment) => s + segment.durationBars)),
+                              timelineWidth),
                           SizedBox(
                             height: 22,
                             child: Row(
@@ -417,6 +427,54 @@ class ArrangementTimeline extends StatelessWidget {
       ),
     );
   }
+}
+
+
+Widget _sectionMarkerStrip(
+  BuildContext context,
+  List<SongSection> sections,
+  int totalBars,
+  double timelineWidth,
+) {
+  if (sections.isEmpty || totalBars <= 0) return const SizedBox.shrink();
+  final colors = Theme.of(context).colorScheme;
+  return SizedBox(
+    height: 34,
+    child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: SizedBox(
+        width: timelineWidth,
+        child: Row(
+          children: [
+            for (final section in sections)
+              Expanded(
+                flex: section.segments.fold<int>(0, (sum, segment) => sum + segment.durationBars).clamp(1, 128),
+                child: Container(
+                  height: 29,
+                  margin: const EdgeInsets.only(right: 3),
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: colors.primaryContainer,
+                    borderRadius: BorderRadius.circular(5),
+                    border: Border.all(color: colors.outlineVariant),
+                  ),
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    section.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: colors.onPrimaryContainer,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _TrackLanePainter extends CustomPainter {
