@@ -158,11 +158,17 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     songSections = _defaultSongSections();
     unawaited(_loadSavedArrangements());
     unawaited(audio.setMasterVolume(volume));
+
+  }
+
+  void _startPositionUpdates() {
+    if (_positionTimer != null) return;
     _positionTimer = Timer.periodic(const Duration(milliseconds: 100), (_) {
       final current = arrangement;
       if (!mounted || !playing || current == null) return;
       final position = audio.positionTick;
       if (!audio.isPlaying) {
+        _stopPositionUpdates();
         setState(() {
           playing = false;
           resumeTick = current.loopStartTick;
@@ -176,9 +182,14 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     });
   }
 
+  void _stopPositionUpdates() {
+    _positionTimer?.cancel();
+    _positionTimer = null;
+  }
+
   @override
   void dispose() {
-    _positionTimer?.cancel();
+    _stopPositionUpdates();
     unawaited(audio.dispose());
     progression.dispose();
     workspaceFretboardScroll.dispose();
@@ -880,6 +891,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
 
   Future<void> stopPlayback() async {
     await audio.stop();
+    _stopPositionUpdates();
     if (!mounted) return;
     setState(() {
       playing = false;
@@ -1268,6 +1280,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       playheadTick = fromTick;
       _playheadPosition.value = fromTick;
     });
+    _stopPositionUpdates();
     try {
       await audio.start(
         updated,
@@ -1275,8 +1288,12 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         fromTick: fromTick,
         masterVolume: volume,
       );
-      if (mounted) setState(() => playing = audio.isPlaying);
+      if (mounted) {
+        setState(() => playing = audio.isPlaying);
+        if (audio.isPlaying) _startPositionUpdates();
+      }
     } catch (exception) {
+      _stopPositionUpdates();
       if (mounted) {
         setState(() {
           playing = false;
@@ -1291,6 +1308,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     if (current == null || arrangementDirty) return;
     if (playing) {
       final position = await audio.pause();
+      _stopPositionUpdates();
       if (!mounted) return;
       setState(() {
         playing = false;
@@ -1310,8 +1328,12 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         fromTick: startTick,
         masterVolume: volume,
       );
-      if (mounted) setState(() => playing = audio.isPlaying);
+      if (mounted) {
+        setState(() => playing = audio.isPlaying);
+        if (audio.isPlaying) _startPositionUpdates();
+      }
     } catch (exception) {
+      _stopPositionUpdates();
       if (mounted) {
         setState(() => error = 'Помилка аудіорушія: $exception');
       }
