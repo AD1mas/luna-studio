@@ -291,8 +291,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       arrangement = saved;
       backingProject = null;
       arrangementDirty = false;
-      chordsConfirmed = true;
-      chordsEverConfirmed = true;
+      chordsConfirmed = saved.sourceChords.isNotEmpty;
+      chordsEverConfirmed = saved.sourceChords.isNotEmpty;
       bpm = saved.bpm;
       meter = saved.meterNumerator;
       meterDenominator = saved.meterDenominator;
