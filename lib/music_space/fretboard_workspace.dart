@@ -7,6 +7,8 @@ class FretboardWorkspace extends StatelessWidget {
     required this.chordTokens,
     required this.selectedChordIndex,
     required this.fretboardZoom,
+    required this.canZoomOut,
+    required this.canZoomIn,
     required this.onZoomOut,
     required this.onZoomIn,
     required this.onFullscreen,
@@ -22,6 +24,8 @@ class FretboardWorkspace extends StatelessWidget {
   final List<String> chordTokens;
   final int selectedChordIndex;
   final double fretboardZoom;
+  final bool canZoomOut;
+  final bool canZoomIn;
   final VoidCallback onZoomOut;
   final VoidCallback onZoomIn;
   final VoidCallback onFullscreen;
@@ -49,13 +53,13 @@ class FretboardWorkspace extends StatelessWidget {
           children: [
             IconButton(
               tooltip: 'Зменшити гриф',
-              onPressed: onZoomOut,
+              onPressed: canZoomOut ? onZoomOut : null,
               icon: const Icon(Icons.remove),
             ),
             Text('${(fretboardZoom * 100).round()}%'),
             IconButton(
               tooltip: 'Збільшити гриф',
-              onPressed: onZoomIn,
+              onPressed: canZoomIn ? onZoomIn : null,
               icon: const Icon(Icons.add),
             ),
             IconButton(

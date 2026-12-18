@@ -1297,6 +1297,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     chordTokens: chordTokens,
     selectedChordIndex: selectedChordIndex,
     fretboardZoom: fretboardZoom,
+    canZoomOut: fretboardZoom > .7,
+    canZoomIn: fretboardZoom < 1.6,
     onZoomOut: () => setState(() => fretboardZoom = (fretboardZoom - .1).clamp(.7, 1.6).toDouble()),
     onZoomIn: () => setState(() => fretboardZoom = (fretboardZoom + .1).clamp(.7, 1.6).toDouble()),
     onFullscreen: openFretboardFullscreen,
