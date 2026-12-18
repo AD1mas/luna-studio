@@ -36,8 +36,10 @@ void main() {
         220,
         scrollable: mainScrollable,
       );
-      await tester.tap(find.text('Гітарний гриф'));
-      await tester.pumpAndSettle();
+      if (width < 1000) {
+        await tester.tap(find.text('Гітарний гриф'));
+        await tester.pumpAndSettle();
+      }
 
       final zoomButton = tester.widget<IconButton>(
         find.ancestor(
