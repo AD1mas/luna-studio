@@ -1142,7 +1142,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     DropdownButton<int>(
-                      initialValue: root,
+                      value: root,
                       items: List.generate(
                         12,
                         (index) => DropdownMenuItem(
