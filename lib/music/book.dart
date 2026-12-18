@@ -16,7 +16,7 @@ class Song {
     this.body,
     this.memo, {
     this.shift = 0,
-    this.bpm = 84,
+    this.bpm = 120,
     this.meterNumerator = 4,
     this.meterDenominator = 4,
     this.rhythmType = 'strum',
