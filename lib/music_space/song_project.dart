@@ -12,7 +12,12 @@ class KeyContext {
   final MusicalScale scale;
   const KeyContext({required this.root, this.scale = MusicalScale.major});
   bool get isValid => root >= 0 && root < 12;
-  MusicalMode get mode => scale == MusicalScale.major ? MusicalMode.major : MusicalMode.minor;
+  MusicalMode get mode => const {
+    MusicalScale.major,
+    MusicalScale.majorPentatonic,
+    MusicalScale.lydian,
+    MusicalScale.mixolydian,
+  }.contains(scale) ? MusicalMode.major : MusicalMode.minor;
   List<int> get pitchClasses => ScaleDefinition.pitchClasses(root, scale);
   Map<String, dynamic> toJson() => {'root': root, 'scale': scale.name};
   factory KeyContext.fromJson(Map<String, dynamic> json) => KeyContext(
