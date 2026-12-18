@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../music/music.dart';
 import 'arrangement.dart';
 import 'song_project.dart';
@@ -41,6 +43,7 @@ class GenrePatternGenerator {
     MusicalMode? keyMode,
     MusicalScale? keyScale,
     SectionGenerationProfile? profile,
+    int seed = 0,
   }) {
     if (chords.isEmpty || chords.length > 128) {
       throw ArgumentError.value(chords.length, 'chords');
@@ -91,6 +94,8 @@ class GenrePatternGenerator {
     final compoundSixEight = meterDenominator == 8 && beatsPerBar == 6;
     final notes = <ArrangementNote>[];
     var eventNumber = 0;
+    final random = math.Random(seed);
+    final grooveVariant = random.nextInt(4);
 
     final scale = style == BackingStyle.blues
         ? _blues
@@ -429,5 +434,55 @@ class GenrePatternGenerator {
       tracks: tracks,
       notes: notes,
     );
+
+  /// Regenerates one musical part while preserving every other track and its
+  /// editable notes. A seed gives the replacement a repeatable variation.
+  static MusicArrangement regenerateTrack({
+    required MusicArrangement arrangement,
+    required String trackId,
+    int seed = 0,
+    SectionGenerationProfile? profile,
+  }) {
+    if (!arrangement.tracks.any((track) => track.id == trackId)) {
+      throw ArgumentError.value(trackId, 'trackId', 'Track does not exist.');
+    }
+    final chords = arrangement.sourceChords
+        .map(Chord.parse)
+        .whereType<Chord>()
+        .toList(growable: false);
+    if (chords.isEmpty) {
+      throw ArgumentError('The arrangement has no source chord progression.');
+    }
+    final style = BackingStyle.values.firstWhere(
+      (candidate) => candidate.name == arrangement.generatorStyle,
+      orElse: () => BackingStyle.acoustic,
+    );
+    final generated = generate(
+      id: arrangement.id,
+      songId: arrangement.songId,
+      name: arrangement.name,
+      chords: chords,
+      bpm: arrangement.bpm,
+      beatsPerBar: arrangement.meterNumerator,
+      meterDenominator: arrangement.meterDenominator,
+      style: style,
+      barsPerChord: arrangement.barsPerChord,
+      keyRoot: arrangement.keyRoot,
+      keyMode: arrangement.keyMode,
+      profile: profile,
+      seed: seed,
+    );
+    final replacement = generated.notes.where((note) => note.trackId == trackId);
+    final notes = [
+      ...arrangement.notes.where((note) => note.trackId != trackId),
+      ...replacement,
+    ]..sort((a, b) {
+        final tick = a.startTick.compareTo(b.startTick);
+        if (tick != 0) return tick;
+        final track = a.trackId.compareTo(b.trackId);
+        return track != 0 ? track : a.id.compareTo(b.id);
+      });
+    return arrangement.copyWith(notes: notes);
+  }
   }
 }
