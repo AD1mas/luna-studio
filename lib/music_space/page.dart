@@ -56,7 +56,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   final ValueNotifier<bool> _showFretboard = ValueNotifier<bool>(false);
   bool fretboardSettingsExpanded = false;
   List<KeyCandidate> keyCandidates = [];
-  bool showScaleOnly = false;
+  bool showScaleOnly = true;
   bool showChordShape = false;
   int selectedChordIndex = 0;
   bool generating = false;
@@ -1729,6 +1729,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                           setState(() {
                             root = value;
                             automaticKey = false;
+                            scale = _scaleForGenre();
                           });
                         }
                       },
