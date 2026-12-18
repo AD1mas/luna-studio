@@ -15,6 +15,7 @@ import 'engine.dart';
 import 'fretboard.dart';
 import 'generator.dart';
 import 'arrangement_timeline.dart';
+import 'fretboard_workspace.dart';
 
 class MusicWorkspacePage extends StatefulWidget {
   const MusicWorkspacePage({super.key});
@@ -1487,87 +1488,26 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     ),
   );
 
-  Widget _fretboardModule() => Card(
-    margin: const EdgeInsets.only(bottom: 12),
-    child: ExpansionTile(
-      initiallyExpanded: false,
-      leading: const Icon(Icons.piano),
-      title: const Text('Гітарний гриф'),
-      subtitle: const Text('Прослуховування нот і візуалізація аплікатур'),
-      childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-      children: [
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 4,
-          children: [
-            IconButton(
-              tooltip: 'Зменшити гриф',
-              onPressed: fretboardZoom <= .7 ? null : () => setState(() => fretboardZoom = (fretboardZoom - .1).clamp(.7, 1.6).toDouble()),
-              icon: const Icon(Icons.remove),
-            ),
-            Text('${(fretboardZoom * 100).round()}%'),
-            IconButton(
-              tooltip: 'Збільшити гриф',
-              onPressed: fretboardZoom >= 1.6 ? null : () => setState(() => fretboardZoom = (fretboardZoom + .1).clamp(.7, 1.6).toDouble()),
-              icon: const Icon(Icons.add),
-            ),
-            IconButton(tooltip: 'Розгорнути гриф', onPressed: openFretboardFullscreen, icon: const Icon(Icons.open_in_full)),
-          ],
-        ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (chordTokens.isNotEmpty)
-              SizedBox(
-                width: 170,
-                child: DropdownButtonFormField<int>(
-                  initialValue: selectedChordIndex.clamp(0, chordTokens.length - 1).toInt(),
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Акорд на грифі'),
-                  items: [
-                    for (var index = 0; index < chordTokens.length; index++)
-                      DropdownMenuItem(value: index, child: Text(chordTokens[index])),
-                  ],
-                  onChanged: (value) {
-                    if (value != null) setState(() => selectedChordIndex = value);
-                  },
-                ),
-              ),
-            FilterChip(
-              label: const Text('Гама'),
-              selected: showScaleOnly && !showChordShape,
-              onSelected: (value) => setState(() {
-                showScaleOnly = value;
-                if (value) showChordShape = false;
-              }),
-            ),
-            FilterChip(
-              label: const Text('Аплікатура'),
-              selected: showChordShape,
-              onSelected: (value) => setState(() {
-                showChordShape = value;
-                if (value) showScaleOnly = false;
-              }),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Listener(
-          onPointerSignal: (signal) {
-            if (signal is PointerScrollEvent && workspaceFretboardScroll.hasClients) {
-              final delta = signal.scrollDelta.dy != 0 ? signal.scrollDelta.dy : signal.scrollDelta.dx;
-              final position = workspaceFretboardScroll.position;
-              workspaceFretboardScroll.jumpTo((position.pixels + delta).clamp(0.0, position.maxScrollExtent).toDouble());
-            }
-          },
-          child: _workspaceFretboard(expanded: false),
-        ),
-        const SizedBox(height: 6),
-        Text('Торкнися ноти, щоб почути її. Гриф можна прокручувати горизонтально.', style: Theme.of(context).textTheme.bodySmall),
-      ],
-    ),
+  Widget _fretboardModule() => FretboardWorkspace(
+    chordTokens: chordTokens,
+    selectedChordIndex: selectedChordIndex,
+    fretboardZoom: fretboardZoom,
+    onZoomOut: () => setState(() => fretboardZoom = (fretboardZoom - .1).clamp(.7, 1.6).toDouble()),
+    onZoomIn: () => setState(() => fretboardZoom = (fretboardZoom + .1).clamp(.7, 1.6).toDouble()),
+    onFullscreen: openFretboardFullscreen,
+    onChordChanged: (value) => setState(() => selectedChordIndex = value),
+    showScaleOnly: showScaleOnly,
+    showChordShape: showChordShape,
+    onScaleChanged: (value) => setState(() {
+      showScaleOnly = value;
+      if (value) showChordShape = false;
+    }),
+    onChordShapeChanged: (value) => setState(() {
+      showChordShape = value;
+      if (value) showScaleOnly = false;
+    }),
+    scrollController: workspaceFretboardScroll,
+    fretboard: _workspaceFretboard(expanded: false),
   );
 
   Widget _rhythmModule({bool expanded = false}) => Card(
