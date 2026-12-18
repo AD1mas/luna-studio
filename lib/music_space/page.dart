@@ -283,9 +283,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       if (saved.keyRoot != null) root = saved.keyRoot!;
       if (saved.keyMode != null) {
         minorMode = saved.keyMode == MusicalMode.minor;
-        scale = minorMode ? MusicalScale.naturalMinor : MusicalScale.major;
+        scale = _scaleForGenre();
       }
       if (matchingStyles.isNotEmpty) style = matchingStyles.first;
+      scale = _scaleForGenre();
       for (final track in saved.tracks) {
         muted[track.id] = track.muted;
         solo[track.id] = track.solo;
@@ -308,6 +309,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         backingProject = project;
         songSections = project.sections;
         scale = project.keyContext?.scale ?? scale;
+        minorMode = project.keyContext?.mode == MusicalMode.minor;
       });
     } catch (_) {
       // An arrangement remains usable even if an older project sidecar is absent.
@@ -472,6 +474,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     var energy = source.profile.energy ?? .5;
     var density = source.profile.density ?? .5;
     var tension = source.profile.tension ?? .4;
+    var melodicMotion = source.profile.melodicMotion ?? MelodicMotion.balanced;
     final edited = await showDialog<SongSection>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -499,6 +502,24 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                   TextField(controller: harmony, decoration: const InputDecoration(
                     labelText: 'Гармонія · акорди через пробіл')),
                   const SizedBox(height: 10),
+                  DropdownButtonFormField<MelodicMotion>(
+                    initialValue: melodicMotion,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Рух мелодії'),
+                    items: MelodicMotion.values.map((value) => DropdownMenuItem(
+                      value: value,
+                      child: Text(switch (value) {
+                        MelodicMotion.balanced => 'Збалансований',
+                        MelodicMotion.ascending => 'Висхідний',
+                        MelodicMotion.descending => 'Низхідний',
+                        MelodicMotion.arch => 'Арка',
+                        MelodicMotion.sparse => 'Розріджений',
+                        MelodicMotion.leaping => 'Стрибками',
+                      }),
+                    )).toList(),
+                    onChanged: (value) => refresh(() => melodicMotion = value ?? melodicMotion),
+                  ),
+                  const SizedBox(height: 8),
                   for (final item in [
                     ('Енергія', energy, (value) => refresh(() => energy = value)),
                     ('Щільність', density, (value) => refresh(() => density = value)),
@@ -525,7 +546,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                   name: name.text.trim(),
                   role: role,
                   profile: SectionGenerationProfile(energy: energy, density: density, tension: tension,
-                    registerShift: source.profile.registerShift, melodicMotion: source.profile.melodicMotion),
+                    registerShift: source.profile.registerShift, melodicMotion: melodicMotion),
                   segments: [
                     MusicalSegment(
                       id: segment.id,
@@ -652,12 +673,15 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     }
   }
 
-  MusicalScale _scaleForGenre() => switch (style) {
-    BackingStyle.blues => MusicalScale.blues,
-    BackingStyle.rock => MusicalScale.minorPentatonic,
-    BackingStyle.ballad => minorMode ? MusicalScale.naturalMinor : MusicalScale.major,
-    BackingStyle.acoustic => minorMode ? MusicalScale.minorPentatonic : MusicalScale.majorPentatonic,
-  };
+  MusicalScale _scaleForGenre([MusicalMode? mode]) {
+    final isMinor = mode == null ? minorMode : mode == MusicalMode.minor;
+    return switch (style) {
+      BackingStyle.blues => MusicalScale.blues,
+      BackingStyle.rock => MusicalScale.minorPentatonic,
+      BackingStyle.ballad => isMinor ? MusicalScale.naturalMinor : MusicalScale.major,
+      BackingStyle.acoustic => isMinor ? MusicalScale.minorPentatonic : MusicalScale.majorPentatonic,
+    };
+  }
 
   List<String> get chordTokens => progression.text
       .replaceAll(',', ' ')
@@ -719,7 +743,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         if (automaticKey && best != null) {
           root = best.root;
           minorMode = best.mode == MusicalMode.minor;
-          scale = minorMode ? MusicalScale.naturalMinor : MusicalScale.major;
+          scale = generationScale;
         }
       });
     } on FormatException catch (exception) {
@@ -888,7 +912,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       final activeRoot = automaticKey && detectedKey != null
           ? detectedKey.root
           : root;
-      final activeMode = KeyContext(root: activeRoot, scale: scale).mode;
+      final activeMode = automaticKey && detectedKey != null
+          ? detectedKey.mode
+          : minorMode ? MusicalMode.minor : MusicalMode.major;
+      final generationScale = _scaleForGenre(activeMode);
       final generated = _generateFullSongArrangement(
         fallbackChords: chords,
         activeRoot: activeRoot,
@@ -904,7 +931,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           arrangement: mixed,
           sections: List<SongSection>.unmodifiable(songSections),
           genrePresetId: style.name,
-          keyContext: KeyContext(root: activeRoot, scale: scale),
+          keyContext: KeyContext(root: activeRoot, scale: generationScale),
         );
         arrangementDirty = false;
         keyCandidates = detected;
