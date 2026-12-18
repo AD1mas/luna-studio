@@ -1536,19 +1536,32 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           const SizedBox(width: 8),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ValueListenableBuilder<bool>(
-              valueListenable: _showFretboard,
-              builder: (context, visible, _) =>
-                  visible ? _fretboardModule() : const SizedBox.shrink(),
+      body: ValueListenableBuilder<bool>(
+        valueListenable: _showFretboard,
+        builder: (context, fretboardVisible, _) => CustomScrollView(
+          slivers: [
+            if (fretboardVisible)
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _PinnedFretboardDelegate(
+                  minHeight: MediaQuery.sizeOf(context).width < 700 ? 405 : 330,
+                  maxHeight: MediaQuery.sizeOf(context).width < 700 ? 465 : 390,
+                  child: _fretboardModule(),
+                ),
+              ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _workspaceIntro(),
+                    if (_workspaceView == 0) _generationPanel(),
+                    ModularWorkspace(panels: panels),
+                  ],
+                ),
+              ),
             ),
-            _workspaceIntro(),
-            if (_workspaceView == 0) _generationPanel(),
-            ModularWorkspace(panels: panels),
           ],
         ),
       ),
@@ -2330,3 +2343,46 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   }
 }
 
+class _PinnedFretboardDelegate extends SliverPersistentHeaderDelegate {
+  const _PinnedFretboardDelegate({
+    required this.minHeight,
+    required this.maxHeight,
+    required this.child,
+  });
+
+  final double minHeight;
+  final double maxHeight;
+  final Widget child;
+
+  @override
+  double get minExtent => minHeight;
+
+  @override
+  double get maxExtent => maxHeight;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    final visibleHeight = (maxExtent - shrinkOffset).clamp(minExtent, maxExtent);
+    return Material(
+      elevation: overlapsContent ? 3 : 0,
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: SizedBox(
+        height: visibleHeight,
+        child: ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.topCenter,
+            minHeight: maxExtent,
+            maxHeight: maxExtent,
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant _PinnedFretboardDelegate oldDelegate) =>
+      minHeight != oldDelegate.minHeight ||
+      maxHeight != oldDelegate.maxHeight ||
+      child != oldDelegate.child;
+}
