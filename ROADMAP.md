@@ -122,3 +122,13 @@ UI має три режими: **Таймлайн сегментів**, **Пов
 ## Поза поточним фокусом
 
 Публічні сторінки, соціальні функції, складна система ролей, MIDI-редактор та великі зміни навігації не мають пріоритету, доки не доведено, що вони потрібні для основного музичного сценарію.
+
+
+### 0.5.3 UI delivery
+- [x] Replace draggable modular workspace with fixed responsive navigation across three primary views.
+- [x] Remove drag sorting and panel width controls.
+- [x] Move generation action out of the persistent transport dock.
+- [x] Reflow compact transport controls for mobile widths.
+- [ ] Build editable section/segment cards with contextual parameter dialogs.
+- [ ] Bind the song-level section timeline and complete arrangement track view.
+- [ ] Add desktop-pinned fretboard behavior and verify mobile layout.
