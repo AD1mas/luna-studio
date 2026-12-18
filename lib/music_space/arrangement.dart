@@ -268,7 +268,7 @@ class MusicArrangement {
         loopEndTick > ticksPerBar * 1024 ||
         (keyRoot != null && (keyRoot! < 0 || keyRoot! > 11)) ||
         tracks.length > 32 ||
-        sourceChords.length > 64 ||
+        sourceChords.length > 1024 ||
         sourceChords.any((chord) => chord.trim().isEmpty) ||
         barsPerChord < 1 ||
         barsPerChord > 64 ||
