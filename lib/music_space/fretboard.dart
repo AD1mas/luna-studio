@@ -41,7 +41,14 @@ class FretboardView extends StatelessWidget {
     final muted = darkBoard
         ? Colors.white70
         : Theme.of(context).colorScheme.onSurfaceVariant;
-    return Container(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final desiredWidth = 42 + (frets + 1) * cellWidth;
+        final boardWidth = desiredWidth < constraints.maxWidth
+            ? desiredWidth
+            : constraints.maxWidth;
+        return Container(
+      width: boardWidth,
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: board,
@@ -103,6 +110,8 @@ class FretboardView extends StatelessWidget {
           ),
         ],
       ),
+        );
+      },
     );
   }
 
