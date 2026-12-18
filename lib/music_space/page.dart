@@ -1034,7 +1034,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         if (!wideLayout) WorkspacePanelSpec(id: 'fretboard', title: 'Гітарний гриф', child: _fretboardModule()),
       ],
       [
-        WorkspacePanelSpec(id: 'timeline', title: 'Повна звукова доріжка', child: _arrangementOverview()),
+        WorkspacePanelSpec(id: 'timeline', title: 'Повна звукова доріжка', child: _arrangementOverview(title: 'ПОВНА ЗВУКОВА ДОРІЖКА')),
         if (arrangement != null)
           WorkspacePanelSpec(id: 'events', title: 'Музичні події', child: _eventEditorModule()),
       ],
@@ -1674,7 +1674,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     ],
   );
 
-  Widget _arrangementOverview() => ArrangementTimeline(
+  Widget _arrangementOverview({String title = 'ТАЙМЛАЙН СЕГМЕНТА'}) => ArrangementTimeline(
+    title: title,
     arrangement: arrangement,
     chordTokens: chordTokens,
     meter: meter,
