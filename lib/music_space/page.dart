@@ -669,7 +669,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     required MusicalScale activeScale,
   }) {
     final allNotes = <ArrangementNote>[];
-    final sourceChords = <String>[];
     MusicArrangement? template;
     var offset = 0;
     final barTicks = defaultTicksPerQuarter * 4 * meter ~/ meterDenominator;
@@ -705,7 +704,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           profile: section.profile,
         );
         template ??= generated;
-        sourceChords.addAll(sectionChords.map((chord) => chord.label));
         allNotes.addAll(generated.notes.map((note) => ArrangementNote(
           id: '${segment.id}_${note.id}',
           trackId: note.trackId,
@@ -730,7 +728,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       loopEndTick: offset,
       keyRoot: activeRoot,
       keyMode: activeMode,
-      sourceChords: sourceChords,
+      sourceChords: fallbackChords.map((chord) => chord.label).toList(growable: false),
       generatorStyle: style.name,
       barsPerChord: 1,
       tracks: _applyMix(base.tracks),
