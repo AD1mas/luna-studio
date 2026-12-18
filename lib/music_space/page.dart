@@ -1857,8 +1857,16 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           : null,
       rootPitchClass: showChordShape ? chord?.root : root,
       controller: expanded ? null : workspaceFretboardScroll,
-      onNoteTap: (midi) => unawaited(audio.auditionNote(midi)),
+      onNoteTap: (midi) => unawaited(_auditionFretboardNote(midi)),
     );
+  }
+
+  Future<void> _auditionFretboardNote(int midi) async {
+    try {
+      await audio.auditionNote(midi);
+    } catch (exception) {
+      if (mounted) setState(() => error = 'Не вдалося відтворити ноту: $exception');
+    }
   }
 
   Future<void> openFretboardFullscreen() async {
