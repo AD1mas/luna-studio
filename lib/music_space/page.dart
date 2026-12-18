@@ -287,6 +287,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       }
       if (matchingStyles.isNotEmpty) style = matchingStyles.first;
       scale = _scaleForGenre();
+      scale = _scaleForGenre();
       for (final track in saved.tracks) {
         muted[track.id] = track.muted;
         solo[track.id] = track.solo;
@@ -329,7 +330,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     final current = arrangement;
     if (current == null) return;
     await Clipboard.setData(
-      ClipboardData(text: ArrangementSequenceCodec.encode(current)),
+      ClipboardData(text: backingProject == null
+          ? ArrangementSequenceCodec.encode(current)
+          : BackingProjectCodec.encode(backingProject!)),
     );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -370,10 +373,25 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     controller.dispose();
     if (source == null || source.trim().isEmpty || !mounted) return;
     try {
-      final imported = ArrangementSequenceCodec.decode(source);
+      BackingProject? importedProject;
+      MusicArrangement imported;
+      try {
+        importedProject = BackingProjectCodec.decode(source);
+        imported = importedProject.arrangement;
+      } on FormatException {
+        imported = ArrangementSequenceCodec.decode(source);
+      }
       await stopPlayback();
       if (!mounted) return;
       _restoreArrangement(imported);
+      if (importedProject != null) {
+        setState(() {
+          backingProject = importedProject;
+          songSections = importedProject!.sections;
+          scale = importedProject!.keyContext?.scale ?? scale;
+          minorMode = importedProject!.keyContext?.mode == MusicalMode.minor;
+        });
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Послідовність імпортовано.')),
       );
