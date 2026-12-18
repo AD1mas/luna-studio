@@ -42,7 +42,7 @@ class GenrePatternGenerator {
     MusicalScale? keyScale,
     SectionGenerationProfile? profile,
   }) {
-    if (chords.isEmpty || chords.length > 12) {
+    if (chords.isEmpty || chords.length > 128) {
       throw ArgumentError.value(chords.length, 'chords');
     }
     if (bpm < 30 || bpm > 300) {
