@@ -27,10 +27,12 @@ void main() {
       expect(find.byType(NavigationBar), findsNothing);
       expect(find.text('Генератор backing track'), findsNothing);
 
+      await tester.ensureVisible(find.byTooltip('Збільшити гриф'));
       await tester.tap(find.byTooltip('Збільшити гриф'));
       await tester.pump();
       expect(find.text('110%'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('Підтвердити акорди'));
       await tester.tap(find.text('Підтвердити акорди'));
       await tester.pumpAndSettle();
       expect(find.text('Підтверджено'), findsOneWidget);

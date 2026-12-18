@@ -1064,7 +1064,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                   _rhythmModule(),
                   _keyModule(),
                   _mixerModule(),
-                      _savedModule(),
+                  _savedModule(),
                 ],
               ),
             ),
@@ -1205,12 +1205,13 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
             children: [
               const Icon(Icons.music_note),
-              const SizedBox(width: 8),
               Text('Гармонія', style: Theme.of(context).textTheme.titleLarge),
-              const Spacer(),
               Chip(
                 avatar: Icon(
                   chordsConfirmed ? Icons.check_circle : Icons.edit,
@@ -1313,16 +1314,19 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ],
-          Row(
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 10,
+            runSpacing: 8,
             children: [
               OutlinedButton.icon(
                 onPressed: confirmChords,
                 icon: const Icon(Icons.verified_outlined),
                 label: const Text('Підтвердити акорди'),
               ),
-              const SizedBox(width: 10),
               if (keyCandidates.isNotEmpty && chordsConfirmed)
-                Expanded(
+                SizedBox(
+                  width: 220,
                   child: Text(
                     'Ймовірна тональність: ${roots[keyCandidates.first.root]} ${keyCandidates.first.mode == MusicalMode.minor ? 'мінор' : 'мажор'}',
                     style: Theme.of(context).textTheme.bodySmall,
@@ -1761,19 +1765,23 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               IconButton(
                 tooltip: isMuted ? 'Увімкнути доріжку' : 'Вимкнути доріжку',
                 visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints.tightFor(width: 30, height: 30),
+                padding: EdgeInsets.zero,
                 onPressed: () => updateTrackMix(track.id, mute: !isMuted),
                 icon: Icon(
                   isMuted ? Icons.volume_off : Icons.volume_up,
-                  size: 18,
+                  size: 16,
                 ),
               ),
               IconButton(
                 tooltip: isSolo ? 'Вимкнути Solo' : 'Слухати лише цю доріжку',
                 visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints.tightFor(width: 30, height: 30),
+                padding: EdgeInsets.zero,
                 onPressed: () => updateTrackMix(track.id, isSolo: !isSolo),
                 icon: Icon(
                   isSolo ? Icons.headphones : Icons.headphones_outlined,
-                  size: 18,
+                  size: 16,
                   color: isSolo ? Theme.of(context).colorScheme.primary : null,
                 ),
               ),
@@ -1785,78 +1793,78 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   }
 
   Widget _soundFontModule() => ExpansionTile(
-      leading: const Icon(Icons.piano),
-      title: const Text('Тембри та інструменти'),
-      subtitle: Text(soundFontFilename ?? 'Процедурні тембри'),
-      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                soundFontFilename ?? 'SoundFont SF2 / SF3 не завантажено',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
+    leading: const Icon(Icons.piano),
+    title: const Text('Тембри та інструменти'),
+    subtitle: Text(soundFontFilename ?? 'Процедурні тембри'),
+    childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              soundFontFilename ?? 'SoundFont SF2 / SF3 не завантажено',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
-            FilledButton.tonalIcon(
-              onPressed: loadingSoundFont ? null : importSoundFont,
-              icon: loadingSoundFont
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.folder_open),
-              label: Text(loadingSoundFont ? 'Завантаження…' : 'Відкрити'),
-            ),
-            if (audio.soundFontBank != null)
-              IconButton(
-                onPressed: clearSoundFont,
-                tooltip: 'Вивантажити SoundFont',
-                icon: const Icon(Icons.close),
-              ),
-          ],
-        ),
-        if (audio.soundFontBank != null) ...[
-          const SizedBox(height: 10),
-          Text(
-            '${audio.soundFontBank!.name} · ${audio.soundFontBank!.presets.length} пресетів',
-            style: Theme.of(context).textTheme.bodySmall,
           ),
-          for (final track in const [
-            (id: 'bass', label: 'Бас'),
-            (id: 'harmony', label: 'Гармонія'),
-            (id: 'melody', label: 'Мелодія'),
-          ])
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: DropdownButtonFormField<Preset?>(
-                initialValue: selectedPresets[track.id],
-                isExpanded: true,
-                decoration: InputDecoration(labelText: track.label),
-                items: [
-                  const DropdownMenuItem<Preset?>(
-                    value: null,
-                    child: Text('Процедурний тембр'),
-                  ),
-                  ...audio.soundFontBank!.presets.map(
-                    (preset) => DropdownMenuItem<Preset?>(
-                      value: preset,
-                      child: Text(
-                        '${preset.name} · ${preset.program}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ),
-                ],
-                onChanged: (preset) => selectSoundFontPreset(track.id, preset),
-              ),
+          FilledButton.tonalIcon(
+            onPressed: loadingSoundFont ? null : importSoundFont,
+            icon: loadingSoundFont
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.folder_open),
+            label: Text(loadingSoundFont ? 'Завантаження…' : 'Відкрити'),
+          ),
+          if (audio.soundFontBank != null)
+            IconButton(
+              onPressed: clearSoundFont,
+              tooltip: 'Вивантажити SoundFont',
+              icon: const Icon(Icons.close),
             ),
         ],
+      ),
+      if (audio.soundFontBank != null) ...[
+        const SizedBox(height: 10),
+        Text(
+          '${audio.soundFontBank!.name} · ${audio.soundFontBank!.presets.length} пресетів',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        for (final track in const [
+          (id: 'bass', label: 'Бас'),
+          (id: 'harmony', label: 'Гармонія'),
+          (id: 'melody', label: 'Мелодія'),
+        ])
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: DropdownButtonFormField<Preset?>(
+              initialValue: selectedPresets[track.id],
+              isExpanded: true,
+              decoration: InputDecoration(labelText: track.label),
+              items: [
+                const DropdownMenuItem<Preset?>(
+                  value: null,
+                  child: Text('Процедурний тембр'),
+                ),
+                ...audio.soundFontBank!.presets.map(
+                  (preset) => DropdownMenuItem<Preset?>(
+                    value: preset,
+                    child: Text(
+                      '${preset.name} · ${preset.program}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
+              onChanged: (preset) => selectSoundFontPreset(track.id, preset),
+            ),
+          ),
       ],
-    );
+    ],
+  );
 
   Widget _arrangementOverview() {
     final current = arrangement;
