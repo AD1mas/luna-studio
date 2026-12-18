@@ -30,7 +30,8 @@ class ArrangementTimeline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final current = arrangement;
-    final previewStepsPerBeat = 16 ~/ (current?.meterDenominator ?? meterDenominator);
+    final previewStepsPerBeat =
+        16 ~/ (current?.meterDenominator ?? meterDenominator);
     if (current == null) {
       return Card(
         margin: const EdgeInsets.only(bottom: 12),
@@ -47,31 +48,65 @@ class ArrangementTimeline extends StatelessWidget {
                   Expanded(
                     child: Text(
                       'ТАЙМЛАЙН СЕГМЕНТА',
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(letterSpacing: .8, fontWeight: FontWeight.w800),
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        letterSpacing: .8,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
-                  Text('Очікує генерації', style: Theme.of(context).textTheme.labelSmall),
+                  Text(
+                    'Очікує генерації',
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
                 ],
               ),
               const SizedBox(height: 6),
-              Text('Тут ти зможеш бачити й змінювати розміщення кожної партії.', style: Theme.of(context).textTheme.bodySmall),
+              Text(
+                'Тут ти зможеш бачити й змінювати розміщення кожної партії.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
               const SizedBox(height: 14),
               if (chordTokens.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Row(
                     children: [
-                      SizedBox(width: 62, child: Text('АКОРДИ', style: Theme.of(context).textTheme.labelSmall)),
+                      SizedBox(
+                        width: 62,
+                        child: Text(
+                          'АКОРДИ',
+                          style: Theme.of(context).textTheme.labelSmall,
+                        ),
+                      ),
                       Expanded(
                         child: Row(
                           children: [
                             for (final chord in chordTokens)
                               Expanded(
                                 child: Container(
-                                  margin: const EdgeInsets.symmetric(horizontal: 2),
-                                  padding: const EdgeInsets.symmetric(vertical: 5),
-                                  decoration: BoxDecoration(color: Theme.of(context).colorScheme.primaryContainer, borderRadius: BorderRadius.circular(5)),
-                                  child: Center(child: Text(chord, style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700))),
+                                  margin: const EdgeInsets.symmetric(
+                                    horizontal: 2,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.primaryContainer,
+                                    borderRadius: BorderRadius.circular(5),
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      chord,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelSmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                  ),
                                 ),
                               ),
                           ],
@@ -92,7 +127,14 @@ class ArrangementTimeline extends StatelessWidget {
                       children: [
                         const SizedBox(width: 62),
                         for (var beat = 1; beat <= meter; beat++)
-                          Expanded(child: Center(child: Text('$beat', style: Theme.of(context).textTheme.labelSmall))),
+                          Expanded(
+                            child: Center(
+                              child: Text(
+                                '$beat',
+                                style: Theme.of(context).textTheme.labelSmall,
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                     const SizedBox(height: 5),
@@ -101,7 +143,13 @@ class ArrangementTimeline extends StatelessWidget {
                         padding: const EdgeInsets.only(top: 5),
                         child: Row(
                           children: [
-                            SizedBox(width: 62, child: Text(track.name, style: Theme.of(context).textTheme.labelSmall)),
+                            SizedBox(
+                              width: 62,
+                              child: Text(
+                                track.name,
+                                style: Theme.of(context).textTheme.labelSmall,
+                              ),
+                            ),
                             Expanded(
                               child: Row(
                                 children: [
@@ -109,15 +157,39 @@ class ArrangementTimeline extends StatelessWidget {
                                     Expanded(
                                       child: Row(
                                         children: [
-                                          for (var step = 0; step < previewStepsPerBeat; step++)
+                                          for (
+                                            var step = 0;
+                                            step < previewStepsPerBeat;
+                                            step++
+                                          )
                                             Expanded(
                                               child: Container(
                                                 height: 25,
-                                                margin: const EdgeInsets.symmetric(horizontal: .5),
+                                                margin:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: .5,
+                                                    ),
                                                 decoration: BoxDecoration(
-                                                  color: trackColor(track.kind).withValues(alpha: step == 0 ? .16 : .07),
-                                                  border: Border(left: BorderSide(color: trackColor(track.kind).withValues(alpha: step == 0 ? .38 : .14))),
-                                                  borderRadius: BorderRadius.circular(2),
+                                                  color: trackColor(track.kind)
+                                                      .withValues(
+                                                        alpha: step == 0
+                                                            ? .16
+                                                            : .07,
+                                                      ),
+                                                  border: Border(
+                                                    left: BorderSide(
+                                                      color:
+                                                          trackColor(
+                                                            track.kind,
+                                                          ).withValues(
+                                                            alpha: step == 0
+                                                                ? .38
+                                                                : .14,
+                                                          ),
+                                                    ),
+                                                  ),
+                                                  borderRadius:
+                                                      BorderRadius.circular(2),
                                                 ),
                                               ),
                                             ),
@@ -136,11 +208,17 @@ class ArrangementTimeline extends StatelessWidget {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  Icon(Icons.touch_app_outlined, size: 17, color: Theme.of(context).colorScheme.primary),
+                  Icon(
+                    Icons.touch_app_outlined,
+                    size: 17,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      chordsConfirmed ? 'Сегмент готовий до створення.' : 'Підтверди гармонію, щоб підготувати сегмент.',
+                      chordsConfirmed
+                          ? 'Сегмент готовий до створення.'
+                          : 'Підтверди гармонію, щоб підготувати сегмент.',
                       style: Theme.of(context).textTheme.labelMedium,
                     ),
                   ),
@@ -153,7 +231,9 @@ class ArrangementTimeline extends StatelessWidget {
     }
     final stepsPerBar = current.meterNumerator * 16 ~/ current.meterDenominator;
     final stepsPerBeat = 16 ~/ current.meterDenominator;
-    final barCount = ((current.loopEndTick - current.loopStartTick) / current.ticksPerBar).ceil();
+    final barCount =
+        ((current.loopEndTick - current.loopStartTick) / current.ticksPerBar)
+            .ceil();
     final timelineWidth = barCount * 96.0;
     final mutableNotesByTrack = <String, List<ArrangementNote>>{
       for (final track in current.tracks) track.id: <ArrangementNote>[],
@@ -180,10 +260,16 @@ class ArrangementTimeline extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'ТАЙМЛАЙН СЕГМЕНТА',
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(letterSpacing: .8, fontWeight: FontWeight.w800),
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      letterSpacing: .8,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
-                Text('${current.notes.length} подій', style: Theme.of(context).textTheme.labelSmall),
+                Text(
+                  '${current.notes.length} подій',
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
               ],
             ),
             const SizedBox(height: 5),
@@ -207,7 +293,12 @@ class ArrangementTimeline extends StatelessWidget {
                           height: 34,
                           child: Align(
                             alignment: Alignment.centerLeft,
-                            child: Text(track.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelSmall),
+                            child: Text(
+                              track.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.labelSmall,
+                            ),
                           ),
                         ),
                     ],
@@ -228,7 +319,15 @@ class ArrangementTimeline extends StatelessWidget {
                                   Expanded(
                                     child: Align(
                                       alignment: Alignment.centerLeft,
-                                      child: Text('Такт ${bar + 1}', style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700)),
+                                      child: Text(
+                                        'Такт ${bar + 1}',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelSmall
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                      ),
                                     ),
                                   ),
                               ],
@@ -242,17 +341,23 @@ class ArrangementTimeline extends StatelessWidget {
                                   children: [
                                     for (final track in current.tracks)
                                       Padding(
-                                        padding: const EdgeInsets.only(bottom: 2),
+                                        padding: const EdgeInsets.only(
+                                          bottom: 2,
+                                        ),
                                         child: SizedBox(
                                           height: 32,
                                           child: RepaintBoundary(
                                             child: CustomPaint(
                                               size: Size(timelineWidth, 32),
                                               painter: _TrackLanePainter(
-                                                notes: notesByTrack[track.id] ?? const <ArrangementNote>[],
-                                                loopStart: current.loopStartTick,
+                                                notes:
+                                                    notesByTrack[track.id] ??
+                                                    const <ArrangementNote>[],
+                                                loopStart:
+                                                    current.loopStartTick,
                                                 loopEnd: current.loopEndTick,
-                                                ticksPerBar: current.ticksPerBar,
+                                                ticksPerBar:
+                                                    current.ticksPerBar,
                                                 stepsPerBar: stepsPerBar,
                                                 stepsPerBeat: stepsPerBeat,
                                                 color: trackColor(track.kind),
@@ -266,15 +371,16 @@ class ArrangementTimeline extends StatelessWidget {
                                 Positioned.fill(
                                   child: ValueListenableBuilder<int>(
                                     valueListenable: playheadPosition,
-                                    builder: (context, tick, _) => RepaintBoundary(
-                                      child: CustomPaint(
-                                        painter: _PlayheadPainter(
-                                          loopStart: current.loopStartTick,
-                                          loopEnd: current.loopEndTick,
-                                          playheadTick: tick,
+                                    builder: (context, tick, _) =>
+                                        RepaintBoundary(
+                                          child: CustomPaint(
+                                            painter: _PlayheadPainter(
+                                              loopStart: current.loopStartTick,
+                                              loopEnd: current.loopEndTick,
+                                              playheadTick: tick,
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                    ),
                                   ),
                                 ),
                               ],
@@ -290,10 +396,17 @@ class ArrangementTimeline extends StatelessWidget {
             const SizedBox(height: 8),
             Row(
               children: [
-                Icon(Icons.swipe, size: 16, color: Theme.of(context).colorScheme.primary),
+                Icon(
+                  Icons.swipe,
+                  size: 16,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text('Поточний перегляд показує події. Редагування розміщення буде наступним UI-кроком.', style: Theme.of(context).textTheme.labelSmall),
+                  child: Text(
+                    'Поточний перегляд показує події. Редагування розміщення буде наступним UI-кроком.',
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
                 ),
               ],
             ),
@@ -329,14 +442,19 @@ class _TrackLanePainter extends CustomPainter {
       RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(5)),
       background,
     );
-    final stepCount = ((loopEnd - loopStart) / ticksPerBar * stepsPerBar).ceil();
+    final stepCount = ((loopEnd - loopStart) / ticksPerBar * stepsPerBar)
+        .ceil();
     for (var step = 0; step <= stepCount; step++) {
       final tick = loopStart + (step * ticksPerBar / stepsPerBar).round();
       if (tick > loopEnd) continue;
       final x = (tick - loopStart) / total * size.width;
       final isBar = step % stepsPerBar == 0;
       final isBeat = step % stepsPerBeat == 0;
-      grid.strokeWidth = isBar ? 1.4 : isBeat ? 1.0 : .5;
+      grid.strokeWidth = isBar
+          ? 1.4
+          : isBeat
+          ? 1.0
+          : .5;
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
     }
     for (final note in notes) {
@@ -368,7 +486,6 @@ class _TrackLanePainter extends CustomPainter {
       old.stepsPerBeat != stepsPerBeat ||
       old.color != color;
 }
-
 
 class _PlayheadPainter extends CustomPainter {
   const _PlayheadPainter({

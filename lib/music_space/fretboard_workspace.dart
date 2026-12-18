@@ -78,12 +78,19 @@ class FretboardWorkspace extends StatelessWidget {
               SizedBox(
                 width: 170,
                 child: DropdownButtonFormField<int>(
-                  initialValue: selectedChordIndex.clamp(0, chordTokens.length - 1).toInt(),
+                  initialValue: selectedChordIndex
+                      .clamp(0, chordTokens.length - 1)
+                      .toInt(),
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Акорд на грифі'),
+                  decoration: const InputDecoration(
+                    labelText: 'Акорд на грифі',
+                  ),
                   items: [
                     for (var index = 0; index < chordTokens.length; index++)
-                      DropdownMenuItem(value: index, child: Text(chordTokens[index])),
+                      DropdownMenuItem(
+                        value: index,
+                        child: Text(chordTokens[index]),
+                      ),
                   ],
                   onChanged: (value) {
                     if (value != null) onChordChanged(value);

@@ -57,11 +57,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Згенерувати акомпанемент'), findsNothing);
       await tester.scrollUntilVisible(
-        find.text('Розміщення партій'),
+        find.text('ТАЙМЛАЙН СЕГМЕНТА'),
         220,
         scrollable: mainScrollable,
       );
-      expect(find.text('Розміщення партій'), findsOneWidget);
+      expect(find.text('ТАЙМЛАЙН СЕГМЕНТА'), findsOneWidget);
 
       await tester.scrollUntilVisible(
         find.text('MASTER'),

@@ -33,7 +33,7 @@ class HarmonyEditor extends StatelessWidget {
   final String? detectedKeyLabel;
 
   @override
-@override
+  @override
   Widget build(BuildContext context) => Card(
     margin: const EdgeInsets.only(bottom: 12),
     child: Padding(

@@ -19,10 +19,7 @@ class WorkspacePanelSpec {
 }
 
 class ModularWorkspace extends StatefulWidget {
-  const ModularWorkspace({
-    super.key,
-    required this.panels,
-  });
+  const ModularWorkspace({super.key, required this.panels});
 
   final List<WorkspacePanelSpec> panels;
 
@@ -67,8 +64,10 @@ class _ModularWorkspaceState extends State<ModularWorkspace> {
       final storedCollapsed = decoded['collapsed'];
       final storedWidths = decoded['widths'];
       if (storedOrder is List) {
-        final restored = storedOrder.whereType<String>()
-            .where(validIds.contains).toList();
+        final restored = storedOrder
+            .whereType<String>()
+            .where(validIds.contains)
+            .toList();
         for (final panel in widget.panels) {
           if (!restored.contains(panel.id)) restored.add(panel.id);
         }
@@ -132,7 +131,11 @@ class _ModularWorkspaceState extends State<ModularWorkspace> {
 
   void _cycleWidth(WorkspacePanelSpec panel) {
     final current = _widths[panel.id] ?? panel.initialWidth;
-    final next = current == 1 ? .66 : current == .66 ? .5 : 1.0;
+    final next = current == 1
+        ? .66
+        : current == .66
+        ? .5
+        : 1.0;
     setState(() => _widths[panel.id] = next);
     _persistLayout();
   }
@@ -162,9 +165,9 @@ class _ModularWorkspaceState extends State<ModularWorkspace> {
     final panelWidth = collapsed
         ? (availableWidth < 220 ? availableWidth : 220.0)
         : (availableWidth * widthFactor -
-              (widthFactor < 1 ? _gap * (1 - widthFactor) : 0))
-            .clamp(0.0, availableWidth)
-            .toDouble();
+                  (widthFactor < 1 ? _gap * (1 - widthFactor) : 0))
+              .clamp(0.0, availableWidth)
+              .toDouble();
 
     Widget dragHandle() => LongPressDraggable<String>(
       data: panel.id,

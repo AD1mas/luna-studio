@@ -1095,10 +1095,20 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       children: [
         Row(
           children: [
-            Icon(Icons.graphic_eq, color: Theme.of(context).colorScheme.primary),
+            Icon(
+              Icons.graphic_eq,
+              color: Theme.of(context).colorScheme.primary,
+            ),
             const SizedBox(width: 8),
             const Expanded(
-              child: Text('МУЗИЧНИЙ СЕГМЕНТ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+              child: Text(
+                'МУЗИЧНИЙ СЕГМЕНТ',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.1,
+                ),
+              ),
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -1111,7 +1121,11 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
-                arrangement == null ? 'Не створено' : arrangementDirty ? 'Є зміни' : 'Готовий',
+                arrangement == null
+                    ? 'Не створено'
+                    : arrangementDirty
+                    ? 'Є зміни'
+                    : 'Готовий',
                 style: Theme.of(context).textTheme.labelSmall,
               ),
             ),
@@ -1125,7 +1139,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             _workspaceMetric(Icons.speed, '$bpm BPM'),
             _workspaceMetric(Icons.timelapse, '$meter/$meterDenominator'),
             _workspaceMetric(Icons.piano, '${chordTokens.length} акорди'),
-            _workspaceMetric(Icons.view_week_outlined, '${barsPerChord} такт${barsPerChord == 1 ? '' : 'и'} / акорд'),
+            _workspaceMetric(
+              Icons.view_week_outlined,
+              '${barsPerChord} такт${barsPerChord == 1 ? '' : 'и'} / акорд',
+            ),
           ],
         ),
       ],
@@ -1306,8 +1323,12 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     fretboardZoom: fretboardZoom,
     canZoomOut: fretboardZoom > .7,
     canZoomIn: fretboardZoom < 1.6,
-    onZoomOut: () => setState(() => fretboardZoom = (fretboardZoom - .1).clamp(.7, 1.6).toDouble()),
-    onZoomIn: () => setState(() => fretboardZoom = (fretboardZoom + .1).clamp(.7, 1.6).toDouble()),
+    onZoomOut: () => setState(
+      () => fretboardZoom = (fretboardZoom - .1).clamp(.7, 1.6).toDouble(),
+    ),
+    onZoomIn: () => setState(
+      () => fretboardZoom = (fretboardZoom + .1).clamp(.7, 1.6).toDouble(),
+    ),
     onFullscreen: openFretboardFullscreen,
     onChordChanged: (value) => setState(() => selectedChordIndex = value),
     showScaleOnly: showScaleOnly,
@@ -1631,7 +1652,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     onCopy: _copyArrangementSequence,
     onImport: _importArrangementSequence,
   );
-
 
   Widget _transportProgress(
     MusicArrangement? current,

@@ -58,8 +58,7 @@ class ArrangementEventsPanel extends StatelessWidget {
                 onPressed: () => onDelete(note),
               ),
             ),
-          if (current.notes.length > 40)
-            const Text('Показано перші 40 подій.'),
+          if (current.notes.length > 40) const Text('Показано перші 40 подій.'),
         ],
       ),
     );

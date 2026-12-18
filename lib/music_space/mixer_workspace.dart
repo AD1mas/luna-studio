@@ -26,7 +26,8 @@ class MixerWorkspace extends StatelessWidget {
   final ValueChanged<double> onMasterVolumeChanged;
   final void Function(String trackId, double value) onTrackVolumeChanged;
   final VoidCallback onTrackVolumeChangeEnd;
-  final void Function(String trackId, {bool? mute, bool? isSolo}) onTrackMixChanged;
+  final void Function(String trackId, {bool? mute, bool? isSolo})
+  onTrackMixChanged;
   final Widget soundFontModule;
 
   @override
@@ -222,7 +223,9 @@ class _TrackFaderState extends State<_TrackFader> {
               ),
             ),
             IconButton(
-              tooltip: widget.solo ? 'Вимкнути Solo' : 'Слухати лише цю доріжку',
+              tooltip: widget.solo
+                  ? 'Вимкнути Solo'
+                  : 'Слухати лише цю доріжку',
               visualDensity: VisualDensity.compact,
               constraints: const BoxConstraints.tightFor(width: 30, height: 30),
               padding: EdgeInsets.zero,
