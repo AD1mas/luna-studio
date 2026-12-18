@@ -287,7 +287,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       }
       if (matchingStyles.isNotEmpty) style = matchingStyles.first;
       scale = _scaleForGenre();
-      scale = _scaleForGenre();
       for (final track in saved.tracks) {
         muted[track.id] = track.muted;
         solo[track.id] = track.solo;
@@ -761,7 +760,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         if (automaticKey && best != null) {
           root = best.root;
           minorMode = best.mode == MusicalMode.minor;
-          scale = generationScale;
+          scale = _scaleForGenre();
         }
       });
     } on FormatException catch (exception) {
@@ -956,7 +955,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         if (automaticKey && detectedKey != null) {
           root = activeRoot;
           minorMode = activeMode == MusicalMode.minor;
-          scale = _scaleForGenre();
+          scale = generationScale;
         }
         generating = false;
         resumeTick = mixed.loopStartTick;
@@ -1888,9 +1887,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                         if (value == null) return;
                         setState(() {
                           root = value;
-                          scale = minorMode
-                              ? MusicalScale.naturalMinor
-                              : MusicalScale.major;
+                          scale = _scaleForGenre();
                         });
                         invalidateArrangement();
                       },
