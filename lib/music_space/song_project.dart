@@ -224,7 +224,7 @@ class BackingProject {
       if (start >= totalBars * legacy.ticksPerBar) break;
       harmony.add(HarmonyEvent(
         id: 'legacy_harmony_$index', chord: chord.label, startTick: start,
-        durationTicks: math.min(legacy.barsPerChord * legacy.ticksPerBar, totalBars * legacy.ticksPerBar - start),
+        durationTicks: math.min(legacy.barsPerChord * legacy.ticksPerBar, totalBars * legacy.ticksPerBar - start).toInt(),
         origin: HarmonyOrigin.imported,
       ));
     }
