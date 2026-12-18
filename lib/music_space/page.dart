@@ -16,6 +16,7 @@ import 'arrangement_timeline.dart';
 import 'fretboard_workspace.dart';
 import 'modular_workspace.dart';
 import 'harmony_editor.dart';
+import 'mixer_workspace.dart';
 
 class MusicWorkspacePage extends StatefulWidget {
   const MusicWorkspacePage({super.key});
@@ -1496,154 +1497,18 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     ),
   );
 
-  Widget _mixerModule() => Card(
-    margin: const EdgeInsets.only(bottom: 12),
-    child: Padding(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.tune),
-              const SizedBox(width: 8),
-              Text('Мікшер', style: Theme.of(context).textTheme.titleLarge),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Кожна доріжка регулюється окремо. MASTER — фінальний рівень усього міксу після всіх доріжок.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                _masterFader(),
-                const SizedBox(width: 8),
-                const SizedBox(height: 148, child: VerticalDivider(width: 1)),
-                const SizedBox(width: 8),
-                for (final track in arrangement?.tracks ?? defaultTracks)
-                  _mixerChannel(track),
-              ],
-            ),
-          ),
-          const Divider(height: 24),
-          _soundFontModule(),
-        ],
-      ),
-    ),
+  Widget _mixerModule() => MixerWorkspace(
+    tracks: arrangement?.tracks ?? defaultTracks,
+    masterVolume: volume,
+    trackVolumes: trackVolumes,
+    muted: muted,
+    solo: solo,
+    onMasterVolumeChanged: updateMasterVolume,
+    onTrackVolumeChanged: updateTrackVolume,
+    onTrackVolumeChangeEnd: commitTrackVolumeChange,
+    onTrackMixChanged: updateTrackMix,
+    soundFontModule: _soundFontModule(),
   );
-
-  Widget _masterFader() => SizedBox(
-    width: 66,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Text(
-          'MASTER',
-          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
-        ),
-        const SizedBox(height: 4),
-        SizedBox(
-          width: 38,
-          height: 118,
-          child: RotatedBox(
-            quarterTurns: 3,
-            child: SizedBox(
-              width: 118,
-              child: Slider(
-                value: volume,
-                min: 0,
-                max: 1,
-                divisions: 40,
-                onChanged: updateMasterVolume,
-              ),
-            ),
-          ),
-        ),
-        Text(
-          '${(volume * 100).round()}%',
-          style: Theme.of(context).textTheme.labelSmall,
-        ),
-        const SizedBox(height: 4),
-        const Icon(Icons.output, size: 18),
-      ],
-    ),
-  );
-
-  Widget _mixerChannel(ArrangementTrack track) {
-    final isMuted = muted[track.id] ?? track.muted;
-    final isSolo = solo[track.id] ?? track.solo;
-    final level = trackVolumes[track.id] ?? track.volume;
-    return SizedBox(
-      width: 84,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            track.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelMedium,
-          ),
-          const SizedBox(height: 4),
-          SizedBox(
-            width: 38,
-            height: 118,
-            child: RotatedBox(
-              quarterTurns: 3,
-              child: SizedBox(
-                width: 118,
-                child: Slider(
-                  value: level,
-                  min: 0,
-                  max: 1,
-                  divisions: 40,
-                  onChanged: (value) => updateTrackVolume(track.id, value),
-                  onChangeEnd: (_) => commitTrackVolumeChange(),
-                ),
-              ),
-            ),
-          ),
-          Text(
-            '${(level * 100).round()}%',
-            style: Theme.of(context).textTheme.labelSmall,
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              IconButton(
-                tooltip: isMuted ? 'Увімкнути доріжку' : 'Вимкнути доріжку',
-                visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints.tightFor(width: 30, height: 30),
-                padding: EdgeInsets.zero,
-                onPressed: () => updateTrackMix(track.id, mute: !isMuted),
-                icon: Icon(
-                  isMuted ? Icons.volume_off : Icons.volume_up,
-                  size: 16,
-                ),
-              ),
-              IconButton(
-                tooltip: isSolo ? 'Вимкнути Solo' : 'Слухати лише цю доріжку',
-                visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints.tightFor(width: 30, height: 30),
-                padding: EdgeInsets.zero,
-                onPressed: () => updateTrackMix(track.id, isSolo: !isSolo),
-                icon: Icon(
-                  isSolo ? Icons.headphones : Icons.headphones_outlined,
-                  size: 16,
-                  color: isSolo ? Theme.of(context).colorScheme.primary : null,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _soundFontModule() => ExpansionTile(
     leading: const Icon(Icons.piano),
