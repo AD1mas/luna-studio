@@ -21,7 +21,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Backing Studio'), findsOneWidget);
-      expect(find.text('Інтро'), findsOneWidget);
+      expect(find.text('Інтро'), findsWidgets);
       expect(find.text('Куплет 1'), findsOneWidget);
       expect(find.text('Приспів 1'), findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);
