@@ -46,6 +46,8 @@ void main() {
       await tester.pump();
       expect(find.text('110%'), findsOneWidget);
 
+      await tester.tap(find.byTooltip('Інструменти'));
+      await tester.pumpAndSettle();
       final confirmButton = tester.widget<OutlinedButton>(
         find.widgetWithText(OutlinedButton, 'Підтвердити акорди'),
       );
@@ -53,6 +55,8 @@ void main() {
       confirmButton.onPressed!();
       await tester.pumpAndSettle();
       expect(find.text('Підтверджено'), findsOneWidget);
+      await tester.tap(find.byTooltip('Таймлайн сегментів'));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('Створити бекінг'));
       await tester.pumpAndSettle();
