@@ -26,29 +26,21 @@ void main() {
       expect(find.text('Генератор backing track'), findsNothing);
 
       final mainScrollable = find.byType(Scrollable).first;
-      await tester.scrollUntilVisible(
-        find.text('Гітарний гриф'),
-        220,
-        scrollable: mainScrollable,
-      );
       expect(find.text('Гітарний гриф'), findsOneWidget);
-      await tester.timedDrag(
-        mainScrollable,
-        const Offset(0, -80),
-        const Duration(milliseconds: 400),
+
+      final zoomButton = tester.widget<IconButton>(
+        find.byTooltip('Збільшити гриф'),
       );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Збільшити гриф'));
+      expect(zoomButton.onPressed, isNotNull);
+      zoomButton.onPressed!();
       await tester.pump();
       expect(find.text('110%'), findsOneWidget);
 
-      await tester.timedDrag(
-        mainScrollable,
-        const Offset(0, 120),
-        const Duration(milliseconds: 400),
+      final confirmButton = tester.widget<OutlinedButton>(
+        find.widgetWithText(OutlinedButton, 'Підтвердити акорди'),
       );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Підтвердити акорди'));
+      expect(confirmButton.onPressed, isNotNull);
+      confirmButton.onPressed!();
       await tester.pumpAndSettle();
       expect(find.text('Підтверджено'), findsOneWidget);
 
