@@ -482,5 +482,4 @@ class GenrePatternGenerator {
       });
     return arrangement.copyWith(notes: notes);
   }
-  }
 }
