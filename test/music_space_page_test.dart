@@ -23,6 +23,11 @@ void main() {
       expect(find.text('Backing Studio'), findsOneWidget);
       expect(find.text('Гармонія'), findsWidgets);
       expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byTooltip('Таймлайн сегментів'), findsOneWidget);
+      expect(find.byTooltip('Повна звукова доріжка'), findsOneWidget);
+      expect(find.byTooltip('Інструменти'), findsOneWidget);
+      expect(find.byTooltip('Згорнути панель'), findsNothing);
+      expect(find.byTooltip('Змінити ширину панелі'), findsNothing);
       expect(find.text('Генератор backing track'), findsNothing);
 
       final mainScrollable = find.byType(Scrollable).first;
@@ -56,6 +61,7 @@ void main() {
       await tester.tap(find.text('Створити бекінг'));
       await tester.pumpAndSettle();
       expect(find.text('Згенерувати акомпанемент'), findsNothing);
+      expect(find.text('ГЕНЕРАЦІЯ БЕКІНГУ'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('ТАЙМЛАЙН СЕГМЕНТА'),
         220,
@@ -88,7 +94,7 @@ void main() {
     });
   }
 
-  testWidgets('workspace panels can collapse and restore their compact state', (
+  testWidgets('workspace navigation switches between focused work areas', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
@@ -99,13 +105,16 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: MusicWorkspacePage()));
     await tester.pumpAndSettle();
 
-    final collapseButton = find.byTooltip('Згорнути панель').first;
-    await tester.ensureVisible(collapseButton);
-    await tester.tap(collapseButton);
+    expect(find.text('ГЕНЕРАЦІЯ БЕКІНГУ'), findsOneWidget);
+    await tester.tap(find.byTooltip('Повна звукова доріжка'));
     await tester.pumpAndSettle();
+    expect(find.text('ГЕНЕРАЦІЯ БЕКІНГУ'), findsNothing);
+    expect(find.text('ТАЙМЛАЙН СЕГМЕНТА'), findsOneWidget);
 
-    expect(find.text('Гармонія'), findsWidgets);
-    expect(find.byTooltip('Згорнути панель'), findsNWidgets(6));
+    await tester.tap(find.byTooltip('Інструменти'));
+    await tester.pumpAndSettle();
+    expect(find.text('MASTER'), findsOneWidget);
+    expect(find.text('ГЕНЕРАЦІЯ БЕКІНГУ'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
