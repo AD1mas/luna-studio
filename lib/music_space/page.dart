@@ -46,7 +46,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   bool playing = false;
   bool looping = true;
   bool minorMode = true;
-  bool automaticKey = true;
+  bool automaticKey = false;
   bool chordsConfirmed = false;
   bool arrangementDirty = true;
   double fretboardZoom = 1;
@@ -369,6 +369,13 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       if (mounted) setState(() => keyCandidates = []);
     }
   }
+
+  MusicalScale _scaleForGenre() => switch (style) {
+    BackingStyle.blues => MusicalScale.blues,
+    BackingStyle.rock => MusicalScale.minorPentatonic,
+    BackingStyle.ballad => minorMode ? MusicalScale.naturalMinor : MusicalScale.major,
+    BackingStyle.acoustic => minorMode ? MusicalScale.minorPentatonic : MusicalScale.majorPentatonic,
+  };
 
   List<String> get chordTokens => progression.text
       .replaceAll(',', ' ')
@@ -1085,7 +1092,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _PinnedWorkspaceHeader(
-                    height: fretboardSettingsExpanded ? 430 : 350,
+                    height: 350 + (fretboardZoom - 1) * 180 + (fretboardSettingsExpanded ? 80 : 0),
                     child: Material(
                       color: Theme.of(context).colorScheme.surface,
                       child: Padding(
@@ -1251,8 +1258,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         : null;
     return FretboardView(
       frets: 17,
-      cellWidth: (expanded ? 42 : 32) * fretboardZoom,
-      cellHeight: (expanded ? 38 : 34) * fretboardZoom,
+      cellWidth: (expanded ? 38 : 32) * fretboardZoom,
+      cellHeight: (expanded ? 30 : 30) * fretboardZoom,
       fingering: fingering,
       showAllNotes: !showScaleOnly && !showChordShape,
       showMutedNotes: showScaleOnly || showChordShape,
@@ -1528,8 +1535,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       children: [
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Підбирати після підтвердження акордів'),
-          subtitle: const Text('Аналіз не запускається під час набору.'),
+          title: const Text('Автоматично визначати тональність за акордами'),
+          subtitle: const Text('Вимкнено: обрана тональність залишається головною.'),
           value: automaticKey,
           onChanged: (value) {
             setState(() => automaticKey = value);
