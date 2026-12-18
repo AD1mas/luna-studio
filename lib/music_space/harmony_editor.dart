@@ -33,7 +33,6 @@ class HarmonyEditor extends StatelessWidget {
   final String? detectedKeyLabel;
 
   @override
-  @override
   Widget build(BuildContext context) => Card(
     margin: const EdgeInsets.only(bottom: 12),
     child: Padding(
@@ -145,15 +144,7 @@ class HarmonyEditor extends StatelessWidget {
                 icon: const Icon(Icons.verified_outlined),
                 label: const Text('Підтвердити акорди'),
               ),
-              if (detectedKeyLabel != null && chordsConfirmed)
-                SizedBox(
-                  width: 220,
-                  child: Text(
-                    detectedKeyLabel!,
-                    style: Theme.of(context).textTheme.bodySmall,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
+
             ],
           ),
         ],
