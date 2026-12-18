@@ -851,7 +851,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         updated,
         looping: useLoop,
         fromTick: fromTick,
-        masterVolume: _masterVolume,
+        masterVolume: volume,
       );
       if (mounted) setState(() => playing = audio.isPlaying);
     } catch (exception) {
@@ -1147,6 +1147,13 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       ],
     ),
   );
+
+  Chord? get selectedChord {
+    final tokens = chordTokens;
+    if (tokens.isEmpty) return null;
+    final index = selectedChordIndex.clamp(0, tokens.length - 1).toInt();
+    return Chord.parse(tokens[index]);
+  }
 
   Widget _workspaceFretboard({required bool expanded}) {
     final chord = selectedChord;
@@ -1501,7 +1508,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
 
   Widget _mixerModule() => MixerWorkspace(
     tracks: arrangement?.tracks ?? defaultTracks,
-    masterVolume: volume,
+    masterVolume: _masterVolume,
     trackVolumes: trackVolumes,
     muted: muted,
     solo: solo,
