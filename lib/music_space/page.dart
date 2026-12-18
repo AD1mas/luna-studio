@@ -1976,7 +1976,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
 
   Widget _arrangementOverview() {
     final current = arrangement;
-    final stepsPerBeat = 16 ~/ (current?.meterDenominator ?? meterDenominator);
+    final previewStepsPerBeat = 16 ~/ (current?.meterDenominator ?? meterDenominator);
     if (current == null) {
       return Card(
         margin: const EdgeInsets.only(bottom: 12),
@@ -2055,7 +2055,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                                     Expanded(
                                       child: Row(
                                         children: [
-                                          for (var step = 0; step < stepsPerBeat; step++)
+                                          for (var step = 0; step < previewStepsPerBeat; step++)
                                             Expanded(
                                               child: Container(
                                                 height: 25,
