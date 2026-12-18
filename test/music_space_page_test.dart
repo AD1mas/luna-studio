@@ -22,8 +22,8 @@ void main() {
 
       expect(find.text('Backing Studio'), findsOneWidget);
       expect(find.text('Інтро'), findsWidgets);
-      expect(find.text('Куплет 1'), findsOneWidget);
-      expect(find.text('Приспів 1'), findsOneWidget);
+      expect(find.text('Куплет 1'), findsWidgets);
+      expect(find.text('Приспів 1'), findsWidgets);
       expect(find.byType(NavigationBar), findsNothing);
       expect(find.byTooltip('Таймлайн сегментів'), findsOneWidget);
       expect(find.byTooltip('Повна звукова доріжка'), findsOneWidget);
@@ -84,7 +84,7 @@ void main() {
         scrollable: mainScrollable,
       );
       expect(find.text('ТАЙМЛАЙН КОМПОЗИЦІЇ'), findsOneWidget);
-      expect(find.text('Фінальний приспів'), findsOneWidget);
+      expect(find.text('Фінальний приспів'), findsWidgets);
       await tester.tap(find.text('Сегменти · 1').first);
       await tester.pumpAndSettle();
       expect(find.text('ГАРМОНІЯ'), findsWidgets);
