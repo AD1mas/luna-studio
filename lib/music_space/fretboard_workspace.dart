@@ -168,7 +168,7 @@ class FretboardWorkspace extends StatelessWidget {
             );
           }
         },
-        child: fretboard,
+        child: RepaintBoundary(child: fretboard),
       ),
       const SizedBox(height: 3),
       Text(
