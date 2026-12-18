@@ -3,6 +3,11 @@ import 'package:luna_studio/music/music.dart';
 import 'package:luna_studio/music/book.dart';
 
 void main() {
+  test('new songs use the 120 BPM starter tempo', () {
+    final song = Song('Нова пісня', '', '');
+    expect(song.bpm, 120);
+  });
+
   test('strumming distinguishes muted hits from rests', () {
     expect(validRhythm('strum', ['down', 'mute', 'rest', 'up']), isTrue);
     expect(validRhythm('strum', ['down', 'silence']), isFalse);
