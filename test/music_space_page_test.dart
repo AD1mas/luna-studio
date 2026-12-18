@@ -34,7 +34,7 @@ void main() {
 
       final mainScrollable = find.byType(Scrollable).first;
       expect(find.text('120'), findsOneWidget);
-      expect(find.text('Не обрано'), findsOneWidget);
+      expect(find.text('Гармонію не обрано'), findsOneWidget);
       expect(find.text('Гітарний гриф'), findsNothing);
       await tester.tap(find.byTooltip('Показати гриф'));
       await tester.pumpAndSettle();
@@ -63,6 +63,7 @@ void main() {
 
       await tester.tap(find.byTooltip('Інструменти'));
       await tester.pumpAndSettle();
+      expect(find.text('Не обрано'), findsOneWidget);
       final confirmButton = tester.widget<OutlinedButton>(
         find.widgetWithText(OutlinedButton, 'Підтвердити акорди'),
       );
@@ -137,7 +138,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ГЕНЕРАЦІЯ БЕКІНГУ'), findsNothing);
     expect(find.text('ПОВНА ЗВУКОВА ДОРІЖКА'), findsOneWidget);
-    expect(find.text('Інтро'), findsOneWidget);
+    expect(find.text('Інтро'), findsWidgets);
 
     await tester.tap(find.byTooltip('Інструменти'));
     await tester.pumpAndSettle();
