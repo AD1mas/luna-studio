@@ -35,6 +35,14 @@ void main() {
         containsAll(ArrangementTrackKind.values.take(4)),
       );
       expect(arrangement.notes, isNotEmpty);
+      final simultaneousTracks = arrangement.notes
+          .where((note) => note.startTick == 0)
+          .map((note) => note.trackId)
+          .toSet();
+      expect(
+        simultaneousTracks,
+        containsAll(['percussion', 'bass', 'harmony']),
+      );
       expect(arrangement.notes.every((note) => note.startTick >= 0), isTrue);
       expect(
         arrangement.notes.every(
@@ -43,6 +51,61 @@ void main() {
         ),
         isTrue,
       );
+    });
+
+    test(
+      'stores source chords and creates a full General MIDI drum vocabulary',
+      () {
+        final arrangement = GenrePatternGenerator.generate(
+          id: 'rock-kit',
+          songId: 'preview',
+          name: 'Rock kit',
+          chords: [Chord.parse('Am')!, Chord.parse('F')!],
+          bpm: 110,
+          beatsPerBar: 4,
+          style: BackingStyle.rock,
+          barsPerChord: 1,
+          keyRoot: 9,
+          keyMode: MusicalMode.minor,
+        );
+
+        final drumNotes = arrangement.notes
+            .where((note) => note.trackId == 'percussion')
+            .map((note) => note.midi)
+            .toSet();
+
+        expect(arrangement.sourceChords, ['Am', 'F']);
+        expect(arrangement.generatorStyle, 'rock');
+        expect(arrangement.barsPerChord, 1);
+        expect(drumNotes, containsAll([36, 38, 42, 46, 47, 49]));
+      },
+    );
+
+    test('uses ascending chord voicings and honors slash-bass notes', () {
+      final arrangement = GenrePatternGenerator.generate(
+        id: 'voicing',
+        songId: 'preview',
+        name: 'Voicing',
+        chords: [Chord.parse('Am/C')!],
+        bpm: 100,
+        beatsPerBar: 4,
+        style: BackingStyle.rock,
+        barsPerChord: 1,
+        keyRoot: 9,
+        keyMode: MusicalMode.minor,
+      );
+      final firstHarmony =
+          arrangement.notes
+              .where((note) => note.trackId == 'harmony' && note.startTick == 0)
+              .map((note) => note.midi)
+              .toList()
+            ..sort();
+      final firstBass = arrangement.notes.firstWhere(
+        (note) => note.trackId == 'bass',
+      );
+
+      expect(firstHarmony, [57, 60, 64]);
+      expect(firstBass.midi, 36);
     });
 
     test('supports compound 6/8 meter on the same quarter-note clock', () {

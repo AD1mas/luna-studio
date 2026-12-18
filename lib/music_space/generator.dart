@@ -10,6 +10,22 @@ class GenrePatternGenerator {
   static const _minor = [0, 2, 3, 5, 7, 8, 10];
   static const _blues = [0, 3, 5, 6, 7, 10];
 
+  /// Builds a compact ascending chord voicing instead of stacking pitch
+  /// classes in unrelated octaves (e.g. A3-C3-E3).
+  static List<int> _chordVoicing(Chord chord) {
+    final result = <int>[];
+    var previous = 47;
+    for (final pitchClass in chord.tones) {
+      var midi = 48 + pitchClass;
+      while (midi <= previous) {
+        midi += 12;
+      }
+      result.add(midi);
+      previous = midi;
+    }
+    return result;
+  }
+
   static MusicArrangement generate({
     required String id,
     required String songId,
@@ -128,7 +144,7 @@ class GenrePatternGenerator {
           trackId: 'harmony',
           startTick: tick + (strum ? voice * (beatTicks ~/ 48) : 0),
           durationTicks: duration,
-          midi: 48 + tones[voice],
+          midi: tones[voice],
           velocity: velocity * (voice == 0 ? 1 : .92),
         );
       }
@@ -137,8 +153,9 @@ class GenrePatternGenerator {
     for (var chordIndex = 0; chordIndex < chords.length; chordIndex++) {
       final chord = chords[chordIndex];
       final chordStart = chordIndex * barsPerChord * barTicks;
-      final chordTones = chord.tones;
-      final bassRoot = 36 + chord.root;
+      final chordPitchClasses = chord.tones;
+      final chordTones = _chordVoicing(chord);
+      final bassRoot = 36 + (chord.bass ?? chord.root);
       final bassFifth = 36 + (chord.root + 7) % 12;
 
       for (var bar = 0; bar < barsPerChord; bar++) {
@@ -154,15 +171,18 @@ class GenrePatternGenerator {
           // Bass movement follows the groove, not just a repeated root note.
           final bassOn = switch (style) {
             BackingStyle.ballad => beat == 0 || beat == midpoint,
-            BackingStyle.blues =>
-              beat == 0 || beat == midpoint || (beatsPerBar == 4 && beat == 3),
+            BackingStyle.blues => true,
             BackingStyle.rock => strong,
             BackingStyle.acoustic => beat == 0 || beat == midpoint,
           };
           if (bassOn) {
             final isRoot = beat == 0;
             final passing =
-                style == BackingStyle.blues && beatsPerBar == 4 && beat == 3;
+                style == BackingStyle.blues &&
+                beatsPerBar == 4 &&
+                bar == barsPerChord - 1 &&
+                beat == beatsPerBar - 1 &&
+                chordIndex < chords.length - 1;
             add(
               trackId: 'bass',
               startTick: at,
@@ -171,6 +191,8 @@ class GenrePatternGenerator {
                       .round(),
               midi: passing
                   ? bassRoot - 1
+                  : style == BackingStyle.blues
+                  ? bassRoot + const [0, 7, 9, 10, 7, 10, 9][beat % 7]
                   : isRoot
                   ? bassRoot
                   : bassFifth,
@@ -235,7 +257,8 @@ class GenrePatternGenerator {
             BackingStyle.blues => beat.isOdd,
           };
           if (melodyOn) {
-            final chordTone = chordTones[(beat + bar) % chordTones.length];
+            final chordTone =
+                chordPitchClasses[(beat + bar) % chordPitchClasses.length];
             final rawPitch = style == BackingStyle.blues
                 ? 72 + chord.root + _blues[(beat + bar) % _blues.length]
                 : 72 + chordTone;
@@ -293,12 +316,39 @@ class GenrePatternGenerator {
                 ? beat.isEven || compoundSixEight
                 : true;
             if (hatOn) {
+              final openHat =
+                  style == BackingStyle.rock && beat == beatsPerBar - 1;
               add(
                 trackId: 'percussion',
                 startTick: at,
-                durationTicks: 72,
-                midi: 42,
+                durationTicks: openHat ? 180 : 72,
+                midi: openHat ? 46 : 42,
                 velocity: style == BackingStyle.ballad ? .2 : .34,
+              );
+            }
+
+            // A crash marks the beginning of the first generated section.
+            if (chordIndex == 0 && bar == 0 && beat == 0) {
+              add(
+                trackId: 'percussion',
+                startTick: at,
+                durationTicks: 600,
+                midi: 49,
+                velocity: style == BackingStyle.rock ? .68 : .48,
+              );
+            }
+
+            // Short tom pickup into each new chord after the first one.
+            if (style != BackingStyle.ballad &&
+                bar == barsPerChord - 1 &&
+                beat == beatsPerBar - 1 &&
+                chordIndex < chords.length - 1) {
+              add(
+                trackId: 'percussion',
+                startTick: at,
+                durationTicks: 150,
+                midi: style == BackingStyle.rock ? 47 : 45,
+                velocity: style == BackingStyle.rock ? .42 : .28,
               );
             }
             if (meterDenominator == 4 &&
@@ -343,6 +393,9 @@ class GenrePatternGenerator {
       loopEndTick: loopEndTick,
       keyRoot: keyRoot,
       keyMode: keyMode,
+      sourceChords: chords.map((chord) => chord.label).toList(growable: false),
+      generatorStyle: style.name,
+      barsPerChord: barsPerChord,
       tracks: tracks,
       notes: notes,
     );

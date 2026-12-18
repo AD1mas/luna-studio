@@ -1,5 +1,5 @@
 import 'dart:math';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const accent = Color(0xffcfb2ff),
     mint = Color(0xff92e1ce),

@@ -34,6 +34,7 @@ class ArrangementAudioBackend {
   bool _looping = true;
   bool _playing = false;
   bool _scheduling = false;
+  Completer<void>? _schedulingDone;
   bool _schedulingComplete = false;
   Duration _baseTime = Duration.zero;
   int _startTick = 0;
@@ -150,7 +151,13 @@ class ArrangementAudioBackend {
         final sourceKey = 'wave_${note.midi}_$harmonic';
         var source = _waveformSources[sourceKey];
         if (source == null) {
-          source = await _engine.loadWaveform(WaveForm.sin, false, 1, 0);
+          final waveform = switch (track.kind) {
+            ArrangementTrackKind.bass => WaveForm.triangle,
+            ArrangementTrackKind.chords => WaveForm.saw,
+            ArrangementTrackKind.melody => WaveForm.sin,
+            _ => WaveForm.triangle,
+          };
+          source = await _engine.loadWaveform(waveform, false, 1, 0);
           _engine.setWaveformFreq(
             source,
             _frequency(note.midi) * (harmonic + 1),
@@ -239,6 +246,9 @@ class ArrangementAudioBackend {
     final arrangement = _arrangement;
     if (arrangement == null) return;
     _scheduling = true;
+    final requestId = _requestId;
+    final completion = Completer<void>();
+    _schedulingDone = completion;
     try {
       final elapsed = _engine.getEngineTime() - _baseTime;
       final currentOffset = elapsed.isNegative
@@ -246,8 +256,12 @@ class ArrangementAudioBackend {
           : _ticksForDuration(elapsed, arrangement.bpm);
       if (!_schedulingComplete) {
         final lookAheadTicks = _ticksForDuration(_lookAhead, arrangement.bpm);
-        await _scheduleUntil(currentOffset + lookAheadTicks);
+        await _scheduleUntil(
+          currentOffset + lookAheadTicks,
+          requestId: requestId,
+        );
       }
+      if (requestId != _requestId || !_playing) return;
       if (!_looping &&
           !elapsed.isNegative &&
           currentOffset >= arrangement.loopEndTick - _startTick) {
@@ -263,22 +277,36 @@ class ArrangementAudioBackend {
       }
     } finally {
       _scheduling = false;
+      if (identical(_schedulingDone, completion)) _schedulingDone = null;
+      completion.complete();
     }
   }
 
-  Future<void> _scheduleUntil(int targetOffset) async {
+  Future<void> _scheduleUntil(
+    int targetOffset, {
+    required int requestId,
+  }) async {
     final arrangement = _arrangement!;
     final audibleTracks = _activeTracks;
-    while (_nextOffsetTick < targetOffset && !_schedulingComplete) {
+    while (_nextOffsetTick < targetOffset &&
+        !_schedulingComplete &&
+        _playing &&
+        requestId == _requestId) {
       final chunkStart = _nextLocalTick;
       final offsetStart = _nextOffsetTick;
       final available = arrangement.loopEndTick - chunkStart;
       final step = min(targetOffset - _nextOffsetTick, available);
       if (step <= 0) break;
       final chunkEnd = chunkStart + step;
+      final pendingVoices = <Future<void>>[];
 
+      // Dispatch every event in this time window together. Each voice keeps
+      // its own absolute engine timestamp, so chords, bass and drums overlap
+      // instead of waiting for the previous instrument's async setup.
       while (_noteCursor < _orderedNotes.length &&
-          _orderedNotes[_noteCursor].startTick < chunkEnd) {
+          _orderedNotes[_noteCursor].startTick < chunkEnd &&
+          _playing &&
+          requestId == _requestId) {
         final note = _orderedNotes[_noteCursor++];
         if (note.startTick < chunkStart || note.velocity <= 0) continue;
         final track = audibleTracks[note.trackId];
@@ -290,51 +318,21 @@ class ArrangementAudioBackend {
           note.durationTicks,
           arrangement.bpm,
         );
-
-        final preset = _trackPresets[track.id];
-        final bank = _soundFontBank;
-        if (preset != null && bank != null) {
-          try {
-            final voice = await bank.play(
-              preset: preset,
-              midi: note.midi,
-              velocity: (note.velocity * 127).round().clamp(1, 127).toInt(),
-              volume: note.velocity * track.volume * .78,
-              atTime: atTime,
-              duration: noteDuration,
-            );
-            if (voice.handles.isNotEmpty) {
-              _handles.addAll(voice.handles);
-              continue;
-            }
-          } catch (_) {
-            // Keep the procedural instrument as a fallback for this note.
-          }
-        }
-
-        final layers =
-            _sources[_sourceKey(track, note)] ?? await _sourceFor(track, note);
-        if (layers.isEmpty) continue;
-
-        for (final layer in layers) {
-          final voiceDuration = layer.duration ?? noteDuration;
-          final targetVolume = note.velocity * track.volume * .22 * layer.gain;
-          final handle = _engine.playScheduled(
-            layer.source,
-            atTime,
-            duration: voiceDuration,
-            volume: 0,
-          );
-          _scheduleEnvelope(
-            handle: handle,
+        pendingVoices.add(
+          _scheduleNoteVoice(
+            note: note,
+            track: track,
             atTime: atTime,
-            duration: voiceDuration,
-            targetVolume: targetVolume,
-            percussion: track.kind == ArrangementTrackKind.percussion,
-          );
-          _handles.add(handle);
-        }
+            noteDuration: noteDuration,
+            requestId: requestId,
+          ),
+        );
       }
+
+      if (pendingVoices.isNotEmpty) {
+        await Future.wait(pendingVoices);
+      }
+      if (!_playing || requestId != _requestId) return;
 
       _nextLocalTick = chunkEnd;
       _nextOffsetTick += step;
@@ -346,6 +344,59 @@ class ArrangementAudioBackend {
           _schedulingComplete = true;
         }
       }
+    }
+  }
+
+  Future<void> _scheduleNoteVoice({
+    required ArrangementNote note,
+    required ArrangementTrack track,
+    required Duration atTime,
+    required Duration noteDuration,
+    required int requestId,
+  }) async {
+    if (!_playing || requestId != _requestId) return;
+    final preset = _trackPresets[track.id];
+    final bank = _soundFontBank;
+    if (preset != null && bank != null) {
+      try {
+        final voice = await bank.play(
+          preset: preset,
+          midi: note.midi,
+          velocity: (note.velocity * 127).round().clamp(1, 127).toInt(),
+          volume: note.velocity * track.volume * .78,
+          atTime: atTime,
+          duration: noteDuration,
+        );
+        if (voice.handles.isNotEmpty) {
+          _handles.addAll(voice.handles);
+          return;
+        }
+      } catch (_) {
+        // Keep the procedural instrument as a fallback for this note.
+      }
+    }
+
+    final layers =
+        _sources[_sourceKey(track, note)] ?? await _sourceFor(track, note);
+    if (!_playing || requestId != _requestId) return;
+    for (final layer in layers) {
+      final voiceDuration = layer.duration ?? noteDuration;
+      final baseGain = track.kind == ArrangementTrackKind.percussion ? .5 : .42;
+      final targetVolume = note.velocity * track.volume * baseGain * layer.gain;
+      final handle = _engine.playScheduled(
+        layer.source,
+        atTime,
+        duration: voiceDuration,
+        volume: 0,
+      );
+      _scheduleEnvelope(
+        handle: handle,
+        atTime: atTime,
+        duration: voiceDuration,
+        targetVolume: targetVolume,
+        percussion: track.kind == ArrangementTrackKind.percussion,
+      );
+      _handles.add(handle);
     }
   }
 
@@ -414,6 +465,8 @@ class ArrangementAudioBackend {
     _playing = false;
     _schedulingComplete = false;
     _activeTracks = {};
+    final schedulingDone = _schedulingDone;
+    if (schedulingDone != null) await schedulingDone.future;
     final engine = _engineInstance;
     if (engine != null && engine.isInitialized && _handles.isNotEmpty) {
       final handles = List<SoundHandle>.of(_handles);
@@ -552,11 +605,18 @@ class ArrangementAudioBackend {
       440 * pow(2, (midi - 69) / 12).toDouble();
 
   static Duration _drumDuration(int midi) => switch (midi) {
-    36 => const Duration(milliseconds: 160),
-    38 => const Duration(milliseconds: 130),
-    _ => const Duration(milliseconds: 45),
+    36 => const Duration(milliseconds: 240),
+    38 => const Duration(milliseconds: 190),
+    42 => const Duration(milliseconds: 55),
+    45 => const Duration(milliseconds: 210),
+    46 => const Duration(milliseconds: 240),
+    47 => const Duration(milliseconds: 180),
+    49 => const Duration(milliseconds: 680),
+    _ => const Duration(milliseconds: 100),
   };
 
+  /// Deterministic synthesized drum voices with distinct transient/envelope
+  /// profiles. MIDI note numbers follow the General MIDI percussion map.
   static Uint8List _drumSample(int midi) {
     const sampleRate = 22050;
     final duration = _drumDuration(midi);
@@ -586,26 +646,46 @@ class ArrangementAudioBackend {
     for (var i = 0; i < frames; i++) {
       final t = i / sampleRate;
       final progress = i / frames;
-      final phase =
-          2 *
-          pi *
-          switch (midi) {
-            36 => 58.0,
-            38 => 185.0,
-            _ => 7200.0,
-          } *
-          t;
       final noise = _noise(i);
       final wave = switch (midi) {
-        36 => sin(phase * (1 + 3 * exp(-28 * t))) * exp(-18 * t),
+        // Kick: short click plus a fast downward pitch sweep and sub body.
+        36 =>
+          (sin(2 * pi * (48 * t + 75 * (1 - exp(-30 * t)) / 30)) *
+                  exp(-13 * t) *
+                  .9) +
+              noise * exp(-95 * t) * .16,
+        // Snare: noisy wires over a tuned low-mid shell.
         38 =>
-          (sin(phase) * .45 + sin(phase * 2.7) * .2 + noise * .5) *
-              exp(-22 * t),
-        _ => (noise * .7 + sin(phase) * .3) * exp(-55 * t),
+          (noise * .68 * exp(-19 * t)) +
+              (sin(2 * pi * 185 * t) * .28 * exp(-24 * t)) +
+              (sin(2 * pi * 330 * t) * .12 * exp(-32 * t)),
+        // Closed and open hats: metallic inharmonic partials plus noise.
+        42 || 46 =>
+          (noise * .62 +
+                  sin(2 * pi * 7130 * t) * .2 +
+                  sin(2 * pi * 9310 * t) * .12 +
+                  sin(2 * pi * 11700 * t) * .08) *
+              exp(-(midi == 42 ? 82 : 13) * t),
+        // Low/mid toms.
+        45 || 47 =>
+          (sin(2 * pi * (midi == 45 ? 92 : 132) * t) * .72 + noise * .18) *
+              exp(-15 * t),
+        // Crash: bright noisy wash with a long, soft decay.
+        49 =>
+          (noise * .72 +
+                  sin(2 * pi * 6100 * t) * .12 +
+                  sin(2 * pi * 8700 * t) * .1 +
+                  sin(2 * pi * 10300 * t) * .08) *
+              exp(-5.8 * t),
+        _ => noise * exp(-28 * t),
       };
-      final attack = min(1.0, t / .008).toDouble();
-      final release = pow(max(0.0, 1 - progress), 2.4).toDouble();
-      final sample = (wave * attack * release * .8 * 30000)
+      final attack = min(1.0, t / (midi == 49 ? .012 : .002)).toDouble();
+      final release = switch (midi) {
+        49 => pow(max(0.0, 1 - progress), .65).toDouble(),
+        42 => pow(max(0.0, 1 - progress), 1.4).toDouble(),
+        _ => pow(max(0.0, 1 - progress), 1.8).toDouble(),
+      };
+      final sample = (wave * attack * release * .78 * 30000)
           .round()
           .clamp(-32768, 32767)
           .toInt();

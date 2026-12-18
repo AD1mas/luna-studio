@@ -174,6 +174,74 @@ void main() {
       expect(events.map((event) => event.note.id), ['bass_event']);
     });
 
+    test('muting percussion keeps bass, harmony and melody audible', () {
+      const arrangement = MusicArrangement(
+        id: 'muted-drums',
+        songId: 'song',
+        name: 'Backing mix',
+        loopEndTick: 960,
+        tracks: [
+          ArrangementTrack(
+            id: 'percussion',
+            name: 'Drums',
+            kind: ArrangementTrackKind.percussion,
+            muted: true,
+          ),
+          ArrangementTrack(
+            id: 'bass',
+            name: 'Bass',
+            kind: ArrangementTrackKind.bass,
+          ),
+          ArrangementTrack(
+            id: 'harmony',
+            name: 'Harmony',
+            kind: ArrangementTrackKind.chords,
+          ),
+          ArrangementTrack(
+            id: 'melody',
+            name: 'Melody',
+            kind: ArrangementTrackKind.melody,
+          ),
+        ],
+        notes: [
+          ArrangementNote(
+            id: 'kick',
+            trackId: 'percussion',
+            startTick: 0,
+            durationTicks: 120,
+            midi: 36,
+          ),
+          ArrangementNote(
+            id: 'bass',
+            trackId: 'bass',
+            startTick: 0,
+            durationTicks: 240,
+            midi: 36,
+          ),
+          ArrangementNote(
+            id: 'chord',
+            trackId: 'harmony',
+            startTick: 0,
+            durationTicks: 480,
+            midi: 60,
+          ),
+          ArrangementNote(
+            id: 'lead',
+            trackId: 'melody',
+            startTick: 0,
+            durationTicks: 240,
+            midi: 72,
+          ),
+        ],
+      );
+      final transport = ArrangementTransport(arrangement);
+      transport.start();
+
+      final events = transport.advanceByTicks(1);
+
+      expect(events.map((event) => event.note.id), ['bass', 'chord', 'lead']);
+    });
+
     test('can query events without advancing transport state', () {
       final transport = ArrangementTransport(fixture());
 

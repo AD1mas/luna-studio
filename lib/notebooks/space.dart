@@ -1,5 +1,5 @@
 import '../shared/appearance.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../shared/art.dart';
 import '../sync/cloud.dart';

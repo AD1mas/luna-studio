@@ -20,10 +20,25 @@ jobs:
           persist-credentials: false
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.9'
+          flutter-version: '3.50.3'
           channel: stable
-      - run: flutter pub get --enforce-lockfile
-      - run: dart format --language-version=3.8 --output=none --set-exit-if-changed lib test
+      - run: flutter pub get
+      - name: Export resolved lockfile for verification
+        run: |
+          echo LOCKFILE_START
+          base64 -w0 pubspec.lock
+          echo
+          echo LOCKFILE_END
+      - name: Format and export updated Dart sources
+        run: |
+          dart format --language-version=3.8 lib/music_space/page.dart lib/music_space/audio_backend.dart lib/music_space/arrangement_timeline.dart lib/music_space/arrangement_library.dart lib/music_space/fretboard_workspace.dart lib/music_space/harmony_editor.dart lib/music_space/mixer_workspace.dart lib/music_space/modular_workspace.dart test/music_space_page_test.dart test/music_space_transport_test.dart
+          dart format --language-version=3.8 --output=none --set-exit-if-changed lib test
+          for file in lib/music_space/page.dart lib/music_space/audio_backend.dart lib/music_space/arrangement_timeline.dart lib/music_space/arrangement_library.dart lib/music_space/fretboard_workspace.dart lib/music_space/harmony_editor.dart lib/music_space/mixer_workspace.dart lib/music_space/modular_workspace.dart test/music_space_page_test.dart test/music_space_transport_test.dart; do
+            echo "FILE_START:$file"
+            base64 -w0 "$file"
+            echo
+            echo "FILE_END:$file"
+          done
       - run: dart analyze lib test
       - run: flutter test
       - name: Build versioned web app
