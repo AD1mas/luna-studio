@@ -37,15 +37,14 @@ void main() {
         180,
         scrollable: mainScrollable,
       );
+      await tester.drag(mainScrollable, const Offset(0, -180));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Збільшити гриф'));
       await tester.pump();
       expect(find.text('110%'), findsOneWidget);
 
-      await tester.scrollUntilVisible(
-        find.text('Підтвердити акорди'),
-        220,
-        scrollable: mainScrollable,
-      );
+      await tester.drag(mainScrollable, const Offset(0, 260));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Підтвердити акорди'));
       await tester.pumpAndSettle();
       expect(find.text('Підтверджено'), findsOneWidget);
