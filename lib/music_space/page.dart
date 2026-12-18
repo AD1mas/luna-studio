@@ -58,6 +58,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   String? soundFontFilename;
   final Map<String, Preset?> selectedPresets = {};
   double volume = .8;
+  final ValueNotifier<double> _masterVolume = ValueNotifier<double>(.8);
   BackingStyle style = BackingStyle.acoustic;
   MusicalScale scale = MusicalScale.naturalMinor;
   MusicArrangement? arrangement;
@@ -173,6 +174,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     progression.dispose();
     workspaceFretboardScroll.dispose();
     _playheadPosition.dispose();
+    _masterVolume.dispose();
     super.dispose();
   }
 
@@ -848,7 +850,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         updated,
         looping: useLoop,
         fromTick: fromTick,
-        masterVolume: volume,
+        masterVolume: _masterVolume,
       );
       if (mounted) setState(() => playing = audio.isPlaying);
     } catch (exception) {
@@ -922,21 +924,17 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
 
   void updateTrackVolume(String trackId, double value) {
     trackVolumes[trackId] = value;
-    final current = arrangement;
-    if (current != null) {
-      setState(() {
-        arrangement = current.copyWith(tracks: _applyMix(current.tracks));
-      });
-    } else {
-      setState(() {});
-    }
   }
 
   Future<void> commitTrackVolumeChange() async {
-    if (!playing || arrangement == null) return;
+    final current = arrangement;
+    if (current == null) return;
+    final updated = current.copyWith(tracks: _applyMix(current.tracks));
+    if (mounted) setState(() => arrangement = updated);
+    if (!playing) return;
     final position = audio.positionTick;
     await _restartPlayback(
-      updated: arrangement!,
+      updated: updated,
       fromTick: position,
       useLoop: looping,
     );
@@ -998,7 +996,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   }
 
   void updateMasterVolume(double value) {
-    setState(() => volume = value);
+    volume = value;
+    _masterVolume.value = value;
     unawaited(audio.setMasterVolume(value));
   }
 

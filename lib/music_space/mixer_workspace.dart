@@ -18,7 +18,7 @@ class MixerWorkspace extends StatelessWidget {
   });
 
   final List<ArrangementTrack> tracks;
-  final double masterVolume;
+  final ValueListenable<double> masterVolume;
   final Map<String, double> trackVolumes;
   final Map<String, bool> muted;
   final Map<String, bool> solo;
@@ -54,9 +54,12 @@ class MixerWorkspace extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                _MasterFader(
-                  volume: masterVolume,
-                  onChanged: onMasterVolumeChanged,
+                ValueListenableBuilder<double>(
+                  valueListenable: masterVolume,
+                  builder: (context, value, _) => _MasterFader(
+                    volume: value,
+                    onChanged: onMasterVolumeChanged,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 const SizedBox(height: 148, child: VerticalDivider(width: 1)),
@@ -131,7 +134,7 @@ class _MasterFader extends StatelessWidget {
   );
 }
 
-class _TrackFader extends StatelessWidget {
+class _TrackFader extends StatefulWidget {
   const _TrackFader({
     required this.track,
     required this.volume,
@@ -153,13 +156,26 @@ class _TrackFader extends StatelessWidget {
   final ValueChanged<bool> onSoloChanged;
 
   @override
+  State<_TrackFader> createState() => _TrackFaderState();
+}
+
+class _TrackFaderState extends State<_TrackFader> {
+  late double _volume = widget.volume;
+
+  @override
+  void didUpdateWidget(covariant _TrackFader oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.volume != widget.volume) _volume = widget.volume;
+  }
+
+  @override
   Widget build(BuildContext context) => SizedBox(
     width: 84,
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          track.name,
+          widget.track.name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.labelMedium,
@@ -173,45 +189,48 @@ class _TrackFader extends StatelessWidget {
             child: SizedBox(
               width: 118,
               child: Slider(
-                value: volume,
+                value: _volume,
                 min: 0,
                 max: 1,
                 divisions: 40,
-                onChanged: onVolumeChanged,
-                onChangeEnd: (_) => onVolumeChangeEnd(),
+                onChanged: (value) {
+                  setState(() => _volume = value);
+                  widget.onVolumeChanged(value);
+                },
+                onChangeEnd: (_) => widget.onVolumeChangeEnd(),
               ),
             ),
           ),
         ),
         Text(
-          '${(volume * 100).round()}%',
+          '${(_volume * 100).round()}%',
           style: Theme.of(context).textTheme.labelSmall,
         ),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             IconButton(
-              tooltip: muted ? 'Увімкнути доріжку' : 'Вимкнути доріжку',
+              tooltip: widget.muted ? 'Увімкнути доріжку' : 'Вимкнути доріжку',
               visualDensity: VisualDensity.compact,
               constraints: const BoxConstraints.tightFor(width: 30, height: 30),
               padding: EdgeInsets.zero,
-              onPressed: () => onMuteChanged(!muted),
+              onPressed: () => widget.onMuteChanged(!widget.muted),
               icon: Icon(
-                muted ? Icons.volume_off : Icons.volume_up,
+                widget.muted ? Icons.volume_off : Icons.volume_up,
                 size: 16,
               ),
             ),
             IconButton(
-              tooltip: solo ? 'Вимкнути Solo' : 'Слухати лише цю доріжку',
+              tooltip: widget.solo ? 'Вимкнути Solo' : 'Слухати лише цю доріжку',
               visualDensity: VisualDensity.compact,
               constraints: const BoxConstraints.tightFor(width: 30, height: 30),
               padding: EdgeInsets.zero,
-              onPressed: () => onSoloChanged(!solo),
+              onPressed: () => widget.onSoloChanged(!widget.solo),
               icon: Icon(
-                solo ? Icons.headphones : Icons.headphones_outlined,
+                widget.solo ? Icons.headphones : Icons.headphones_outlined,
                 size: 16,
-                color: solo ? Theme.of(context).colorScheme.primary : null,
               ),
+              color: widget.solo ? Theme.of(context).colorScheme.primary : null,
             ),
           ],
         ),

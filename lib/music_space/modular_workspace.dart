@@ -100,13 +100,17 @@ class _ModularWorkspaceState extends State<ModularWorkspace> {
   void _persistLayout() => unawaited(_writeLayout());
 
   Future<void> _writeLayout() async {
-    final data = jsonEncode({
-      'order': _order,
-      'collapsed': _collapsed,
-      'widths': _widths,
-    });
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setString(_layoutKey, data);
+    try {
+      final data = jsonEncode({
+        'order': _order,
+        'collapsed': _collapsed,
+        'widths': _widths,
+      });
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString(_layoutKey, data);
+    } catch (_) {
+      // Layout persistence is optional; it must not interrupt editing.
+    }
   }
 
   void _movePanel(String draggedId, String targetId) {
