@@ -690,3 +690,7 @@ Backing Studio залишається інтегрованим у Music Space, �
 - drag-sort та вільне x/y-позиціювання модулів відхилені.
 
 Цей розділ і `MUSIC_SPACE_ARCHITECTURE.md` є актуальним design contract для наступної реалізації. Старі розділи 10–11 описують попередні етапи й залишаються історичним контекстом.
+
+
+### Workspace navigation (0.5.3)
+The backing workspace uses three explicit page-level views: section timeline, full arrangement timeline, and instruments/settings. Panels are no longer user-reorderable or width-resizable; each view owns a predictable responsive vertical layout. Generation is a contextual workspace action and is intentionally excluded from the persistent transport dock.
