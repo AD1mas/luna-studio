@@ -270,9 +270,18 @@ class GenrePatternGenerator {
           if (melodyOn) {
             final chordTone =
                 chordPitchClasses[(beat + bar) % chordPitchClasses.length];
-            final rawPitch = style == BackingStyle.blues
+            final basePitch = style == BackingStyle.blues
                 ? 72 + chord.root + _blues[(beat + bar) % _blues.length]
                 : 72 + chordTone;
+            final motion = profile?.melodicMotion ?? MelodicMotion.balanced;
+            final contour = switch (motion) {
+              MelodicMotion.balanced || MelodicMotion.sparse => 0,
+              MelodicMotion.ascending => bar * 2 + beat,
+              MelodicMotion.descending => -(bar * 2 + beat),
+              MelodicMotion.arch => bar <= barsPerChord ~/ 2 ? bar * 2 : (barsPerChord - bar) * 2,
+              MelodicMotion.leaping => beat.isEven ? 7 : -5,
+            };
+            final rawPitch = basePitch + contour;
             final pitch = fitMelodyToKey(rawPitch);
             add(
               trackId: 'melody',
