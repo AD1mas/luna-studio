@@ -20,13 +20,16 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: MusicWorkspacePage()));
       await tester.pumpAndSettle();
 
-      expect(find.text('Бекінг-треки'), findsOneWidget);
+      expect(find.text('Backing Studio'), findsOneWidget);
       expect(find.text('Гармонія'), findsWidgets);
       expect(find.byType(NavigationBar), findsNothing);
       expect(find.text('Генератор backing track'), findsNothing);
 
       final mainScrollable = find.byType(Scrollable).first;
       expect(find.text('Гітарний гриф'), findsOneWidget);
+
+      await tester.tap(find.text('Гітарний гриф'));
+      await tester.pumpAndSettle();
 
       final zoomButton = tester.widget<IconButton>(
         find.descendant(
@@ -57,20 +60,31 @@ void main() {
       );
       expect(find.text('Розміщення партій'), findsOneWidget);
 
-      final mixerScrollable = width < 720
-          ? mainScrollable
-          : find
-                .descendant(
-                  of: find.byType(ListView).last,
-                  matching: find.byType(Scrollable),
-                )
-                .first;
-      await tester.scrollUntilVisible(
-        find.text('MASTER'),
-        220,
-        scrollable: mixerScrollable,
-      );
-      expect(find.text('MASTER'), findsOneWidget);
+      if (width < 720) {
+        await tester.scrollUntilVisible(
+          find.text('Мікшер'),
+          220,
+          scrollable: mainScrollable,
+        );
+        await tester.tap(find.text('Мікшер'));
+        await tester.pumpAndSettle();
+        expect(find.text('MASTER'), findsOneWidget);
+        await tester.tap(find.byTooltip('Закрити'));
+        await tester.pumpAndSettle();
+      } else {
+        final mixerScrollable = find
+            .descendant(
+              of: find.byType(ListView).last,
+              matching: find.byType(Scrollable),
+            )
+            .first;
+        await tester.scrollUntilVisible(
+          find.text('MASTER'),
+          220,
+          scrollable: mixerScrollable,
+        );
+        expect(find.text('MASTER'), findsOneWidget);
+      }
 
       await tester.tap(find.byTooltip('Зберегти бекінг'));
       // The dialog text field requests focus and blinks its caret, so settle
@@ -82,13 +96,29 @@ void main() {
       // for the focused TextField's caret animation to settle.
       await tester.pump(const Duration(seconds: 5));
 
-      await tester.scrollUntilVisible(
-        find.text('Мої бекінги'),
-        220,
-        scrollable: mixerScrollable,
-      );
-      await tester.tap(find.text('Мої бекінги'));
-      await tester.pump(const Duration(milliseconds: 300));
+      if (width < 720) {
+        await tester.scrollUntilVisible(
+          find.text('Бібліотека'),
+          220,
+          scrollable: mainScrollable,
+        );
+        await tester.tap(find.text('Бібліотека'));
+        await tester.pumpAndSettle();
+      } else {
+        final libraryScrollable = find
+            .descendant(
+              of: find.byType(ListView).last,
+              matching: find.byType(Scrollable),
+            )
+            .first;
+        await tester.scrollUntilVisible(
+          find.text('Мої бекінги'),
+          220,
+          scrollable: libraryScrollable,
+        );
+        await tester.tap(find.text('Мої бекінги'));
+        await tester.pump(const Duration(milliseconds: 300));
+      }
       expect(find.text('Test backing'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
