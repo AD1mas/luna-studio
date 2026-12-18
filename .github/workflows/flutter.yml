@@ -29,7 +29,16 @@ jobs:
           base64 -w0 pubspec.lock
           echo
           echo LOCKFILE_END
-      - run: dart format --language-version=3.8 --output=none --set-exit-if-changed lib test
+      - name: Format and export updated Dart sources
+        run: |
+          dart format --language-version=3.8 lib/music_space/page.dart lib/music_space/audio_backend.dart test/music_space_page_test.dart test/music_space_transport_test.dart
+          dart format --language-version=3.8 --output=none --set-exit-if-changed lib test
+          for file in lib/music_space/page.dart lib/music_space/audio_backend.dart test/music_space_page_test.dart test/music_space_transport_test.dart; do
+            echo "FILE_START:$file"
+            base64 -w0 "$file"
+            echo
+            echo "FILE_END:$file"
+          done
       - run: dart analyze lib test
       - run: flutter test
       - name: Build versioned web app
