@@ -1363,7 +1363,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     final wideLayout = MediaQuery.sizeOf(context).width >= 1000;
     final views = <List<WorkspacePanelSpec>>[
       [
-        WorkspacePanelSpec(id: 'timeline', title: 'Таймлайн композиції', child: _arrangementOverview(title: 'ДОРІЖКИ ПОВНОЇ КОМПОЗИЦІЇ')),
+        WorkspacePanelSpec(id: 'timeline', title: 'Таймлайн композиції', child: _songStructureOverview()),
       ],
       [
         WorkspacePanelSpec(id: 'timeline', title: 'Повна звукова доріжка', child: _arrangementOverview(title: 'ПОВНА ЗВУКОВА ДОРІЖКА')),
@@ -1506,7 +1506,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             const SizedBox(width: 8),
             const Expanded(
               child: Text(
-                'МУЗИЧНИЙ СЕГМЕНТ',
+                'МУЗИЧНИЙ ПРОЄКТ',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -2021,18 +2021,16 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     ],
   );
 
-  Widget _arrangementOverview({String title = 'ДОРІЖКИ ПОВНОЇ КОМПОЗИЦІЇ'}) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      SongStructureTimeline(
-        sections: songSections,
-        bpm: bpm,
-        onAdd: _addSongSection,
-        onEdit: _editSongSection,
-        onRemove: _removeSongSection,
-        onMove: _moveSongSection,
-      ),
-      ArrangementTimeline(
+  Widget _songStructureOverview() => SongStructureTimeline(
+    sections: songSections,
+    bpm: bpm,
+    onAdd: _addSongSection,
+    onEdit: _editSongSection,
+    onRemove: _removeSongSection,
+    onMove: _moveSongSection,
+  );
+
+  Widget _arrangementOverview({String title = 'ПОВНА ЗВУКОВА ДОРІЖКА'}) => ArrangementTimeline(
     title: title,
     arrangement: arrangement,
     chordTokens: chordTokens,
@@ -2043,8 +2041,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     playheadPosition: _playheadPosition,
     defaultTracks: defaultTracks,
     trackColor: _trackColor,
-  ),
-    ],
   );
 
   Color _trackColor(ArrangementTrackKind kind) => switch (kind) {
