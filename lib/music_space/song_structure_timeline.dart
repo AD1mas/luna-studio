@@ -111,8 +111,6 @@ class _SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final segment = section.segments.isEmpty ? null : section.segments.first;
-    final chords = segment?.harmony.map((event) => event.chord).toList() ?? const <String>[];
     final bars = section.segments.fold<int>(0, (sum, item) => sum + item.durationBars);
     final profile = section.profile;
     return Container(
@@ -165,22 +163,29 @@ class _SectionCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Text('ГАРМОНІЯ', style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            fontWeight: FontWeight.w800, letterSpacing: .7)),
-          const SizedBox(height: 3),
-          Text('${chords.length} акорди · ${chords.isEmpty ? 'гармонію не задано' : chords.join('  →  ')}',
-            style: const TextStyle(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 7),
-          Wrap(
-            spacing: 7,
-            runSpacing: 5,
-            children: [
-              _metric(context, Icons.speed, '$bpm BPM'),
-              _metric(context, Icons.view_week_outlined, '$bars тактів'),
-              if (profile.energy != null) _metric(context, Icons.bolt, 'Енергія ${(profile.energy! * 100).round()}%'),
-              if (profile.tension != null) _metric(context, Icons.trending_up, 'Напруга ${(profile.tension! * 100).round()}%'),
+          for (final segment in section.segments) ...[
+            if (section.segments.length > 1) ...[
+              const Divider(height: 12),
+              Text(segment.name, style: Theme.of(context).textTheme.labelMedium),
             ],
-          ),
+            Text('ГАРМОНІЯ', style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              fontWeight: FontWeight.w800, letterSpacing: .7)),
+            const SizedBox(height: 3),
+            Text('${segment.harmony.length} акорди · ${segment.harmony.isEmpty ? 'гармонію не задано' : segment.harmony.map((event) => event.chord).join('  →  ')}',
+              style: const TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 7),
+            Wrap(
+              spacing: 7,
+              runSpacing: 5,
+              children: [
+                _metric(context, Icons.speed, '$bpm BPM'),
+                _metric(context, Icons.view_week_outlined, '${segment.durationBars} тактів'),
+                if (profile.energy != null) _metric(context, Icons.bolt, 'Енергія ${(profile.energy! * 100).round()}%'),
+                if (profile.tension != null) _metric(context, Icons.trending_up, 'Напруга ${(profile.tension! * 100).round()}%'),
+              ],
+            ),
+          ],
+
         ],
       ),
     );
