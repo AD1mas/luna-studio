@@ -602,6 +602,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     required List<Chord> fallbackChords,
     required int activeRoot,
     required MusicalMode activeMode,
+    required MusicalScale activeScale,
   }) {
     final allNotes = <ArrangementNote>[];
     final sourceChords = <String>[];
@@ -635,6 +636,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         style: style,
         keyRoot: activeRoot,
         keyMode: activeMode,
+        keyScale: activeScale,
         profile: section.profile,
       );
       template ??= generated;
@@ -937,6 +939,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         fallbackChords: chords,
         activeRoot: activeRoot,
         activeMode: activeMode,
+        activeScale: generationScale,
       );
       final mixed = generated;
       if (!mounted) return;
@@ -948,7 +951,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           arrangement: mixed,
           sections: List<SongSection>.unmodifiable(songSections),
           genrePresetId: style.name,
-          keyContext: KeyContext(root: activeRoot, scale: generationScale),
+          keyContext: KeyContext(root: activeRoot, scale: generationScale, modeOverride: activeMode),
         );
         arrangementDirty = false;
         keyCandidates = detected;
