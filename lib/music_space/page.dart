@@ -1488,7 +1488,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             child: VerticalDivider(width: 1),
           ),
           IconButton(
-            tooltip: showFretboard ? 'Приховати гриф' : 'Закріпити гриф',
+            tooltip: showFretboard ? 'Приховати гриф' : 'Показати гриф',
             onPressed: () => setState(() => showFretboard = !showFretboard),
             icon: Icon(showFretboard ? Icons.push_pin : Icons.push_pin_outlined,
               color: showFretboard ? Theme.of(context).colorScheme.primary : null),
@@ -1669,8 +1669,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         : null;
     return FretboardView(
       frets: 17,
-      cellWidth: (expanded ? 38 : 32) * fretboardZoom,
-      cellHeight: (expanded ? 30 : 30) * fretboardZoom,
+      cellWidth: 48 * fretboardZoom,
+      cellHeight: 45 * fretboardZoom,
       fingering: fingering,
       showAllNotes: !showScaleOnly && !showChordShape,
       showMutedNotes: showScaleOnly || showChordShape,
@@ -1802,10 +1802,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     ),
     onConfirm: confirmChords,
     error: error,
-    showLikelyKey: showLikelyKey,
-    detectedKeyLabel: keyCandidates.isEmpty
-        ? null
-        : '${roots[keyCandidates.first.root]} ${keyCandidates.first.mode == MusicalMode.minor ? 'мінор' : 'мажор'}',
+    detectedKeyLabel: null,
   );
 
   Widget _fretboardModule() => FretboardWorkspace(
@@ -1815,13 +1812,13 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     scaleLabel: ScaleDefinition.labels[scale] ?? scale.name,
     selectedChordIndex: selectedChordIndex,
     fretboardZoom: fretboardZoom,
-    canZoomOut: fretboardZoom > .7,
+    canZoomOut: fretboardZoom > 1,
     canZoomIn: fretboardZoom < 1.6,
     onZoomOut: () => setState(
-      () => fretboardZoom = (fretboardZoom - .1).clamp(.7, 1.6).toDouble(),
+      () => fretboardZoom = (fretboardZoom - .1).clamp(1, 1.6).toDouble(),
     ),
     onZoomIn: () => setState(
-      () => fretboardZoom = (fretboardZoom + .1).clamp(.7, 1.6).toDouble(),
+      () => fretboardZoom = (fretboardZoom + .1).clamp(1, 1.6).toDouble(),
     ),
     onFullscreen: openFretboardFullscreen,
     onChordChanged: (value) => setState(() => selectedChordIndex = value),
