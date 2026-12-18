@@ -431,6 +431,7 @@ class GenrePatternGenerator {
       tracks: tracks,
       notes: notes,
     );
+  }
 
   /// Regenerates one musical part while preserving every other track and its
   /// editable notes. A seed gives the replacement a repeatable variation.
