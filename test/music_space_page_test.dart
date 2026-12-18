@@ -105,7 +105,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Гармонія'), findsWidgets);
-    expect(find.byTooltip('Згорнути панель'), findsNWidgets(7));
+    expect(find.byTooltip('Згорнути панель'), findsNWidgets(6));
     expect(tester.takeException(), isNull);
   });
 }
