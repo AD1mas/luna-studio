@@ -37,7 +37,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   bool loadingSavedArrangements = false;
   Timer? _positionTimer;
 
-  int bpm = 92;
+  int bpm = 120;
   int meter = 4;
   int meterDenominator = 4;
   int root = 9;
@@ -49,9 +49,11 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   bool minorMode = true;
   bool automaticKey = false;
   bool chordsConfirmed = false;
+  bool chordsEverConfirmed = false;
+  bool showLikelyKey = true;
   bool arrangementDirty = true;
   double fretboardZoom = 1;
-  bool showFretboard = true;
+  bool showFretboard = false;
   bool fretboardSettingsExpanded = false;
   List<KeyCandidate> keyCandidates = [];
   bool showScaleOnly = false;
@@ -278,6 +280,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       backingProject = null;
       arrangementDirty = false;
       chordsConfirmed = true;
+      chordsEverConfirmed = true;
       bpm = saved.bpm;
       meter = saved.meterNumerator;
       meterDenominator = saved.meterDenominator;
@@ -834,6 +837,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       setState(() {
         songSections = _refreshAutomaticSectionHarmony();
         chordsConfirmed = true;
+        chordsEverConfirmed = true;
         arrangementDirty = true;
         keyCandidates = candidates;
         selectedChordIndex = selectedChordIndex
@@ -1492,47 +1496,18 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           const SizedBox(width: 8),
         ],
       ),
-      body: showFretboard
-          ? NestedScrollView(
-              headerSliverBuilder: (context, innerBoxIsScrolled) => [
-                SliverPersistentHeader(
-                  pinned: true,
-                  delegate: _PinnedWorkspaceHeader(
-                    height: ((wideLayout ? 410.0 : 400.0) + (fretboardZoom - 1) * 170 + (fretboardSettingsExpanded ? 120 : 0)).clamp(300.0, 620.0).toDouble(),
-                    child: Material(
-                      color: Theme.of(context).colorScheme.surface,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                        child: _fretboardModule(),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-              body: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _workspaceIntro(),
-                    if (_workspaceView == 0) _generationPanel(),
-                    ModularWorkspace(panels: views[_workspaceView]),
-                  ],
-                ),
-              ),
-            )
-          : SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_workspaceView == 0 && showFretboard) _fretboardModule(),
-                  _workspaceIntro(),
-                  if (_workspaceView == 0) _generationPanel(),
-                  ModularWorkspace(panels: views[_workspaceView]),
-                ],
-              ),
-            ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (showFretboard) _fretboardModule(),
+            _workspaceIntro(),
+            if (_workspaceView == 0) _generationPanel(),
+            ModularWorkspace(panels: views[_workspaceView]),
+          ],
+        ),
+      ),
       bottomNavigationBar: _transportDock(),
     );
   }
@@ -1580,52 +1555,86 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       children: [
         Row(
           children: [
-            Icon(
-              Icons.graphic_eq,
-              color: Theme.of(context).colorScheme.primary,
-            ),
+            Icon(Icons.graphic_eq, color: Theme.of(context).colorScheme.primary),
             const SizedBox(width: 8),
-            const Expanded(
-              child: Text(
-                'МУЗИЧНИЙ ПРОЄКТ',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.1,
-                ),
-              ),
-            ),
+            const Expanded(child: Text('МУЗИЧНИЙ ПРОЄКТ',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1))),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
                 color: arrangement == null
                     ? Theme.of(context).colorScheme.surfaceContainerHighest
                     : arrangementDirty
-                    ? Theme.of(context).colorScheme.surfaceContainerHighest
-                    : Theme.of(context).colorScheme.primaryContainer,
+                        ? Theme.of(context).colorScheme.surfaceContainerHighest
+                        : Theme.of(context).colorScheme.primaryContainer,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Text(
-                arrangement == null
-                    ? 'Не створено'
-                    : arrangementDirty
-                    ? 'Є зміни'
-                    : 'Готовий',
-                style: Theme.of(context).textTheme.labelSmall,
-              ),
+              child: Text(arrangement == null ? 'Не створено' : arrangementDirty ? 'Є зміни' : 'Готовий',
+                style: Theme.of(context).textTheme.labelSmall),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 7,
-          runSpacing: 7,
+        const SizedBox(height: 10),
+        _projectInfoRow('Тональність', '${roots[root]} ${minorMode ? 'мінор' : 'мажор'}'),
+        _projectInfoRow('Кількість акордів', '${chordTokens.length}'),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _workspaceMetric(Icons.speed, '$bpm BPM'),
-            _workspaceMetric(Icons.timelapse, '$meter/$meterDenominator'),
-            _workspaceMetric(Icons.piano, '${chordTokens.length} акорди'),
+            SizedBox(width: 142, child: Text('Які акорди', style: Theme.of(context).textTheme.labelMedium)),
+            if (!chordsConfirmed)
+              Padding(
+                padding: const EdgeInsets.only(right: 5),
+                child: Icon(Icons.error_outline, size: 16, color: Theme.of(context).colorScheme.error),
+              ),
+            Expanded(
+              child: Text(chordTokens.isEmpty ? 'Не задано' : chordTokens.join('  ·  '),
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: chordsConfirmed ? null : Theme.of(context).colorScheme.error,
+                  fontWeight: FontWeight.w600),
+                softWrap: true),
+            ),
           ],
         ),
+        _projectInfoRow('BPM', '$bpm'),
+        _projectInfoRow('Розмір', '$meter/$meterDenominator'),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(width: 142, child: Text('Частини', style: Theme.of(context).textTheme.labelMedium)),
+            Expanded(child: Wrap(
+              spacing: 5, runSpacing: 5,
+              children: [
+                for (final section in songSections)
+                  Chip(visualDensity: VisualDensity.compact,
+                    label: Text(section.name, style: Theme.of(context).textTheme.labelSmall),
+                    padding: EdgeInsets.zero),
+              ],
+            )),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Icon(chordsConfirmed ? Icons.check_circle : Icons.error_outline, size: 16,
+              color: chordsConfirmed ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.error),
+            const SizedBox(width: 5),
+            Text(chordsConfirmed ? 'Гармонію підтверджено'
+                : chordsEverConfirmed ? 'Гармонію не підтверджено' : 'Гармонію не обрано',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: chordsConfirmed ? null : Theme.of(context).colorScheme.error)),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  Widget _projectInfoRow(String label, String value) => Padding(
+    padding: const EdgeInsets.only(bottom: 5),
+    child: Row(
+      children: [
+        SizedBox(width: 142, child: Text(label, style: Theme.of(context).textTheme.labelMedium)),
+        Expanded(child: Text(value, style: Theme.of(context).textTheme.labelMedium,
+          maxLines: 2, overflow: TextOverflow.ellipsis)),
       ],
     ),
   );
@@ -1793,9 +1802,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     ),
     onConfirm: confirmChords,
     error: error,
+    showLikelyKey: showLikelyKey,
     detectedKeyLabel: keyCandidates.isEmpty
         ? null
-        : 'Ймовірна тональність: ${roots[keyCandidates.first.root]} ${keyCandidates.first.mode == MusicalMode.minor ? 'мінор' : 'мажор'}',
+        : '${roots[keyCandidates.first.root]} ${keyCandidates.first.mode == MusicalMode.minor ? 'мінор' : 'мажор'}',
   );
 
   Widget _fretboardModule() => FretboardWorkspace(
@@ -1985,16 +1995,33 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             ),
           ],
         ),
-        if (keyCandidates.length > 1 && chordsConfirmed)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                'Інші варіанти: ${keyCandidates.skip(1).map((key) => '${roots[key.root]} ${key.mode == MusicalMode.minor ? 'мінор' : 'мажор'}').join(' · ')}',
-                style: Theme.of(context).textTheme.bodySmall,
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            const Expanded(child: Text('Ймовірна тональність',
+              style: TextStyle(fontWeight: FontWeight.w600))),
+            Switch.adaptive(value: showLikelyKey,
+              onChanged: (value) => setState(() => showLikelyKey = value)),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 2,
+              child: Opacity(
+                opacity: showLikelyKey ? 1 : .38,
+                child: Text(
+                  keyCandidates.isEmpty ? 'Не визначено'
+                      : '${roots[keyCandidates.first.root]} ${keyCandidates.first.mode == MusicalMode.minor ? 'мінор' : 'мажор'}',
+                  maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end,
+                  style: Theme.of(context).textTheme.labelLarge),
               ),
             ),
+          ],
+        ),
+        if (keyCandidates.length > 1 && chordsConfirmed && showLikelyKey)
+          Align(
+            alignment: Alignment.centerRight,
+            child: Text(
+              'Інші варіанти: ${keyCandidates.skip(1).map((key) => '${roots[key.root]} ${key.mode == MusicalMode.minor ? 'мінор' : 'мажор'}').join(' · ')}',
+              style: Theme.of(context).textTheme.bodySmall),
           ),
       ],
     ),
@@ -2090,6 +2117,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   Widget _songStructureOverview() => SongStructureTimeline(
     sections: songSections,
     bpm: bpm,
+    playheadPosition: _playheadPosition,
+    playing: playing,
+    ticksPerBar: defaultTicksPerQuarter * 4 * meter ~/ meterDenominator,
     onAdd: _addSongSection,
     onEdit: _editSongSection,
     onRemove: _removeSongSection,
@@ -2099,6 +2129,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   Widget _arrangementOverview({String title = 'ПОВНА ЗВУКОВА ДОРІЖКА'}) => ArrangementTimeline(
     title: title,
     arrangement: arrangement,
+    sections: songSections,
     chordTokens: chordTokens,
     meter: meter,
     meterDenominator: meterDenominator,
