@@ -64,7 +64,13 @@ class FretboardWorkspace extends StatelessWidget {
                 onPressed: () => onSettingsChanged(!settingsExpanded),
                 icon: Icon(settingsExpanded ? Icons.tune : Icons.tune_outlined),
               ),
-              const SizedBox(width: 6),
+            ],
+          ),
+          Wrap(
+            alignment: WrapAlignment.end,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 2,
+            children: [
               IconButton(
                 tooltip: 'Зменшити гриф',
                 visualDensity: VisualDensity.compact,
