@@ -81,7 +81,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.enterText(find.byType(TextField).last, 'Test backing');
       await tester.tap(find.text('Зберегти'));
-      await tester.pumpAndSettle();
+      // Let the dialog close and the save snackbar expire without waiting
+      // for the focused TextField's caret animation to settle.
+      await tester.pump(const Duration(seconds: 5));
 
       await tester.scrollUntilVisible(
         find.text('Мої бекінги'),
@@ -89,7 +91,7 @@ void main() {
         scrollable: mixerScrollable,
       );
       await tester.tap(find.text('Мої бекінги'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Test backing'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
