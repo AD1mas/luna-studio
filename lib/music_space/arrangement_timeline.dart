@@ -6,7 +6,7 @@ import 'arrangement.dart';
 class ArrangementTimeline extends StatelessWidget {
   const ArrangementTimeline({
     super.key,
-    this.title = 'ТАЙМЛАЙН СЕГМЕНТА',
+    this.title = title,
     required this.arrangement,
     required this.chordTokens,
     required this.meter,
@@ -49,7 +49,7 @@ class ArrangementTimeline extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'ТАЙМЛАЙН СЕГМЕНТА',
+                      title,
                       style: Theme.of(context).textTheme.labelLarge?.copyWith(
                         letterSpacing: .8,
                         fontWeight: FontWeight.w800,
@@ -261,7 +261,7 @@ class ArrangementTimeline extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'ТАЙМЛАЙН СЕГМЕНТА',
+                    title,
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
                       letterSpacing: .8,
                       fontWeight: FontWeight.w800,
