@@ -39,6 +39,7 @@ class GenrePatternGenerator {
     int barsPerChord = 2,
     int? keyRoot,
     MusicalMode? keyMode,
+    MusicalScale? keyScale,
     SectionGenerationProfile? profile,
   }) {
     if (chords.isEmpty || chords.length > 12) {
@@ -97,9 +98,9 @@ class GenrePatternGenerator {
         ? _minor
         : _major;
     final scaleRoot = keyRoot ?? chords.first.root;
-    final keyPitchClasses = {
-      for (final interval in scale) (scaleRoot + interval) % 12,
-    };
+    final keyPitchClasses = keyScale == null
+        ? {for (final interval in scale) (scaleRoot + interval) % 12}
+        : ScaleDefinition.pitchClasses(scaleRoot, keyScale).toSet();
 
     int fitMelodyToKey(int midi) {
       for (final offset in [0, -1, 1, -2, 2, -3, 3]) {
@@ -267,18 +268,23 @@ class GenrePatternGenerator {
             BackingStyle.ballad => beat == 0 || beat == midpoint,
             BackingStyle.blues => beat.isOdd,
           };
-          if (melodyOn) {
+          final sparseMelodyAllows = profile?.melodicMotion != MelodicMotion.sparse || (chordIndex + bar).isEven;
+          if (melodyOn && sparseMelodyAllows) {
             final chordTone =
                 chordPitchClasses[(beat + bar) % chordPitchClasses.length];
             final basePitch = style == BackingStyle.blues
                 ? 72 + chord.root + _blues[(beat + bar) % _blues.length]
                 : 72 + chordTone;
             final motion = profile?.melodicMotion ?? MelodicMotion.balanced;
+            final sectionBar = chordIndex * barsPerChord + bar;
+            final sectionLength = chords.length * barsPerChord;
             final contour = switch (motion) {
               MelodicMotion.balanced || MelodicMotion.sparse => 0,
-              MelodicMotion.ascending => bar * 2 + beat,
-              MelodicMotion.descending => -(bar * 2 + beat),
-              MelodicMotion.arch => bar <= barsPerChord ~/ 2 ? bar * 2 : (barsPerChord - bar) * 2,
+              MelodicMotion.ascending => sectionBar * 2 + beat,
+              MelodicMotion.descending => -(sectionBar * 2 + beat),
+              MelodicMotion.arch => sectionBar <= sectionLength ~/ 2
+                  ? sectionBar * 2
+                  : (sectionLength - sectionBar) * 2,
               MelodicMotion.leaping => beat.isEven ? 7 : -5,
             };
             final rawPitch = basePitch + contour;
