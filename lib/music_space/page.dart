@@ -536,6 +536,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       ],
     );
     setState(() => songSections = [...songSections, section]);
+    invalidateArrangement();
     await _editSongSection(section);
   }
 
@@ -2183,7 +2184,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     final saveButton = current != null && !arrangementDirty
         ? IconButton(
             tooltip: 'Зберегти бекінг',
-            onPressed: _saveCurrentArrangement,
+            onPressed: arrangement == null || arrangementDirty ? null : _saveCurrentArrangement,
             icon: const Icon(Icons.save_outlined),
           )
         : const SizedBox.shrink();
