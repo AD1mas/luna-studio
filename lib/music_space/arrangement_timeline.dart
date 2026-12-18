@@ -219,8 +219,8 @@ class ArrangementTimeline extends StatelessWidget {
                   Expanded(
                     child: Text(
                       chordsConfirmed
-                          ? 'Сегмент готовий до створення.'
-                          : 'Підтверди гармонію, щоб підготувати сегмент.',
+                          ? 'Композиція готова до генерації.'
+                          : 'Підтверди гармонію та створи повну композицію.',
                       style: Theme.of(context).textTheme.labelMedium,
                     ),
                   ),
@@ -277,7 +277,7 @@ class ArrangementTimeline extends StatelessWidget {
             const SizedBox(height: 5),
             Text(
               arrangementDirty
-                  ? 'Параметри змінилися. Створи оновлений сегмент, щоб застосувати їх.'
+                  ? 'Параметри змінилися. Створи композицію повторно, щоб застосувати їх.'
                   : 'Горизонтальна сітка: такти → долі → шістнадцяті. Прокручуй, щоб оглянути весь сегмент.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
