@@ -539,24 +539,16 @@ class ArrangementAudioBackend {
     }
 
     final layers = await _sourceFor(track, note);
-    final atTime = _engine.getEngineTime() + const Duration(milliseconds: 40);
+    final releaseAt = _engine.getEngineTime() + const Duration(milliseconds: 580);
     for (final layer in layers) {
-      final targetVolume = volume * layer.gain;
-      final handle = _engine.playScheduled(
-        layer.source,
-        atTime,
-        duration: const Duration(milliseconds: 650),
-        volume: 0,
-      );
+      final targetVolume = (volume * layer.gain).clamp(0.0, 1.0).toDouble();
+      // A fretboard audition is an immediate interaction, not a sequenced
+      // arrangement event. Start the voice directly so it is audible at once,
+      // then schedule only its short release against the engine clock.
+      final handle = _engine.play(layer.source, volume: targetVolume);
       _engine.fadeScheduled(
         handle,
-        atTime,
-        targetVolume,
-        const Duration(milliseconds: 8),
-      );
-      _engine.fadeScheduled(
-        handle,
-        atTime + const Duration(milliseconds: 580),
+        releaseAt,
         0,
         const Duration(milliseconds: 70),
         thenStop: true,
