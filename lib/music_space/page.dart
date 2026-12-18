@@ -60,6 +60,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   bool showChordShape = false;
   int selectedChordIndex = 0;
   bool generating = false;
+  int _partSeed = 0;
   bool loadingSoundFont = false;
   String? soundFontFilename;
   final Map<String, Preset?> selectedPresets = {};
@@ -1095,6 +1096,109 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     }
   }
 
+
+  Future<void> regeneratePart(String trackId) async {
+    final current = arrangement;
+    if (current == null || !current.tracks.any((track) => track.id == trackId)) return;
+    await stopPlayback();
+    if (!mounted) return;
+    setState(() {
+      generating = true;
+      error = null;
+    });
+    try {
+      final fallbackChords = BackingTrackEngine.parseProgression(progression.text);
+      final allPartNotes = <ArrangementNote>[];
+      final barTicks = defaultTicksPerQuarter * 4 * meter ~/ meterDenominator;
+      var offset = 0;
+      var segmentIndex = 0;
+      final seed = ++_partSeed;
+      for (final section in songSections) {
+        for (final segment in section.segments) {
+          final segmentChords = <Chord>[];
+          for (var bar = 0; bar < segment.durationBars; bar++) {
+            final tick = bar * barTicks;
+            HarmonyEvent? event;
+            for (final candidate in segment.harmony) {
+              if (candidate.startTick <= tick &&
+                  candidate.startTick + candidate.durationTicks > tick) {
+                event = candidate;
+                break;
+              }
+            }
+            final chord = event == null ? null : Chord.parse(event.chord);
+            segmentChords.add(chord ?? fallbackChords[bar % fallbackChords.length]);
+          }
+          final generated = GenrePatternGenerator.generate(
+            id: 'segment_${segment.id}',
+            songId: current.songId,
+            name: segment.name,
+            chords: segmentChords,
+            bpm: current.bpm,
+            beatsPerBar: current.meterNumerator,
+            meterDenominator: current.meterDenominator,
+            barsPerChord: 1,
+            style: style,
+            keyRoot: current.keyRoot,
+            keyMode: current.keyMode,
+            keyScale: backingProject?.keyContext?.scale ?? _scaleForGenre(),
+            profile: section.profile,
+            seed: seed + segmentIndex,
+          );
+          allPartNotes.addAll(generated.notes
+              .where((note) => note.trackId == trackId)
+              .map((note) => ArrangementNote(
+                    id: 'regen_${trackId}_${segment.id}_${note.id}',
+                    trackId: note.trackId,
+                    startTick: note.startTick + offset,
+                    durationTicks: note.durationTicks,
+                    midi: note.midi,
+                    velocity: note.velocity,
+                  )));
+          offset += generated.loopEndTick;
+          segmentIndex++;
+        }
+      }
+      final updatedNotes = [
+        ...current.notes.where((note) => note.trackId != trackId),
+        ...allPartNotes,
+      ]..sort((a, b) {
+          final tick = a.startTick.compareTo(b.startTick);
+          if (tick != 0) return tick;
+          final track = a.trackId.compareTo(b.trackId);
+          return track != 0 ? track : a.id.compareTo(b.id);
+        });
+      final updated = current.copyWith(notes: updatedNotes);
+      if (!updated.isValid) throw StateError('Згенерована партія має некоректну структуру.');
+      if (!mounted) return;
+      setState(() {
+        arrangement = updated;
+        final project = backingProject;
+        if (project != null) {
+          backingProject = BackingProject(
+            id: project.id,
+            name: project.name,
+            arrangement: updated,
+            sections: project.sections,
+            genrePresetId: project.genrePresetId,
+            seed: project.seed,
+            generatorVersion: project.generatorVersion,
+            keyContext: project.keyContext,
+          );
+        }
+        arrangementDirty = false;
+        generating = false;
+      });
+    } catch (exception) {
+      if (mounted) {
+        setState(() {
+          error = 'Не вдалося перегенерувати партію: $exception';
+          generating = false;
+        });
+      }
+    }
+  }
+
   String _midiName(int midi) {
     const names = [
       'C',
@@ -1594,6 +1698,18 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 : const Icon(Icons.auto_awesome),
             label: Text(generating ? 'Створення…' : arrangement == null ? 'Створити бекінг' : 'Оновити бекінг'),
           ),
+          if (arrangement != null)
+            for (final part in const [
+              (id: 'melody', label: 'Мелодія'),
+              (id: 'bass', label: 'Бас'),
+              (id: 'harmony', label: 'Гармонія'),
+              (id: 'percussion', label: 'Ударні'),
+            ])
+              OutlinedButton.icon(
+                onPressed: generating ? null : () => regeneratePart(part.id),
+                icon: const Icon(Icons.refresh, size: 16),
+                label: Text('Оновити ${part.label}'),
+              ),
         ],
       ),
     ),
