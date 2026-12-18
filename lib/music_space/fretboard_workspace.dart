@@ -21,6 +21,7 @@ class FretboardWorkspace extends StatelessWidget {
     required this.fretboard,
     required this.settingsExpanded,
     required this.onSettingsChanged,
+    required this.scaleLabel,
   });
 
   final List<String> chordTokens;
@@ -40,6 +41,7 @@ class FretboardWorkspace extends StatelessWidget {
   final Widget fretboard;
   final bool settingsExpanded;
   final ValueChanged<bool> onSettingsChanged;
+  final String scaleLabel;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -99,6 +101,10 @@ class FretboardWorkspace extends StatelessWidget {
               runSpacing: 6,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
+                Chip(
+                  avatar: const Icon(Icons.music_note, size: 16),
+                  label: Text(scaleLabel),
+                ),
                 if (chordTokens.isNotEmpty)
                   SizedBox(
                     width: 170,
