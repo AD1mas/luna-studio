@@ -1,5 +1,6 @@
 import '../music/music.dart';
 import 'arrangement.dart';
+import 'song_project.dart';
 import 'engine.dart';
 
 /// Creates the backing-track arrangement itself: independent, editable note
@@ -38,6 +39,7 @@ class GenrePatternGenerator {
     int barsPerChord = 2,
     int? keyRoot,
     MusicalMode? keyMode,
+    SectionGenerationProfile? profile,
   }) {
     if (chords.isEmpty || chords.length > 12) {
       throw ArgumentError.value(chords.length, 'chords');
@@ -107,6 +109,11 @@ class GenrePatternGenerator {
       return midi;
     }
 
+    final energy = (profile?.energy ?? 0.72).clamp(0.0, 1.0);
+    final density = (profile?.density ?? 0.72).clamp(0.0, 1.0);
+    final tension = (profile?.tension ?? 0.35).clamp(0.0, 1.0);
+    final registerShift = profile?.registerShift ?? 0;
+
     void add({
       required String trackId,
       required int startTick,
@@ -117,17 +124,21 @@ class GenrePatternGenerator {
       if (startTick < 0 || startTick >= loopEndTick || durationTicks <= 0) {
         return;
       }
+      if (density < .34 && startTick % beatTicks != 0) return;
+      if (density < .52 && trackId == 'melody' && startTick % beatTicks != 0) return;
       final duration = startTick + durationTicks > loopEndTick
           ? loopEndTick - startTick
           : durationTicks;
+      final sectionRegister = trackId == 'melody' ? registerShift + (tension * 3).round() : 0;
+      final energyScale = .48 + energy * .52;
       notes.add(
         ArrangementNote(
           id: 'event_${eventNumber++}',
           trackId: trackId,
           startTick: startTick,
           durationTicks: duration,
-          midi: midi.clamp(0, 127).toInt(),
-          velocity: velocity.clamp(0.0, 1.0).toDouble(),
+          midi: (midi + sectionRegister).clamp(0, 127).toInt(),
+          velocity: (velocity * energyScale * (1 + tension * .12)).clamp(0.0, 1.0).toDouble(),
         ),
       );
     }
