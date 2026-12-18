@@ -25,19 +25,18 @@ void main() {
       expect(find.byType(NavigationBar), findsNothing);
       expect(find.text('Генератор backing track'), findsNothing);
 
-      final mainScrollable = find
-          .descendant(
-            of: find.byType(ListView).first,
-            matching: find.byType(Scrollable),
-          )
-          .first;
+      final mainScrollable = find.byType(Scrollable).first;
       await tester.scrollUntilVisible(
         find.text('Гітарний гриф'),
         220,
         scrollable: mainScrollable,
       );
       expect(find.text('Гітарний гриф'), findsOneWidget);
-      await tester.ensureVisible(find.byTooltip('Збільшити гриф'));
+      await tester.scrollUntilVisible(
+        find.byTooltip('Збільшити гриф'),
+        180,
+        scrollable: mainScrollable,
+      );
       await tester.tap(find.byTooltip('Збільшити гриф'));
       await tester.pump();
       expect(find.text('110%'), findsOneWidget);
