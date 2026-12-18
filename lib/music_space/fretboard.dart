@@ -48,69 +48,69 @@ class FretboardView extends StatelessWidget {
             ? desiredWidth
             : constraints.maxWidth;
         return Container(
-      width: boardWidth,
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: board,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          Column(
-            children: [
-              const SizedBox(height: 24, width: 26),
-              for (var s = 5; s >= 0; s--)
-                SizedBox(
-                  height: cellHeight,
-                  width: 26,
-                  child: Center(
-                    child: Text(
-                      '${6 - s}',
-                      style: TextStyle(color: muted, fontSize: 12),
-                    ),
-                  ),
-                ),
-            ],
+          width: boardWidth,
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: board,
+            borderRadius: BorderRadius.circular(14),
           ),
-          Expanded(
-            child: Scrollbar(
-              controller: controller,
-              thumbVisibility: controller != null,
-              child: SingleChildScrollView(
-                controller: controller,
-                scrollDirection: Axis.horizontal,
-                child: Column(
-                  children: [
-                    Row(
+          child: Row(
+            children: [
+              Column(
+                children: [
+                  const SizedBox(height: 24, width: 26),
+                  for (var s = 5; s >= 0; s--)
+                    SizedBox(
+                      height: cellHeight,
+                      width: 26,
+                      child: Center(
+                        child: Text(
+                          '${6 - s}',
+                          style: TextStyle(color: muted, fontSize: 12),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              Expanded(
+                child: Scrollbar(
+                  controller: controller,
+                  thumbVisibility: controller != null,
+                  child: SingleChildScrollView(
+                    controller: controller,
+                    scrollDirection: Axis.horizontal,
+                    child: Column(
                       children: [
-                        for (var fret = 0; fret <= frets; fret++)
-                          SizedBox(
-                            width: cellWidth,
-                            height: 24,
-                            child: Center(
-                              child: Text(
-                                '$fret',
-                                style: TextStyle(color: muted, fontSize: 11),
+                        Row(
+                          children: [
+                            for (var fret = 0; fret <= frets; fret++)
+                              SizedBox(
+                                width: cellWidth,
+                                height: 24,
+                                child: Center(
+                                  child: Text(
+                                    '$fret',
+                                    style: TextStyle(color: muted, fontSize: 11),
+                                  ),
+                                ),
                               ),
-                            ),
+                          ],
+                        ),
+                        for (var s = 5; s >= 0; s--)
+                          Row(
+                            children: [
+                              for (var fret = 0; fret <= frets; fret++)
+                                _cell(context, s, fret, cell, muted),
+                            ],
                           ),
                       ],
                     ),
-                    for (var s = 5; s >= 0; s--)
-                      Row(
-                        children: [
-                          for (var fret = 0; fret <= frets; fret++)
-                            _cell(context, s, fret, cell, muted),
-                        ],
-                      ),
-                  ],
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
-        );
+            );
       },
     );
   }
