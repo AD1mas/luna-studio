@@ -20,7 +20,7 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: MusicWorkspacePage()));
       await tester.pumpAndSettle();
 
-      expect(find.text('Backing tracks'), findsOneWidget);
+      expect(find.text('Бекінг-треки'), findsOneWidget);
       expect(find.text('Гармонія'), findsWidgets);
       expect(find.text('Гітарний гриф'), findsOneWidget);
       expect(find.text('Підтвердити акорди'), findsOneWidget);
@@ -39,10 +39,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Згенерувати акомпанемент'), findsNothing);
 
-      final mainScrollable = find.descendant(
-        of: find.byType(ListView).first,
-        matching: find.byType(Scrollable),
-      ).first;
+      final mainScrollable = find
+          .descendant(
+            of: find.byType(ListView).first,
+            matching: find.byType(Scrollable),
+          )
+          .first;
       await tester.scrollUntilVisible(
         find.text('Розміщення партій'),
         220,
@@ -52,16 +54,33 @@ void main() {
 
       final mixerScrollable = width < 720
           ? mainScrollable
-          : find.descendant(
-              of: find.byType(ListView).last,
-              matching: find.byType(Scrollable),
-            ).first;
+          : find
+                .descendant(
+                  of: find.byType(ListView).last,
+                  matching: find.byType(Scrollable),
+                )
+                .first;
       await tester.scrollUntilVisible(
         find.text('MASTER'),
         220,
         scrollable: mixerScrollable,
       );
       expect(find.text('MASTER'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Зберегти бекінг'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'Test backing');
+      await tester.tap(find.text('Зберегти'));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Мої бекінги'),
+        220,
+        scrollable: mixerScrollable,
+      );
+      await tester.tap(find.text('Мої бекінги'));
+      await tester.pumpAndSettle();
+      expect(find.text('Test backing'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

@@ -244,7 +244,7 @@ Solo має коректно ізолювати вибрану доріжку а
 3. **Мікшер:** усі партії та MASTER на одному місці. Кожна партія має власний вертикальний фейдер, mute й solo. MASTER — фінальний рівень усього міксу після рівнів окремих партій.
 4. **Транспорт:** play/pause, stop, loop, позиція відтворення, збереження й створення оновленого бекінгу закріплені в нижній панелі.
 
-Контекстні модулі, які можна розгорнути, містять темп, розмір, кількість тактів на акорд, стиль, ручну тональність, необов'язкові SoundFont-тембри та локальну бібліотеку збережених бекінгів. Ці параметри не займають весь екран постійно.
+Контекстні модулі, які можна розгорнути, містять темп, розмір, кількість тактів на акорд, стиль, ручну тональність і локальну бібліотеку збережених бекінгів. Налаштування SoundFont SF2/SF3 розташовані всередині мікшера, поруч із MASTER та фейдерами партій. Ці параметри не займають весь екран постійно.
 
 Після створення показується компактний огляд розміщення подій басу, гармонії, мелодії та ударних на спільній часовій шкалі. Це огляд побудови бекінгу, а не повноцінний timeline/piano-roll редактор. Ручне редагування кожної ноти залишається додатковою, згорнутою функцією; воно не повинно домінувати над основним сценарієм.
 
@@ -438,7 +438,7 @@ The music workspace is now a modular backing-track workbench rather than a DAW a
 - Harmony and the guitar fretboard stay in the main workspace. Chord chips support add/edit/remove/reorder; the selected chord drives fretboard highlighting.
 - Chord/key analysis runs only after explicit chord confirmation, never on every keystroke. Manual tonic and major/minor selection remain available.
 - Fretboard zoom controls (+ / −), horizontal scrolling and a separate expanded view are available on Windows/desktop.
-- Tempo, meter, bars per chord, style, key and SoundFont controls are compact expandable modules.
+- Tempo, meter, bars per chord, style and key are compact expandable modules. SoundFont selection is nested inside the mixer so all sound controls stay together.
 - The mixer exposes vertical per-track faders, mute/solo and a distinct MASTER fader that controls the final combined output.
 - A persistent bottom transport keeps play/pause, stop, loop, playhead/progress, save and create-backing actions available.
 - Generated events are shown as a compact shared-time overview for percussion, bass, harmony and melody. It is an overview, not a full piano roll or DAW timeline editor.

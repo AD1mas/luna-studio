@@ -288,7 +288,10 @@ class ArrangementAudioBackend {
   }) async {
     final arrangement = _arrangement!;
     final audibleTracks = _activeTracks;
-    while (_nextOffsetTick < targetOffset && !_schedulingComplete && _playing && requestId == _requestId) {
+    while (_nextOffsetTick < targetOffset &&
+        !_schedulingComplete &&
+        _playing &&
+        requestId == _requestId) {
       final chunkStart = _nextLocalTick;
       final offsetStart = _nextOffsetTick;
       final available = arrangement.loopEndTick - chunkStart;
@@ -302,7 +305,8 @@ class ArrangementAudioBackend {
       // instead of waiting for the previous instrument's async setup.
       while (_noteCursor < _orderedNotes.length &&
           _orderedNotes[_noteCursor].startTick < chunkEnd &&
-          _playing && requestId == _requestId) {
+          _playing &&
+          requestId == _requestId) {
         final note = _orderedNotes[_noteCursor++];
         if (note.startTick < chunkStart || note.velocity <= 0) continue;
         final track = audibleTracks[note.trackId];
