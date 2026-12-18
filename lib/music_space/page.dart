@@ -890,8 +890,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   }
 
   Future<void> stopPlayback() async {
-    await audio.stop();
     _stopPositionUpdates();
+    await audio.stop();
     if (!mounted) return;
     setState(() {
       playing = false;
