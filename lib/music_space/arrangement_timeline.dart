@@ -301,7 +301,7 @@ class ArrangementTimeline extends StatelessWidget {
       ),
     );
   }
-
+}
 
 class _TrackLanePainter extends CustomPainter {
   final List<ArrangementNote> notes;
