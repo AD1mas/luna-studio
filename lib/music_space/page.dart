@@ -1512,7 +1512,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (_workspaceView == 0 && showFretboard) _fretboardModule(initiallyExpanded: true),
+                  if (_workspaceView == 0 && showFretboard) _fretboardModule(),
                   _workspaceIntro(),
                   if (_workspaceView == 0) _generationPanel(),
                   ModularWorkspace(panels: views[_workspaceView]),
@@ -2115,7 +2115,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     loading: loadingSavedArrangements,
     savedArrangements: savedArrangements,
     currentArrangementId: arrangement?.id,
-    canCopy: arrangement != null,
+    canCopy: arrangement != null && !arrangementDirty,
     onRestore: _restoreArrangement,
     onDelete: _deleteSavedArrangement,
     onCopy: _copyArrangementSequence,
