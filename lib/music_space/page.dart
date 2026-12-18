@@ -1930,8 +1930,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       children: [
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Автоматично визначати тональність за акордами'),
-          subtitle: const Text('Вимкнено: обрана тональність залишається головною.'),
+          title: const Text('Автоматично застосовувати визначену тональність'),
+          subtitle: const Text('Це впливає на тоніку й лад генерації, не на показ підказки.'),
           value: automaticKey,
           onChanged: (value) {
             setState(() => automaticKey = value);
