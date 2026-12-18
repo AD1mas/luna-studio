@@ -1976,6 +1976,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
 
   Widget _arrangementOverview() {
     final current = arrangement;
+    final stepsPerBeat = 16 ~/ (current?.meterDenominator ?? meterDenominator);
     if (current == null) {
       return Card(
         margin: const EdgeInsets.only(bottom: 12),
@@ -2001,6 +2002,30 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               const SizedBox(height: 6),
               Text('Тут ти зможеш бачити й змінювати розміщення кожної партії.', style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: 14),
+              if (chordTokens.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      SizedBox(width: 62, child: Text('АКОРДИ', style: Theme.of(context).textTheme.labelSmall)),
+                      Expanded(
+                        child: Row(
+                          children: [
+                            for (final chord in chordTokens)
+                              Expanded(
+                                child: Container(
+                                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                                  padding: const EdgeInsets.symmetric(vertical: 5),
+                                  decoration: BoxDecoration(color: Theme.of(context).colorScheme.primaryContainer, borderRadius: BorderRadius.circular(5)),
+                                  child: Center(child: Text(chord, style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700))),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               Container(
                 padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
                 decoration: BoxDecoration(
@@ -2028,14 +2053,21 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                                 children: [
                                   for (var beat = 0; beat < meter; beat++)
                                     Expanded(
-                                      child: Container(
-                                        height: 25,
-                                        margin: const EdgeInsets.symmetric(horizontal: 1),
-                                        decoration: BoxDecoration(
-                                          color: _trackColor(track.kind).withValues(alpha: .10),
-                                          border: Border.all(color: _trackColor(track.kind).withValues(alpha: .22)),
-                                          borderRadius: BorderRadius.circular(4),
-                                        ),
+                                      child: Row(
+                                        children: [
+                                          for (var step = 0; step < stepsPerBeat; step++)
+                                            Expanded(
+                                              child: Container(
+                                                height: 25,
+                                                margin: const EdgeInsets.symmetric(horizontal: .5),
+                                                decoration: BoxDecoration(
+                                                  color: _trackColor(track.kind).withValues(alpha: step == 0 ? .16 : .07),
+                                                  border: Border(left: BorderSide(color: _trackColor(track.kind).withValues(alpha: step == 0 ? .38 : .14))),
+                                                  borderRadius: BorderRadius.circular(2),
+                                                ),
+                                              ),
+                                            ),
+                                        ],
                                       ),
                                     ),
                                 ],
@@ -2065,8 +2097,13 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         ),
       );
     }
+    final stepsPerBar = current.meterNumerator * 16 ~/ current.meterDenominator;
+    final stepsPerBeat = 16 ~/ current.meterDenominator;
+    final barCount = ((current.loopEndTick - current.loopStartTick) / current.ticksPerBar).ceil();
+    final timelineWidth = barCount * 96.0;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -2076,60 +2113,103 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               children: [
                 const Icon(Icons.view_timeline),
                 const SizedBox(width: 8),
-                Text(
-                  'Розміщення партій',
-                  style: Theme.of(context).textTheme.titleMedium,
+                Expanded(
+                  child: Text(
+                    'ТАЙМЛАЙН СЕГМЕНТА',
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(letterSpacing: .8, fontWeight: FontWeight.w800),
+                  ),
                 ),
-                const Spacer(),
-                Text(
-                  '${current.notes.length} подій',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+                Text('${current.notes.length} подій', style: Theme.of(context).textTheme.labelSmall),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 5),
             Text(
               arrangementDirty
-                  ? 'Параметри змінилися. Створи оновлений бекінг, щоб застосувати їх.'
-                  : 'Спільна часова шкала: видно розміщення басу, гармонії, мелодії та ударних.',
+                  ? 'Параметри змінилися. Створи оновлений сегмент, щоб застосувати їх.'
+                  : 'Горизонтальна сітка: такти → долі → шістнадцяті. Прокручуй, щоб оглянути весь сегмент.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 12),
-            for (final track in current.tracks)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 76,
-                      child: Text(
-                        track.name,
-                        style: Theme.of(context).textTheme.labelSmall,
-                      ),
-                    ),
-                    Expanded(
-                      child: SizedBox(
-                        height: 30,
-                        child: ValueListenableBuilder<int>(
-                          valueListenable: _playheadPosition,
-                          builder: (context, tick, _) => CustomPaint(
-                            painter: _TrackLanePainter(
-                              notes: current.notes
-                                  .where((note) => note.trackId == track.id)
-                                  .toList(growable: false),
-                              loopStart: current.loopStartTick,
-                              loopEnd: current.loopEndTick,
-                              ticksPerBar: current.ticksPerBar,
-                              playheadTick: tick,
-                              color: _trackColor(track.kind),
-                            ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 76,
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 22),
+                      for (final track in current.tracks)
+                        SizedBox(
+                          height: 34,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(track.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelSmall),
                           ),
                         ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: SizedBox(
+                      width: timelineWidth,
+                      child: Column(
+                        children: [
+                          SizedBox(
+                            height: 22,
+                            child: Row(
+                              children: [
+                                for (var bar = 0; bar < barCount; bar++)
+                                  Expanded(
+                                    child: Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: Text('Такт ${bar + 1}', style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700)),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          for (final track in current.tracks)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 2),
+                              child: SizedBox(
+                                height: 32,
+                                child: ValueListenableBuilder<int>(
+                                  valueListenable: _playheadPosition,
+                                  builder: (context, tick, _) => CustomPaint(
+                                    size: Size(timelineWidth, 32),
+                                    painter: _TrackLanePainter(
+                                      notes: current.notes.where((note) => note.trackId == track.id).toList(growable: false),
+                                      loopStart: current.loopStartTick,
+                                      loopEnd: current.loopEndTick,
+                                      ticksPerBar: current.ticksPerBar,
+                                      stepsPerBar: stepsPerBar,
+                                      stepsPerBeat: stepsPerBeat,
+                                      playheadTick: tick,
+                                      color: _trackColor(track.kind),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Icon(Icons.swipe, size: 16, color: Theme.of(context).colorScheme.primary),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text('Поточний перегляд показує події. Редагування розміщення буде наступним UI-кроком.', style: Theme.of(context).textTheme.labelSmall),
+                ),
+              ],
+            ),
           ],
         ),
       ),
@@ -2382,13 +2462,15 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
 
 class _TrackLanePainter extends CustomPainter {
   final List<ArrangementNote> notes;
-  final int loopStart, loopEnd, ticksPerBar, playheadTick;
+  final int loopStart, loopEnd, ticksPerBar, stepsPerBar, stepsPerBeat, playheadTick;
   final Color color;
   const _TrackLanePainter({
     required this.notes,
     required this.loopStart,
     required this.loopEnd,
     required this.ticksPerBar,
+    required this.stepsPerBar,
+    required this.stepsPerBeat,
     required this.playheadTick,
     required this.color,
   });
@@ -2407,8 +2489,14 @@ class _TrackLanePainter extends CustomPainter {
       RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(5)),
       background,
     );
-    for (var tick = loopStart; tick < loopEnd; tick += ticksPerBar) {
+    final stepCount = ((loopEnd - loopStart) / ticksPerBar * stepsPerBar).ceil();
+    for (var step = 0; step <= stepCount; step++) {
+      final tick = loopStart + (step * ticksPerBar / stepsPerBar).round();
+      if (tick > loopEnd) continue;
       final x = (tick - loopStart) / total * size.width;
+      final isBar = step % stepsPerBar == 0;
+      final isBeat = step % stepsPerBeat == 0;
+      grid.strokeWidth = isBar ? 1.4 : isBeat ? 1.0 : .5;
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
     }
     for (final note in notes) {
@@ -2439,6 +2527,8 @@ class _TrackLanePainter extends CustomPainter {
       old.loopStart != loopStart ||
       old.loopEnd != loopEnd ||
       old.ticksPerBar != ticksPerBar ||
+      old.stepsPerBar != stepsPerBar ||
+      old.stepsPerBeat != stepsPerBeat ||
       old.playheadTick != playheadTick ||
       old.color != color;
 }
