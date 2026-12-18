@@ -81,6 +81,10 @@ void main() {
       );
       await tester.tap(find.text('Створити бекінг'));
       await tester.pumpAndSettle();
+      expect(find.text('Оновити Мелодія'), findsOneWidget);
+      expect(find.text('Оновити Бас'), findsOneWidget);
+      expect(find.text('Оновити Гармонія'), findsOneWidget);
+      expect(find.text('Оновити Ударні'), findsOneWidget);
       expect(find.text('Згенерувати акомпанемент'), findsNothing);
       expect(find.text('ГЕНЕРАЦІЯ БЕКІНГУ'), findsOneWidget);
       await tester.scrollUntilVisible(
