@@ -53,7 +53,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   bool showLikelyKey = true;
   bool arrangementDirty = true;
   double fretboardZoom = 1;
-  bool showFretboard = false;
+  final ValueNotifier<bool> _showFretboard = ValueNotifier<bool>(false);
   bool fretboardSettingsExpanded = false;
   List<KeyCandidate> keyCandidates = [];
   bool showScaleOnly = false;
@@ -183,6 +183,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     progression.dispose();
     workspaceFretboardScroll.dispose();
     _playheadPosition.dispose();
+    _showFretboard.dispose();
     _masterVolume.dispose();
     super.dispose();
   }
@@ -1447,23 +1448,23 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
 
   @override
   Widget build(BuildContext context) {
-    final views = <List<WorkspacePanelSpec>>[
-      [
+    final panels = switch (_workspaceView) {
+      0 => <WorkspacePanelSpec>[
         WorkspacePanelSpec(id: 'timeline', title: 'Таймлайн композиції', child: _songStructureOverview()),
       ],
-      [
+      1 => <WorkspacePanelSpec>[
         WorkspacePanelSpec(id: 'timeline', title: 'Повна звукова доріжка', child: _arrangementOverview(title: 'ПОВНА ЗВУКОВА ДОРІЖКА')),
         if (arrangement != null)
           WorkspacePanelSpec(id: 'events', title: 'Музичні події', child: _eventEditorModule()),
       ],
-      [
+      _ => <WorkspacePanelSpec>[
         WorkspacePanelSpec(id: 'harmony', title: 'Гармонія', child: _harmonyModule()),
         WorkspacePanelSpec(id: 'tonality', title: 'Тональність і гама', child: _keyModule()),
         WorkspacePanelSpec(id: 'rhythm', title: 'Ритм і характер', child: _rhythmModule()),
         WorkspacePanelSpec(id: 'mixer', title: 'Мікшер та інструменти', child: _mixerModule()),
         WorkspacePanelSpec(id: 'library', title: 'Мої бекінги', child: _savedModule()),
       ],
-    ];
+    };
     return Scaffold(
       appBar: AppBar(
         title: const Text('Backing Studio'),
@@ -1488,11 +1489,14 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             padding: EdgeInsets.symmetric(vertical: 12),
             child: VerticalDivider(width: 1),
           ),
-          IconButton(
-            tooltip: showFretboard ? 'Приховати гриф' : 'Показати гриф',
-            onPressed: () => setState(() => showFretboard = !showFretboard),
-            icon: Icon(showFretboard ? Icons.push_pin : Icons.push_pin_outlined,
-              color: showFretboard ? Theme.of(context).colorScheme.primary : null),
+          ValueListenableBuilder<bool>(
+            valueListenable: _showFretboard,
+            builder: (context, visible, _) => IconButton(
+              tooltip: visible ? 'Приховати гриф' : 'Показати гриф',
+              onPressed: () => _showFretboard.value = !visible,
+              icon: Icon(visible ? Icons.push_pin : Icons.push_pin_outlined,
+                color: visible ? Theme.of(context).colorScheme.primary : null),
+            ),
           ),
           const SizedBox(width: 8),
         ],
@@ -1502,10 +1506,14 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (showFretboard) _fretboardModule(),
+            ValueListenableBuilder<bool>(
+              valueListenable: _showFretboard,
+              builder: (context, visible, _) =>
+                  visible ? _fretboardModule() : const SizedBox.shrink(),
+            ),
             _workspaceIntro(),
             if (_workspaceView == 0) _generationPanel(),
-            ModularWorkspace(panels: views[_workspaceView]),
+            ModularWorkspace(panels: panels),
           ],
         ),
       ),
