@@ -4,6 +4,15 @@ import 'package:luna_studio/music/music.dart';
 
 void main() {
   group('MusicArrangement', () {
+    test('new arrangements use the 120 BPM starter tempo', () {
+      const arrangement = MusicArrangement(
+        id: 'new',
+        songId: 'song',
+        name: 'New backing',
+      );
+      expect(arrangement.bpm, 120);
+    });
+
     test('round-trips independent arrangement data', () {
       const arrangement = MusicArrangement(
         id: 'arr_1',
