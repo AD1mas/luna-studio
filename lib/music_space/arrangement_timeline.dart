@@ -154,11 +154,15 @@ class ArrangementTimeline extends StatelessWidget {
     final stepsPerBeat = 16 ~/ current.meterDenominator;
     final barCount = ((current.loopEndTick - current.loopStartTick) / current.ticksPerBar).ceil();
     final timelineWidth = barCount * 96.0;
-    final notesByTrack = <String, List<ArrangementNote>>{
-      for (final track in current.tracks)
-        track.id: current.notes
-            .where((note) => note.trackId == track.id)
-            .toList(growable: false),
+    final mutableNotesByTrack = <String, List<ArrangementNote>>{
+      for (final track in current.tracks) track.id: <ArrangementNote>[],
+    };
+    for (final note in current.notes) {
+      mutableNotesByTrack[note.trackId]?.add(note);
+    }
+    final notesByTrack = {
+      for (final entry in mutableNotesByTrack.entries)
+        entry.key: List<ArrangementNote>.unmodifiable(entry.value),
     };
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -229,29 +233,52 @@ class ArrangementTimeline extends StatelessWidget {
                               ],
                             ),
                           ),
-                          for (final track in current.tracks)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 2),
-                              child: SizedBox(
-                                height: 32,
-                                child: ValueListenableBuilder<int>(
-                                  valueListenable: playheadPosition,
-                                  builder: (context, tick, _) => CustomPaint(
-                                    size: Size(timelineWidth, 32),
-                                    painter: _TrackLanePainter(
-                                      notes: notesByTrack[track.id] ?? const <ArrangementNote>[],
-                                      loopStart: current.loopStartTick,
-                                      loopEnd: current.loopEndTick,
-                                      ticksPerBar: current.ticksPerBar,
-                                      stepsPerBar: stepsPerBar,
-                                      stepsPerBeat: stepsPerBeat,
-                                      playheadTick: tick,
-                                      color: trackColor(track.kind),
+                          SizedBox(
+                            height: current.tracks.length * 34.0,
+                            child: Stack(
+                              children: [
+                                Column(
+                                  children: [
+                                    for (final track in current.tracks)
+                                      Padding(
+                                        padding: const EdgeInsets.only(bottom: 2),
+                                        child: SizedBox(
+                                          height: 32,
+                                          child: RepaintBoundary(
+                                            child: CustomPaint(
+                                              size: Size(timelineWidth, 32),
+                                              painter: _TrackLanePainter(
+                                                notes: notesByTrack[track.id] ?? const <ArrangementNote>[],
+                                                loopStart: current.loopStartTick,
+                                                loopEnd: current.loopEndTick,
+                                                ticksPerBar: current.ticksPerBar,
+                                                stepsPerBar: stepsPerBar,
+                                                stepsPerBeat: stepsPerBeat,
+                                                color: trackColor(track.kind),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                Positioned.fill(
+                                  child: ValueListenableBuilder<int>(
+                                    valueListenable: playheadPosition,
+                                    builder: (context, tick, _) => RepaintBoundary(
+                                      child: CustomPaint(
+                                        painter: _PlayheadPainter(
+                                          loopStart: current.loopStartTick,
+                                          loopEnd: current.loopEndTick,
+                                          playheadTick: tick,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
+                              ],
                             ),
+                          ),
                         ],
                       ),
                     ),
@@ -278,7 +305,7 @@ class ArrangementTimeline extends StatelessWidget {
 
 class _TrackLanePainter extends CustomPainter {
   final List<ArrangementNote> notes;
-  final int loopStart, loopEnd, ticksPerBar, stepsPerBar, stepsPerBeat, playheadTick;
+  final int loopStart, loopEnd, ticksPerBar, stepsPerBar, stepsPerBeat;
   final Color color;
   const _TrackLanePainter({
     required this.notes,
@@ -287,7 +314,6 @@ class _TrackLanePainter extends CustomPainter {
     required this.ticksPerBar,
     required this.stepsPerBar,
     required this.stepsPerBeat,
-    required this.playheadTick,
     required this.color,
   });
   @override
@@ -298,9 +324,6 @@ class _TrackLanePainter extends CustomPainter {
       ..color = color.withValues(alpha: .24)
       ..strokeWidth = 1;
     final events = Paint()..color = color;
-    final cursor = Paint()
-      ..color = const Color(0xffe4a95d)
-      ..strokeWidth = 2;
     canvas.drawRRect(
       RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(5)),
       background,
@@ -332,9 +355,6 @@ class _TrackLanePainter extends CustomPainter {
         events,
       );
     }
-    final x = (playheadTick - loopStart) / total * size.width;
-    if (x >= 0 && x <= size.width)
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), cursor);
   }
 
   @override
@@ -345,7 +365,35 @@ class _TrackLanePainter extends CustomPainter {
       old.ticksPerBar != ticksPerBar ||
       old.stepsPerBar != stepsPerBar ||
       old.stepsPerBeat != stepsPerBeat ||
-      old.playheadTick != playheadTick ||
       old.color != color;
 }
 
+
+class _PlayheadPainter extends CustomPainter {
+  const _PlayheadPainter({
+    required this.loopStart,
+    required this.loopEnd,
+    required this.playheadTick,
+  });
+
+  final int loopStart;
+  final int loopEnd;
+  final int playheadTick;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final total = (loopEnd - loopStart).clamp(1, 1 << 30).toDouble();
+    final x = (playheadTick - loopStart) / total * size.width;
+    if (x < 0 || x > size.width) return;
+    final cursor = Paint()
+      ..color = const Color(0xffe4a95d)
+      ..strokeWidth = 2;
+    canvas.drawLine(Offset(x, 0), Offset(x, size.height), cursor);
+  }
+
+  @override
+  bool shouldRepaint(covariant _PlayheadPainter old) =>
+      old.loopStart != loopStart ||
+      old.loopEnd != loopEnd ||
+      old.playheadTick != playheadTick;
+}
