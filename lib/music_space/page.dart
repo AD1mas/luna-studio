@@ -1026,11 +1026,12 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
 
   @override
   Widget build(BuildContext context) {
+    final wideLayout = MediaQuery.sizeOf(context).width >= 1000;
     final views = <List<WorkspacePanelSpec>>[
       [
         WorkspacePanelSpec(id: 'harmony', title: 'Гармонія', child: _harmonyModule()),
         WorkspacePanelSpec(id: 'timeline', title: 'Таймлайн сегмента', child: _arrangementOverview()),
-        WorkspacePanelSpec(id: 'fretboard', title: 'Гітарний гриф', child: _fretboardModule()),
+        if (!wideLayout) WorkspacePanelSpec(id: 'fretboard', title: 'Гітарний гриф', child: _fretboardModule()),
       ],
       [
         WorkspacePanelSpec(id: 'timeline', title: 'Повна звукова доріжка', child: _arrangementOverview()),
@@ -1066,17 +1067,46 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           const SizedBox(width: 8),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _workspaceIntro(),
-            if (_workspaceView == 0) _generationPanel(),
-            ModularWorkspace(panels: views[_workspaceView]),
-          ],
-        ),
-      ),
+      body: wideLayout && _workspaceView == 0
+          ? NestedScrollView(
+              headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: _PinnedWorkspaceHeader(
+                    height: 326,
+                    child: Material(
+                      color: Theme.of(context).colorScheme.surface,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                        child: _fretboardModule(initiallyExpanded: true),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _workspaceIntro(),
+                    _generationPanel(),
+                    ModularWorkspace(panels: views[_workspaceView]),
+                  ],
+                ),
+              ),
+            )
+          : SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _workspaceIntro(),
+                  if (_workspaceView == 0) _generationPanel(),
+                  ModularWorkspace(panels: views[_workspaceView]),
+                ],
+              ),
+            ),
       bottomNavigationBar: _transportDock(),
     );
   }
@@ -1346,7 +1376,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         : 'Ймовірна тональність: ${roots[keyCandidates.first.root]} ${keyCandidates.first.mode == MusicalMode.minor ? 'мінор' : 'мажор'}',
   );
 
-  Widget _fretboardModule() => FretboardWorkspace(
+  Widget _fretboardModule({bool initiallyExpanded = false}) => FretboardWorkspace(
+    initiallyExpanded: initiallyExpanded,
     chordTokens: chordTokens,
     selectedChordIndex: selectedChordIndex,
     fretboardZoom: fretboardZoom,
@@ -1805,4 +1836,26 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       ),
     );
   }
+}
+
+
+class _PinnedWorkspaceHeader extends SliverPersistentHeaderDelegate {
+  const _PinnedWorkspaceHeader({required this.height, required this.child});
+
+  final double height;
+  final Widget child;
+
+  @override
+  double get minExtent => height;
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) =>
+      SizedBox.expand(child: child);
+
+  @override
+  bool shouldRebuild(covariant _PinnedWorkspaceHeader oldDelegate) =>
+      oldDelegate.height != height || oldDelegate.child != child;
 }
