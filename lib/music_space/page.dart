@@ -17,6 +17,7 @@ import 'fretboard_workspace.dart';
 import 'modular_workspace.dart';
 import 'harmony_editor.dart';
 import 'mixer_workspace.dart';
+import 'arrangement_library.dart';
 
 class MusicWorkspacePage extends StatefulWidget {
   const MusicWorkspacePage({super.key});
@@ -1603,110 +1604,25 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     ArrangementTrackKind.other => Colors.grey,
   };
 
-  Widget _eventEditorModule() {
-    final current = arrangement;
-    if (current == null) return const SizedBox.shrink();
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: ExpansionTile(
-        leading: const Icon(Icons.edit_note),
-        title: const Text('Деталі музичних подій'),
-        subtitle: Text('${current.notes.length} подій · додаткове редагування'),
-        childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton.tonalIcon(
-              onPressed: () => _editArrangementNote(),
-              icon: const Icon(Icons.add),
-              label: const Text('Додати подію'),
-            ),
-          ),
-          for (final note in current.notes.take(40))
-            ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                '${current.tracks.firstWhere((track) => track.id == note.trackId).name} · ${_midiName(note.midi)}',
-              ),
-              subtitle: Text(
-                'Тактова позиція: ${note.startTick} ticks · довжина ${note.durationTicks}',
-              ),
-              onTap: () => _editArrangementNote(note),
-              trailing: IconButton(
-                tooltip: 'Видалити подію',
-                icon: const Icon(Icons.delete_outline),
-                onPressed: () => _deleteArrangementNote(note),
-              ),
-            ),
-          if (current.notes.length > 40) const Text('Показано перші 40 подій.'),
-        ],
-      ),
-    );
-  }
-
-  Widget _savedModule({bool expanded = false}) => Card(
-    margin: const EdgeInsets.only(bottom: 12),
-    child: ExpansionTile(
-      initiallyExpanded: expanded,
-      leading: const Icon(Icons.library_music),
-      title: const Text('Мої бекінги'),
-      subtitle: Text(
-        loadingSavedArrangements
-            ? 'Завантаження…'
-            : '${savedArrangements.length} збережених послідовностей',
-      ),
-      children: [
-        if (savedArrangements.isEmpty && !loadingSavedArrangements)
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Text('Збережені бекінги з’являться тут.'),
-          ),
-        for (final saved in savedArrangements)
-          ListTile(
-            leading: Icon(
-              arrangement?.id == saved.id
-                  ? Icons.radio_button_checked
-                  : Icons.music_note,
-              color: arrangement?.id == saved.id
-                  ? Theme.of(context).colorScheme.primary
-                  : null,
-            ),
-            title: Text(saved.name),
-            subtitle: Text(
-              '${saved.sourceChords.join(' · ')} · ${saved.bpm} BPM · ${saved.notes.length} подій',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            onTap: () => _restoreArrangement(saved),
-            trailing: IconButton(
-              tooltip: 'Видалити бекінг',
-              icon: const Icon(Icons.delete_outline),
-              onPressed: () => _deleteSavedArrangement(saved),
-            ),
-          ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-          child: Wrap(
-            spacing: 8,
-            children: [
-              if (arrangement != null)
-                TextButton.icon(
-                  onPressed: _copyArrangementSequence,
-                  icon: const Icon(Icons.copy),
-                  label: const Text('Копіювати JSON'),
-                ),
-              TextButton.icon(
-                onPressed: _importArrangementSequence,
-                icon: const Icon(Icons.input),
-                label: const Text('Імпортувати послідовність'),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
+  Widget _eventEditorModule() => ArrangementEventsPanel(
+    arrangement: arrangement,
+    onAdd: () => _editArrangementNote(),
+    onEdit: (note) => _editArrangementNote(note),
+    onDelete: _deleteArrangementNote,
+    midiName: _midiName,
   );
+
+  Widget _savedModule() => BackingLibraryPanel(
+    loading: loadingSavedArrangements,
+    savedArrangements: savedArrangements,
+    currentArrangementId: arrangement?.id,
+    canCopy: arrangement != null,
+    onRestore: _restoreArrangement,
+    onDelete: _deleteSavedArrangement,
+    onCopy: _copyArrangementSequence,
+    onImport: _importArrangementSequence,
+  );
+
 
   Widget _transportProgress(
     MusicArrangement? current,
