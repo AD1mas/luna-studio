@@ -21,7 +21,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Backing Studio'), findsOneWidget);
-      expect(find.text('Гармонія'), findsWidgets);
+      expect(find.text('Інтро'), findsOneWidget);
+      expect(find.text('Куплет 1'), findsOneWidget);
+      expect(find.text('Приспів 1'), findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);
       expect(find.byTooltip('Таймлайн сегментів'), findsOneWidget);
       expect(find.byTooltip('Повна звукова доріжка'), findsOneWidget);
@@ -31,15 +33,7 @@ void main() {
       expect(find.text('Генератор backing track'), findsNothing);
 
       final mainScrollable = find.byType(Scrollable).first;
-      await tester.scrollUntilVisible(
-        find.text('Гітарний гриф'),
-        220,
-        scrollable: mainScrollable,
-      );
-      if (width < 1000) {
-        await tester.tap(find.text('Гітарний гриф'));
-        await tester.pumpAndSettle();
-      }
+      expect(find.text('Гітарний гриф'), findsOneWidget);
 
       final zoomButton = tester.widget<IconButton>(
         find.ancestor(
@@ -65,11 +59,19 @@ void main() {
       expect(find.text('Згенерувати акомпанемент'), findsNothing);
       expect(find.text('ГЕНЕРАЦІЯ БЕКІНГУ'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.text('ТАЙМЛАЙН СЕГМЕНТА'),
+        find.text('ТАЙМЛАЙН КОМПОЗИЦІЇ'),
         220,
         scrollable: mainScrollable,
       );
-      expect(find.text('ТАЙМЛАЙН СЕГМЕНТА'), findsOneWidget);
+      expect(find.text('ТАЙМЛАЙН КОМПОЗИЦІЇ'), findsOneWidget);
+      expect(find.text('Фінальний приспів'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Повна звукова доріжка'));
+      await tester.pumpAndSettle();
+      expect(find.text('ПОВНА ЗВУКОВА ДОРІЖКА'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Інструменти'));
+      await tester.pumpAndSettle();
 
       await tester.scrollUntilVisible(
         find.text('MASTER'),
