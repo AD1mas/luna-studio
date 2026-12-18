@@ -11,39 +11,58 @@ void main() {
   });
 
   for (final width in [360.0, 1360.0]) {
-    testWidgets('generator remains the primary workspace at $width px', (
-      tester,
-    ) async {
+    testWidgets('modular backing workspace works at $width px', (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = Size(width, 820);
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(const MaterialApp(home: MusicWorkspacePage()));
-      await tester.pump();
+      await tester.pumpAndSettle();
 
-      expect(find.text('Генератор backing track'), findsOneWidget);
+      expect(find.text('Backing tracks'), findsOneWidget);
       expect(find.text('Гармонія'), findsWidgets);
-      await tester.scrollUntilVisible(
-        find.text('Мікшер'),
-        360,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('Мікшер'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('Згенерувати акомпанемент'),
-        360,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('Згенерувати акомпанемент'), findsOneWidget);
-
-      await tester.tap(find.text('Навчання'));
-      await tester.pump();
-      expect(find.text('Куточок навчання'), findsOneWidget);
-
-      await tester.tap(find.text('Гриф'));
-      await tester.pump();
       expect(find.text('Гітарний гриф'), findsOneWidget);
+      expect(find.text('Підтвердити акорди'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.text('Генератор backing track'), findsNothing);
+
+      await tester.tap(find.byTooltip('Збільшити гриф'));
+      await tester.pump();
+      expect(find.text('110%'), findsOneWidget);
+
+      await tester.tap(find.text('Підтвердити акорди'));
+      await tester.pumpAndSettle();
+      expect(find.text('Підтверджено'), findsOneWidget);
+
+      await tester.tap(find.text('Створити бекінг'));
+      await tester.pumpAndSettle();
+      expect(find.text('Згенерувати акомпанемент'), findsNothing);
+
+      final mainScrollable = find.descendant(
+        of: find.byType(ListView).first,
+        matching: find.byType(Scrollable),
+      ).first;
+      await tester.scrollUntilVisible(
+        find.text('Розміщення партій'),
+        220,
+        scrollable: mainScrollable,
+      );
+      expect(find.text('Розміщення партій'), findsOneWidget);
+
+      final mixerScrollable = width < 720
+          ? mainScrollable
+          : find.descendant(
+              of: find.byType(ListView).last,
+              matching: find.byType(Scrollable),
+            ).first;
+      await tester.scrollUntilVisible(
+        find.text('MASTER'),
+        220,
+        scrollable: mixerScrollable,
+      );
+      expect(find.text('MASTER'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   }
 }

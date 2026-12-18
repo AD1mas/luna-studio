@@ -34,6 +34,7 @@ class ArrangementAudioBackend {
   bool _looping = true;
   bool _playing = false;
   bool _scheduling = false;
+  Completer<void>? _schedulingDone;
   bool _schedulingComplete = false;
   Duration _baseTime = Duration.zero;
   int _startTick = 0;
@@ -245,6 +246,9 @@ class ArrangementAudioBackend {
     final arrangement = _arrangement;
     if (arrangement == null) return;
     _scheduling = true;
+    final requestId = _requestId;
+    final completion = Completer<void>();
+    _schedulingDone = completion;
     try {
       final elapsed = _engine.getEngineTime() - _baseTime;
       final currentOffset = elapsed.isNegative
@@ -252,8 +256,12 @@ class ArrangementAudioBackend {
           : _ticksForDuration(elapsed, arrangement.bpm);
       if (!_schedulingComplete) {
         final lookAheadTicks = _ticksForDuration(_lookAhead, arrangement.bpm);
-        await _scheduleUntil(currentOffset + lookAheadTicks);
+        await _scheduleUntil(
+          currentOffset + lookAheadTicks,
+          requestId: requestId,
+        );
       }
+      if (requestId != _requestId || !_playing) return;
       if (!_looping &&
           !elapsed.isNegative &&
           currentOffset >= arrangement.loopEndTick - _startTick) {
@@ -269,13 +277,18 @@ class ArrangementAudioBackend {
       }
     } finally {
       _scheduling = false;
+      if (identical(_schedulingDone, completion)) _schedulingDone = null;
+      completion.complete();
     }
   }
 
-  Future<void> _scheduleUntil(int targetOffset) async {
+  Future<void> _scheduleUntil(
+    int targetOffset, {
+    required int requestId,
+  }) async {
     final arrangement = _arrangement!;
     final audibleTracks = _activeTracks;
-    while (_nextOffsetTick < targetOffset && !_schedulingComplete) {
+    while (_nextOffsetTick < targetOffset && !_schedulingComplete && _playing && requestId == _requestId) {
       final chunkStart = _nextLocalTick;
       final offsetStart = _nextOffsetTick;
       final available = arrangement.loopEndTick - chunkStart;
@@ -288,7 +301,8 @@ class ArrangementAudioBackend {
       // its own absolute engine timestamp, so chords, bass and drums overlap
       // instead of waiting for the previous instrument's async setup.
       while (_noteCursor < _orderedNotes.length &&
-          _orderedNotes[_noteCursor].startTick < chunkEnd) {
+          _orderedNotes[_noteCursor].startTick < chunkEnd &&
+          _playing && requestId == _requestId) {
         final note = _orderedNotes[_noteCursor++];
         if (note.startTick < chunkStart || note.velocity <= 0) continue;
         final track = audibleTracks[note.trackId];
@@ -306,6 +320,7 @@ class ArrangementAudioBackend {
             track: track,
             atTime: atTime,
             noteDuration: noteDuration,
+            requestId: requestId,
           ),
         );
       }
@@ -313,6 +328,7 @@ class ArrangementAudioBackend {
       if (pendingVoices.isNotEmpty) {
         await Future.wait(pendingVoices);
       }
+      if (!_playing || requestId != _requestId) return;
 
       _nextLocalTick = chunkEnd;
       _nextOffsetTick += step;
@@ -332,7 +348,9 @@ class ArrangementAudioBackend {
     required ArrangementTrack track,
     required Duration atTime,
     required Duration noteDuration,
+    required int requestId,
   }) async {
+    if (!_playing || requestId != _requestId) return;
     final preset = _trackPresets[track.id];
     final bank = _soundFontBank;
     if (preset != null && bank != null) {
@@ -356,6 +374,7 @@ class ArrangementAudioBackend {
 
     final layers =
         _sources[_sourceKey(track, note)] ?? await _sourceFor(track, note);
+    if (!_playing || requestId != _requestId) return;
     for (final layer in layers) {
       final voiceDuration = layer.duration ?? noteDuration;
       final baseGain = track.kind == ArrangementTrackKind.percussion ? .5 : .42;
@@ -442,6 +461,8 @@ class ArrangementAudioBackend {
     _playing = false;
     _schedulingComplete = false;
     _activeTracks = {};
+    final schedulingDone = _schedulingDone;
+    if (schedulingDone != null) await schedulingDone.future;
     final engine = _engineInstance;
     if (engine != null && engine.isInitialized && _handles.isNotEmpty) {
       final handles = List<SoundHandle>.of(_handles);

@@ -232,59 +232,41 @@ Solo має коректно ізолювати вибрану доріжку а
 
 **Жанр генерує стартову версію, але не обмежує користувача.** Після створення можна редагувати будь-яку доріжку, замінювати патерни, змінювати інструменти, вимикати/видаляти/додавати партії, змінювати ноти та зберігати власний варіант як темплейт. Зміна жанру має пропонувати оновити згенеровані партії, але не знищувати вручну відредаговані дані без явного підтвердження.
 
-## 10.5 UI: музична робоча станція, а не довга форма налаштувань
+## 10.5 UI: модульне робоче місце бекінгу
 
-Поточний екран «Майстерні» має бути концептуально перероблений. Довгий вертикальний список полів не відповідає складності інструмента.
+Основний сценарій — **створення backing track для гри під акомпанемент**, а не виробництво WAV-файлів або повноцінна DAW із необмеженим набором інструментів. Назва «генератор» описує лише створення початкових музичних партій; джерелом істини є структуровані події на спільній музичній шкалі.
 
-Рекомендована структура:
-1. **Верхня панель контексту:** назва проєкту/пісні, тональність, лад/гамма, жанр, BPM, розмір, основні дії.
-2. **Центральна робоча область:** timeline з доріжками, кліпами, секціями й транспортом. Відображення доріжок має бути зрозумілим навіть без відкриття деталей.
-3. **Розгорнутий редактор:** за вибором доріжки або кліпу відкривається детальна область редагування патернів/нот, не втрачаючи загального контексту.
-4. **Панель інструмента:** мікшер, параметри жанрового темплейта, генерація, налаштування вибраної доріжки та інші контекстні панелі.
-5. **Постійний гітарний гриф:** компактна адаптивна нижня панель, яку можна розгорнути для повного перегляду й взаємодії. На вузьких екранах він не має перетворюватися на вузьку бокову колонку, що приховує частину струн/ладів.
+Інтерфейс не використовує верхню навігацію між «Генератором», «Грифом», «Навчанням» і «Звуком». На широких екранах (зокрема Windows) робоча область має дві незалежні колонки; на вузьких — послідовне адаптивне розташування. Модулі відкриваються на місці, не переводячи користувача на іншу сторінку.
 
-Назва основної категорії: **«Генератор бекінгу»** (робоча назва). Аранжувальник має бути доступний звідти, з редактора пісні та з інших доречних музичних категорій. Також має існувати окремий повноцінний вхід до аранжувальника, який відкриває порожній проєкт, якщо не передано контекст пісні.
+Постійно доступні основні інструменти:
+1. **Гармонія:** послідовність акордів, додавання, зміна, видалення та перестановка акордів. Перед аналізом тональності користувач підтверджує послідовність.
+2. **Гітарний гриф:** показаний поруч із гармонією, реагує на вибраний акорд/аплікатуру/гаму. На Windows та інших desktop-платформах є окремі кнопки збільшення й зменшення масштабу та горизонтальна прокрутка; повний режим доступний окремо.
+3. **Мікшер:** усі партії та MASTER на одному місці. Кожна партія має власний вертикальний фейдер, mute й solo. MASTER — фінальний рівень усього міксу після рівнів окремих партій.
+4. **Транспорт:** play/pause, stop, loop, позиція відтворення, збереження й створення оновленого бекінгу закріплені в нижній панелі.
 
-Один і той самий редактор/рушій аранжування використовується в усіх цих точках входу. Контекст пісні передається як початкові дані, а не створює окрему реалізацію аранжувальника.
+Контекстні модулі, які можна розгорнути, містять темп, розмір, кількість тактів на акорд, стиль, ручну тональність, необов'язкові SoundFont-тембри та локальну бібліотеку збережених бекінгів. Ці параметри не займають весь екран постійно.
 
-## 10.6 Гриф: постійний, адаптивний, незалежний і налаштовуваний
+Після створення показується компактний огляд розміщення подій басу, гармонії, мелодії та ударних на спільній часовій шкалі. Це огляд побудови бекінгу, а не повноцінний timeline/piano-roll редактор. Ручне редагування кожної ноти залишається додатковою, згорнутою функцією; воно не повинно домінувати над основним сценарієм.
 
-Гриф має бути доступний постійно в робочому просторі, але не повинен заважати центральному timeline. Базовий режим — компактна нижня панель; розгорнутий режим показує більше ладів і деталей. Горизонтальна прокрутка грифа зберігається. Боковий вузький гриф не є цільовим варіантом.
+### 10.6 Гармонія, підтвердження та тональність
 
-Візуальний стиль слід узгодити з якісним відображенням грифа в редакторі пісень, використовуючи спільний компонент/систему стилів, а не створюючи другий несумісний вигляд.
+Введення або редагування акордів не запускає автоматичний аналіз на кожну зміну тексту. Користувач спершу підтверджує послідовність; лише тоді виконується перевірка акордів і формується список кандидатів тональності. Ручний вибір тоніки та мажорного/мінорного ладу залишається доступним і має пріоритет, коли автоматичний режим вимкнено.
 
-Налаштування грифа мають бути гнучкими:
-- кількість видимих ладів та загальна кількість ладів;
-- кількість/склад струн, стрій кожної струни;
-- ширина клітинок, висота струн/рядків, масштаб і щільність;
-- розмір маркерів нот, підписи нот/ступенів/інтервалів;
-- кольори, легенда, відображення октав та маркерів ладів;
-- відображення всіх нот, лише вибраної гами, акордових тонів або аплікатур;
-- компактний/розгорнутий режим та інші параметри доступності.
+Швидкий вибір діатонічних акордів може залишатися в доменній логіці для майбутніх навчальних сценаріїв, але не показується в основному робочому модулі: він захаращує головний сценарій і провокує зайві оновлення UI.
 
-Зміна візуального розміру грифа не змінює музичні дані чи ноти в аранжуванні. Налаштування грифа зберігаються як власний профіль і можуть мати перевизначення для конкретної пісні.
+Зміна акордів, темпу, розміру, стилю або тональності позначає попередню побудову як застарілу. Вона не перегенеровується непомітно під час введення чи руху повзунка. Користувач явно запускає створення оновленого бекінгу.
 
-### 10.6.1 Незалежність грифа від жанру
+### 10.7 Гриф: постійний, масштабований, адаптивний
 
-Гриф має власний стан. Жанр може запропонувати нову гамову/нотну палітру, підсвічування або навчальний контекст, але не повинен непомітно перезаписувати ручні налаштування.
+Гриф є частиною основної робочої області, а не окремою вкладкою. Спільний компонент `FretboardView` використовується повторно; його музичні правила не дублюються.
 
-Три режими:
-- **Автоматичний:** гриф адаптується до поточного жанру та музичного контексту.
-- **Підтвердження:** система пропонує зміни, користувач приймає або відхиляє їх.
-- **Ручний:** гриф зберігає власні налаштування незалежно від жанру.
+- Кнопки − / + змінюють масштаб клітинок, не змінюючи музичні дані.
+- Горизонтальна прокрутка дає доступ до всіх ладів; повноекранний режим — додатковий, а не обов'язковий спосіб роботи.
+- Вибір акорду, аплікатури або гами керує підсвічуванням.
+- Гриф залишається читабельним на desktop і не стискається до вузької бокової смуги на малих екранах.
+- Розмір грифа та його прокрутка не повинні запускати повторну генерацію або аудіоаналіз.
 
-Окремо можна дозволити тимчасове ручне перевизначення в автоматичному режимі. Зміна жанру має бути передбачуваною: показати, які саме параметри зміняться, і не скидати розмір, стрій чи інші незалежні візуальні налаштування.
-
-### 10.6.2 Кольорове кодування нот
-
-Кольори мають передавати музичну роль, а не таврувати ноти як «правильні» або «неправильні». Рекомендована семантика:
-- тоніка — окремий виразний колір;
-- ноти поточної гами — базовий колір;
-- характерні жанрові/ладові ноти (наприклад, блюзові) — окремий акцент;
-- ноти поза поточною гамою — приглушене відображення, але не заборона;
-- напруження/дисонанс — пояснення в підказці, а не універсальний червоний знак помилки.
-
-Кольори мають мати налаштовувану палітру та легенду. Не можна вважати кожну ноту поза гамою помилковою: хроматизм, блюзові ноти, домінантові та інші гармонічні прийоми можуть бути навмисними.
+Повноцінне редагування строю, профілі вигляду та додаткові навчальні вправи залишаються окремими майбутніми напрямками.
 
 ## 10.7 Тональність пісні: ручне значення або автоматичне визначення
 
@@ -432,7 +414,7 @@ The first event-based implementation slice is now present in code:
 - Initial pattern templates cover acoustic, rock, ballad and blues, with separate percussion, bass, harmony and melody tracks.
 - Meter numerator/denominator are represented in musical ticks; the generator supports 4/4 and compound 6/8 timing.
 - `ArrangementTransport` converts elapsed time to ticks, emits events in half-open windows to avoid duplicates, supports seek and looping, and respects track mute/solo.
-- Arrangement tracks persist mute, solo and volume metadata. Volume is data-only until the audio mixer is implemented.
+- Arrangement tracks persist mute, solo and volume metadata. Realtime playback applies per-track gain and the master output level.
 - The song model now supports an optional manually selected tonic + major/minor mode, with a chord-based ranked suggestion when unset. Scale definitions are separate from key and genre.
 
 At the time this section was first written, the transport had no audio output. That milestone has since been superseded by section 10.18: a SoLoud-based realtime voice backend is now connected to the generator UI. Arrangement editing and a full DAW timeline remain deferred; the first priority remains a usable backing-track generator.
@@ -449,15 +431,18 @@ This section records the intermediate offline-preview milestone. It has been sup
 
 ## 10.18 Generator-first UI and realtime audio playback
 
-The music workspace has been reorganized around the backing-track generator rather than a DAW arrangement editor. This follows the original scope: make a useful generator first, and defer manual note/timeline editing, saving and export until the generator is musically reliable.
+The music workspace is now a modular backing-track workbench rather than a DAW arrangement editor. Its goal is to create and manage backing tracks for practice, not to render a single WAV or build full production sessions. A compact event-lane overview and local sequence saving are included; a full piano roll/timeline editor and audio export remain outside this stage.
 
-### Generator and UI
-- The first workspace destination is **Генератор**. Its controls are grouped by harmony, rhythm/tempo, meter, bars per chord, style, key and track mixer.
-- Chord progression remains user-authored: manual chord text plus an in-app chord builder and removable chord chips.
-- The user can select BPM, 3/4–7/4 or 6/8, 1/2/4 bars per chord, acoustic/rock/ballad/blues, tonic and major/minor mode.
-- Track mixer is visible before and after generation, with per-track mute, solo and level for percussion, bass, harmony and melody. Master volume and loop control are separate.
-- Fretboard, learning corner and audio test are separate workspace destinations. The fretboard shows the full 17-fret span and can highlight a selected scale.
-- The generator remains the central feature. Arrangement editing, piano roll, song-linked persistence, export and user presets are not part of this stage.
+### Modular workspace and UI
+- No top-level tabs separate generator, fretboard, learning and sound. Desktop uses two work columns; narrow screens stack the modules.
+- Harmony and the guitar fretboard stay in the main workspace. Chord chips support add/edit/remove/reorder; the selected chord drives fretboard highlighting.
+- Chord/key analysis runs only after explicit chord confirmation, never on every keystroke. Manual tonic and major/minor selection remain available.
+- Fretboard zoom controls (+ / −), horizontal scrolling and a separate expanded view are available on Windows/desktop.
+- Tempo, meter, bars per chord, style, key and SoundFont controls are compact expandable modules.
+- The mixer exposes vertical per-track faders, mute/solo and a distinct MASTER fader that controls the final combined output.
+- A persistent bottom transport keeps play/pause, stop, loop, playhead/progress, save and create-backing actions available.
+- Generated events are shown as a compact shared-time overview for percussion, bass, harmony and melody. It is an overview, not a full piano roll or DAW timeline editor.
+- Backing sequences can be saved locally, reopened, and copied/imported as structured JSON. Local storage is not cloud sync.
 
 ### Event generation
 - `GenrePatternGenerator` is the source of backing events. It creates four independent tracks on the same integer-tick timeline.
@@ -466,15 +451,17 @@ The music workspace has been reorganized around the backing-track generator rath
 - Events are sorted by tick and track so the playback scheduler can advance sequentially without repeatedly scanning the whole arrangement.
 
 ### Realtime audio backend
-- `ArrangementAudioBackend` uses `flutter_soloud` 4.1.7. It initializes a shared SoLoud engine, caches additive sine-harmonic sources per instrument/pitch, and schedules voices with `playScheduled` against the engine clock. Bass uses a fundamental plus a quiet second harmonic; harmony and melody use three harmonic layers with different gains. Kick/snare/hat are generated one-shots using the legacy generator's synthesis formulas.
+- `ArrangementAudioBackend` uses the upgraded `flutter_soloud` 5.6.x stack. It initializes a shared SoLoud engine, caches additive sine-harmonic sources per instrument/pitch, and schedules voices with `playScheduled` against the engine clock. Bass uses a fundamental plus a quiet second harmonic; harmony and melody use three harmonic layers with different gains. Kick/snare/hat are generated one-shots using the legacy generator's synthesis formulas.
 - A 500 ms look-ahead window is replenished by a lightweight 40 ms scheduler. The timer does not determine the sound's actual onset; the audio engine clock does.
+- Stop/restart invalidates the current scheduling generation and waits for any in-flight look-ahead batch before fading its voices. This prevents late async voice creation from an old track mix after mute/solo or restart.
+- The Flutter playhead uses a notifier instead of rebuilding the complete workspace at every 100 ms position update.
 - Waveform sources are shared by MIDI pitch and harmonic index across track kinds. The scheduler caches the audible-track map at start and advances a sorted event cursor, avoiding repeated source creation and track-filter scans.
 - Each event carries track volume and velocity. Per-voice attack and release fades reduce clicks. Mute/solo are applied before scheduling; master volume is applied at the engine output.
 - Pause captures the current musical tick, cancels pending/active voices and resumes from that tick. Loop scheduling advances by full arrangement cycles without relying on Flutter frame rate.
-- This is realtime procedural synthesis, not SoundFont instrument playback yet. Bass, harmony and melody currently use SoLoud waveforms; kick/snare/hat are generated PCM one-shots. A SoundFont instrument layer remains a later timbre-quality upgrade.
+- Realtime procedural synthesis remains the default. Optional SoundFont SF2/SF3 presets can be loaded for bass, harmony and melody through `soundfont_kit`; percussion remains procedural. The engine still schedules event voices against one shared clock.
 - The old `BackingTrackEngine.render` and `ArrangementPcmRenderer` remain for legacy compatibility and offline rendering tests; neither is used for normal generator playback.
 
 ### Web and platform constraints
-- `web/index.html` loads the two SoLoud 4.1 Web scripts (`libflutter_soloud_plugin.js` and `init_module.dart.js`) before a deferred Flutter bootstrap, preserving script execution order.
+- `web/index.html` loads the SoLoud Web scripts required by the current `flutter_soloud` 5.6.x package before deferred Flutter bootstrap, preserving script execution order.
 - SoLoud 4.1.7 uses its single-threaded Web WASM path and does not require COOP/COEP. AudioWorklet rendering is not part of this pinned version; a later upgrade can evaluate it separately.
 - CI can verify Web compilation, but actual output quality, latency, browser/device behavior and Android audio routing still require manual tests on real devices.
