@@ -433,27 +433,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     ];
   }
 
-  // Rebuild default section harmony only when a new project is created.
-  List<SongSection> _sectionsWithCurrentHarmony() => [
-    for (final section in songSections)
-      SongSection(
-        id: section.id,
-        name: section.name,
-        role: section.role,
-        profile: section.profile,
-        segments: [
-          for (var index = 0; index < section.segments.length; index++)
-            MusicalSegment(
-              id: section.segments[index].id,
-              name: section.segments[index].name,
-              durationBars: section.segments[index].durationBars,
-              harmony: _makeHarmony(chordTokens, section.segments[index].durationBars, '${section.id}_$index'),
-              partStates: section.segments[index].partStates,
-            ),
-        ],
-      ),
-  ];
-
   void _moveSongSection(String id, int offset) {
     final sections = songSections.toList();
     final index = sections.indexWhere((section) => section.id == id);
@@ -596,8 +575,13 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       final sectionChords = <Chord>[];
       for (var bar = 0; bar < segment.durationBars; bar++) {
         final tick = bar * barTicks;
-        final event = segment.harmony.where((item) =>
-          item.startTick <= tick && item.startTick + item.durationTicks > tick).firstOrNull;
+        HarmonyEvent? event;
+        for (final candidate in segment.harmony) {
+          if (candidate.startTick <= tick && candidate.startTick + candidate.durationTicks > tick) {
+            event = candidate;
+            break;
+          }
+        }
         final chord = event == null ? null : Chord.parse(event.chord);
         sectionChords.add(chord ?? fallbackChords[bar % fallbackChords.length]);
       }
@@ -660,7 +644,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           final key = candidates.first;
           root = key.root;
           minorMode = key.mode == MusicalMode.minor;
-          scale = minorMode ? MusicalScale.naturalMinor : MusicalScale.major;
+          scale = _scaleForGenre();
         }
       });
     } on FormatException {
@@ -904,11 +888,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       final activeRoot = automaticKey && detectedKey != null
           ? detectedKey.root
           : root;
-      final activeMode = automaticKey && detectedKey != null
-          ? detectedKey.mode
-          : minorMode
-          ? MusicalMode.minor
-          : MusicalMode.major;
+      final activeMode = KeyContext(root: activeRoot, scale: scale).mode;
       final generated = _generateFullSongArrangement(
         fallbackChords: chords,
         activeRoot: activeRoot,
@@ -1336,7 +1316,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     final wideLayout = MediaQuery.sizeOf(context).width >= 1000;
     final views = <List<WorkspacePanelSpec>>[
       [
-        WorkspacePanelSpec(id: 'timeline', title: 'Таймлайн композиції', child: _arrangementOverview(title: 'ТАЙМЛАЙН КОМПОЗИЦІЇ')),
+        WorkspacePanelSpec(id: 'timeline', title: 'Таймлайн композиції', child: _arrangementOverview(title: 'ДОРІЖКИ ПОВНОЇ КОМПОЗИЦІЇ')),
       ],
       [
         WorkspacePanelSpec(id: 'timeline', title: 'Повна звукова доріжка', child: _arrangementOverview(title: 'ПОВНА ЗВУКОВА ДОРІЖКА')),
