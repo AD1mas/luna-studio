@@ -97,15 +97,16 @@ class _ModularWorkspaceState extends State<ModularWorkspace> {
     }
   }
 
-  void _persistLayout() {
+  void _persistLayout() => unawaited(_writeLayout());
+
+  Future<void> _writeLayout() async {
     final data = jsonEncode({
       'order': _order,
       'collapsed': _collapsed,
       'widths': _widths,
     });
-    unawaited(SharedPreferences.getInstance().then(
-      (preferences) => preferences.setString(_layoutKey, data),
-    ));
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(_layoutKey, data);
   }
 
   void _movePanel(String draggedId, String targetId) {
@@ -143,8 +144,8 @@ class _ModularWorkspaceState extends State<ModularWorkspace> {
           runSpacing: _gap,
           children: [
             for (final id in _order)
-              if (panelsById[id] case final panel?)
-                _buildPanel(panel, availableWidth),
+              if (panelsById.containsKey(id))
+                _buildPanel(panelsById[id]!, availableWidth),
           ],
         );
       },
@@ -158,7 +159,7 @@ class _ModularWorkspaceState extends State<ModularWorkspace> {
         ? (availableWidth < 220 ? availableWidth : 220.0)
         : (availableWidth * widthFactor -
               (widthFactor < 1 ? _gap * (1 - widthFactor) : 0))
-            .clamp(150.0, availableWidth)
+            .clamp(0.0, availableWidth)
             .toDouble();
 
     Widget content() {
