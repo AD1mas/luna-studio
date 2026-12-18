@@ -132,7 +132,7 @@ class HarmonyEditor extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               widget.error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.widget.error),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ],
           Wrap(
