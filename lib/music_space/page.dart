@@ -50,6 +50,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   bool chordsConfirmed = false;
   bool arrangementDirty = true;
   double fretboardZoom = 1;
+  bool showFretboard = true;
+  bool fretboardSettingsExpanded = false;
   List<KeyCandidate> keyCandidates = [];
   bool showScaleOnly = false;
   bool showChordShape = false;
@@ -1029,9 +1031,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     final wideLayout = MediaQuery.sizeOf(context).width >= 1000;
     final views = <List<WorkspacePanelSpec>>[
       [
-        WorkspacePanelSpec(id: 'harmony', title: 'Гармонія', child: _harmonyModule()),
-        WorkspacePanelSpec(id: 'timeline', title: 'Таймлайн сегмента', child: _arrangementOverview()),
-        if (!wideLayout) WorkspacePanelSpec(id: 'fretboard', title: 'Гітарний гриф', child: _fretboardModule()),
+        WorkspacePanelSpec(id: 'timeline', title: 'Таймлайн композиції', child: _arrangementOverview(title: 'ТАЙМЛАЙН КОМПОЗИЦІЇ')),
       ],
       [
         WorkspacePanelSpec(id: 'timeline', title: 'Повна звукова доріжка', child: _arrangementOverview(title: 'ПОВНА ЗВУКОВА ДОРІЖКА')),
@@ -1039,8 +1039,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           WorkspacePanelSpec(id: 'events', title: 'Музичні події', child: _eventEditorModule()),
       ],
       [
+        WorkspacePanelSpec(id: 'harmony', title: 'Гармонія', child: _harmonyModule()),
+        WorkspacePanelSpec(id: 'tonality', title: 'Тональність і гама', child: _keyModule()),
         WorkspacePanelSpec(id: 'rhythm', title: 'Ритм і характер', child: _rhythmModule()),
-        WorkspacePanelSpec(id: 'tonality', title: 'Тональність', child: _keyModule()),
         WorkspacePanelSpec(id: 'mixer', title: 'Мікшер та інструменти', child: _mixerModule()),
         WorkspacePanelSpec(id: 'library', title: 'Мої бекінги', child: _savedModule()),
       ],
@@ -1065,15 +1066,26 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             icon: Icon(Icons.tune, color: _workspaceView == 2 ? Theme.of(context).colorScheme.primary : null),
           ),
           const SizedBox(width: 8),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: VerticalDivider(width: 1),
+          ),
+          IconButton(
+            tooltip: showFretboard ? 'Приховати гриф' : 'Закріпити гриф',
+            onPressed: () => setState(() => showFretboard = !showFretboard),
+            icon: Icon(showFretboard ? Icons.push_pin : Icons.push_pin_outlined,
+              color: showFretboard ? Theme.of(context).colorScheme.primary : null),
+          ),
+          const SizedBox(width: 8),
         ],
       ),
-      body: wideLayout && _workspaceView == 0
+      body: wideLayout && _workspaceView == 0 && showFretboard
           ? NestedScrollView(
               headerSliverBuilder: (context, innerBoxIsScrolled) => [
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _PinnedWorkspaceHeader(
-                    height: 420,
+                    height: fretboardSettingsExpanded ? 430 : 350,
                     child: Material(
                       color: Theme.of(context).colorScheme.surface,
                       child: Padding(
@@ -1101,6 +1113,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (_workspaceView == 0 && showFretboard) _fretboardModule(initiallyExpanded: true),
                   _workspaceIntro(),
                   if (_workspaceView == 0) _generationPanel(),
                   ModularWorkspace(panels: views[_workspaceView]),
@@ -1238,8 +1251,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         : null;
     return FretboardView(
       frets: 17,
-      cellWidth: (expanded ? 58 : 42) * fretboardZoom,
-      cellHeight: (expanded ? 58 : 44) * fretboardZoom,
+      cellWidth: (expanded ? 42 : 32) * fretboardZoom,
+      cellHeight: (expanded ? 38 : 34) * fretboardZoom,
       fingering: fingering,
       showAllNotes: !showScaleOnly && !showChordShape,
       showMutedNotes: showScaleOnly || showChordShape,
@@ -1377,8 +1390,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   );
 
   Widget _fretboardModule({bool initiallyExpanded = false}) => FretboardWorkspace(
-    initiallyExpanded: initiallyExpanded,
     chordTokens: chordTokens,
+    settingsExpanded: fretboardSettingsExpanded,
+    onSettingsChanged: (value) => setState(() => fretboardSettingsExpanded = value),
     selectedChordIndex: selectedChordIndex,
     fretboardZoom: fretboardZoom,
     canZoomOut: fretboardZoom > .7,
