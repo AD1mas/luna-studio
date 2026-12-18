@@ -162,15 +162,38 @@ class _ModularWorkspaceState extends State<ModularWorkspace> {
             .clamp(0.0, availableWidth)
             .toDouble();
 
+    Widget dragHandle() => LongPressDraggable<String>(
+      data: panel.id,
+      delay: const Duration(milliseconds: 180),
+      feedback: Material(
+        elevation: 8,
+        borderRadius: BorderRadius.circular(12),
+        child: SizedBox(
+          width: panelWidth.clamp(160.0, 300.0).toDouble(),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Text(panel.title),
+          ),
+        ),
+      ),
+      child: const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+        child: Icon(Icons.drag_indicator, size: 20),
+      ),
+    );
+
     Widget content() {
       if (collapsed) {
-        return Align(
-          alignment: Alignment.centerLeft,
-          child: ActionChip(
-            avatar: const Icon(Icons.expand_more, size: 18),
-            label: Text(panel.title),
-            onPressed: () => _toggleCollapsed(panel.id),
-          ),
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            dragHandle(),
+            ActionChip(
+              avatar: const Icon(Icons.expand_more, size: 18),
+              label: Text(panel.title),
+              onPressed: () => _toggleCollapsed(panel.id),
+            ),
+          ],
         );
       }
       return Column(
@@ -178,7 +201,7 @@ class _ModularWorkspaceState extends State<ModularWorkspace> {
         children: [
           Row(
             children: [
-              const Icon(Icons.drag_indicator, size: 20),
+              dragHandle(),
               const Spacer(),
               IconButton(
                 tooltip: 'Змінити ширину панелі',
@@ -200,40 +223,22 @@ class _ModularWorkspaceState extends State<ModularWorkspace> {
     }
 
     return DragTarget<String>(
+      key: ValueKey('workspace-panel-${panel.id}'),
       onAcceptWithDetails: (details) => _movePanel(details.data, panel.id),
       builder: (context, candidates, rejected) => SizedBox(
         width: panelWidth,
-        child: LongPressDraggable<String>(
-          data: panel.id,
-          delay: const Duration(milliseconds: 180),
-          feedback: Material(
-            elevation: 8,
-            borderRadius: BorderRadius.circular(12),
-            child: SizedBox(
-              width: panelWidth.clamp(160.0, 300.0).toDouble(),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Text(panel.title),
-              ),
-            ),
-          ),
-          childWhenDragging: Opacity(
-            opacity: .25,
-            child: content(),
-          ),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
-            decoration: candidates.isEmpty
-                ? null
-                : BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.primary,
-                      width: 2,
-                    ),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          decoration: candidates.isEmpty
+              ? null
+              : BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.primary,
+                    width: 2,
                   ),
-            child: content(),
-          ),
+                ),
+          child: content(),
         ),
       ),
     );
