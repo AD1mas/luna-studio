@@ -54,6 +54,9 @@ void main() {
       await tester.pump();
       expect(find.text('100%'), findsOneWidget);
 
+      await tester.drag(mainScrollable, const Offset(0, -600));
+      await tester.pumpAndSettle();
+      expect(find.text('Гітарний гриф'), findsOneWidget);
       await tester.tap(find.byTooltip('Приховати гриф'));
       await tester.pumpAndSettle();
       expect(find.text('Гітарний гриф'), findsNothing);
