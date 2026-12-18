@@ -134,13 +134,24 @@ class FretboardWorkspace extends StatelessWidget {
           const Expanded(
             child: Text('Гітарний гриф', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
+        ],
+      ),
+      Wrap(
+        alignment: WrapAlignment.end,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 0,
+        children: [
           IconButton(
             tooltip: 'Зменшити гриф',
             visualDensity: VisualDensity.compact,
             onPressed: canZoomOut ? onZoomOut : null,
             icon: const Icon(Icons.remove),
           ),
-          Text('${(fretboardZoom * 100).round()}%', style: Theme.of(context).textTheme.labelSmall),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: Text('${(fretboardZoom * 100).round()}%',
+              style: Theme.of(context).textTheme.labelSmall),
+          ),
           IconButton(
             tooltip: 'Збільшити гриф',
             visualDensity: VisualDensity.compact,
