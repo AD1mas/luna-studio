@@ -235,21 +235,23 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       final saved = current.copyWith(name: name);
       await arrangementStore.save(saved);
       final project = backingProject;
-      if (project != null && project.id == saved.id) {
-        await arrangementStore.saveProject(BackingProject(
-          id: project.id,
-          name: name,
-          arrangement: saved,
-          sections: songSections,
-          genrePresetId: style.name,
-          seed: project.seed,
-          generatorVersion: project.generatorVersion,
-          keyContext: project.keyContext,
-        ));
-      }
+      final savedProject = project != null && project.id == saved.id
+          ? BackingProject(
+              id: project.id,
+              name: name,
+              arrangement: saved,
+              sections: songSections,
+              genrePresetId: style.name,
+              seed: project.seed,
+              generatorVersion: project.generatorVersion,
+              keyContext: project.keyContext,
+            )
+          : null;
+      if (savedProject != null) await arrangementStore.saveProject(savedProject);
       if (!mounted) return;
       setState(() {
         arrangement = saved;
+        if (savedProject != null) backingProject = savedProject;
         savedArrangements = [
           saved,
           ...savedArrangements.where((item) => item.id != saved.id),
@@ -263,7 +265,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     }
   }
 
-  void _restoreArrangement(MusicArrangement saved) {
+  void _restoreArrangement(MusicArrangement saved, {bool loadProject = true}) {
     unawaited(stopPlayback());
     final chordText = saved.sourceChords.join(' ');
     progression.text = chordText;
@@ -298,7 +300,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       playing = false;
       error = null;
     });
-    unawaited(_loadSongProject(saved.id));
+    if (loadProject) unawaited(_loadSongProject(saved.id));
   }
 
   Future<void> _loadSongProject(String id) async {
@@ -382,7 +384,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       }
       await stopPlayback();
       if (!mounted) return;
-      _restoreArrangement(imported);
+      _restoreArrangement(imported, loadProject: importedProject == null);
       if (importedProject != null) {
         setState(() {
           backingProject = importedProject;
