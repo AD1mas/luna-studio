@@ -1447,7 +1447,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
 
   @override
   Widget build(BuildContext context) {
-    final wideLayout = MediaQuery.sizeOf(context).width >= 1000;
     final views = <List<WorkspacePanelSpec>>[
       [
         WorkspacePanelSpec(id: 'timeline', title: 'Таймлайн композиції', child: _songStructureOverview()),
@@ -1641,21 +1640,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     ),
   );
 
-  Widget _workspaceMetric(IconData icon, String label) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(8),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 14),
-        const SizedBox(width: 5),
-        Text(label, style: Theme.of(context).textTheme.labelMedium),
-      ],
-    ),
-  );
 
   Chord? get selectedChord {
     final tokens = chordTokens;
@@ -1783,6 +1767,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   Widget _harmonyModule() => HarmonyEditor(
     progression: progression,
     chordsConfirmed: chordsConfirmed,
+    chordsEverConfirmed: chordsEverConfirmed,
     chordTokens: chordTokens,
     selectedChordIndex: selectedChordIndex,
     onChanged: (_) => _markChordsDirty(),
@@ -1804,7 +1789,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     ),
     onConfirm: confirmChords,
     error: error,
-    detectedKeyLabel: null,
   );
 
   Widget _fretboardModule() => FretboardWorkspace(
@@ -2291,24 +2275,3 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   }
 }
 
-
-class _PinnedWorkspaceHeader extends SliverPersistentHeaderDelegate {
-  const _PinnedWorkspaceHeader({required this.height, required this.child});
-
-  final double height;
-  final Widget child;
-
-  @override
-  double get minExtent => height;
-
-  @override
-  double get maxExtent => height;
-
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) =>
-      SizedBox.expand(child: child);
-
-  @override
-  bool shouldRebuild(covariant _PinnedWorkspaceHeader oldDelegate) =>
-      oldDelegate.height != height || oldDelegate.child != child;
-}
