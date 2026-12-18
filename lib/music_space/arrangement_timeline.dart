@@ -295,7 +295,7 @@ class ArrangementTimeline extends StatelessWidget {
                   width: 76,
                   child: Column(
                     children: [
-                      const SizedBox(height: 22),
+                      SizedBox(height: sections.isEmpty ? 22 : 56),
                       for (final track in current.tracks)
                         SizedBox(
                           height: 34,
@@ -448,7 +448,7 @@ Widget _sectionMarkerStrip(
           children: [
             for (final section in sections)
               Expanded(
-                flex: section.segments.fold<int>(0, (sum, segment) => sum + segment.durationBars).clamp(1, 128),
+                flex: section.segments.fold<int>(0, (sum, segment) => sum + segment.durationBars).clamp(1, 128).toInt(),
                 child: Container(
                   height: 29,
                   margin: const EdgeInsets.only(right: 3),
