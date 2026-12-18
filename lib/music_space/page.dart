@@ -672,48 +672,50 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     final sourceChords = <String>[];
     MusicArrangement? template;
     var offset = 0;
+    final barTicks = defaultTicksPerQuarter * 4 * meter ~/ meterDenominator;
     for (final section in songSections) {
-      final segment = section.segments.first;
-      final barTicks = defaultTicksPerQuarter * 4 * meter ~/ meterDenominator;
-      final sectionChords = <Chord>[];
-      for (var bar = 0; bar < segment.durationBars; bar++) {
-        final tick = bar * barTicks;
-        HarmonyEvent? event;
-        for (final candidate in segment.harmony) {
-          if (candidate.startTick <= tick && candidate.startTick + candidate.durationTicks > tick) {
-            event = candidate;
-            break;
+      for (final segment in section.segments) {
+        final sectionChords = <Chord>[];
+        for (var bar = 0; bar < segment.durationBars; bar++) {
+          final tick = bar * barTicks;
+          HarmonyEvent? event;
+          for (final candidate in segment.harmony) {
+            if (candidate.startTick <= tick &&
+                candidate.startTick + candidate.durationTicks > tick) {
+              event = candidate;
+              break;
+            }
           }
+          final chord = event == null ? null : Chord.parse(event.chord);
+          sectionChords.add(chord ?? fallbackChords[bar % fallbackChords.length]);
         }
-        final chord = event == null ? null : Chord.parse(event.chord);
-        sectionChords.add(chord ?? fallbackChords[bar % fallbackChords.length]);
+        final generated = GenrePatternGenerator.generate(
+          id: 'segment_${segment.id}',
+          songId: 'preview',
+          name: segment.name,
+          chords: sectionChords,
+          bpm: bpm,
+          beatsPerBar: meter,
+          meterDenominator: meterDenominator,
+          barsPerChord: 1,
+          style: style,
+          keyRoot: activeRoot,
+          keyMode: activeMode,
+          keyScale: activeScale,
+          profile: section.profile,
+        );
+        template ??= generated;
+        sourceChords.addAll(sectionChords.map((chord) => chord.label));
+        allNotes.addAll(generated.notes.map((note) => ArrangementNote(
+          id: '${segment.id}_${note.id}',
+          trackId: note.trackId,
+          startTick: note.startTick + offset,
+          durationTicks: note.durationTicks,
+          midi: note.midi,
+          velocity: note.velocity,
+        )));
+        offset += generated.loopEndTick;
       }
-      final generated = GenrePatternGenerator.generate(
-        id: 'section_${section.id}',
-        songId: 'preview',
-        name: section.name,
-        chords: sectionChords,
-        bpm: bpm,
-        beatsPerBar: meter,
-        meterDenominator: meterDenominator,
-        barsPerChord: 1,
-        style: style,
-        keyRoot: activeRoot,
-        keyMode: activeMode,
-        keyScale: activeScale,
-        profile: section.profile,
-      );
-      template ??= generated;
-      sourceChords.addAll(sectionChords.map((chord) => chord.label));
-      allNotes.addAll(generated.notes.map((note) => ArrangementNote(
-        id: '${section.id}_${note.id}',
-        trackId: note.trackId,
-        startTick: note.startTick + offset,
-        durationTicks: note.durationTicks,
-        midi: note.midi,
-        velocity: note.velocity,
-      )));
-      offset += generated.loopEndTick;
     }
     final base = template!;
     return MusicArrangement(
