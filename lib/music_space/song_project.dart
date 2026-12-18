@@ -113,7 +113,7 @@ class MusicalSegment {
     partStates: [for (final item in json['partStates'] as List? ?? const []) PartGenerationState.fromJson(Map<String, dynamic>.from(item as Map))],
   );
   bool isValid({required int ticksPerBar, required Set<String> trackIds}) {
-    if (ticksPerBar <= 0 || durationBars < 1 || durationBars > 1024 ||
+    if (ticksPerBar <= 0 || durationBars < 1 || durationBars > 128 ||
         durationBars > (1 << 30) ~/ ticksPerBar) return false;
     final segmentTicks = durationBars * ticksPerBar;
     final harmonyIds = harmony.map((event) => event.id).toSet();
