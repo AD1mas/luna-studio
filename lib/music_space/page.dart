@@ -1706,7 +1706,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               (id: 'percussion', label: 'Ударні'),
             ])
               OutlinedButton.icon(
-                onPressed: generating ? null : () => regeneratePart(part.id),
+                onPressed: generating || arrangementDirty || backingProject == null
+                    ? null
+                    : () => regeneratePart(part.id),
                 icon: const Icon(Icons.refresh, size: 16),
                 label: Text('Оновити ${part.label}'),
               ),
