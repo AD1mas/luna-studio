@@ -272,7 +272,7 @@ class MusicArrangement {
         sourceChords.any((chord) => chord.trim().isEmpty) ||
         barsPerChord < 1 ||
         barsPerChord > 64 ||
-        notes.length > 20000) {
+        notes.length > 100000) {
       return false;
     }
     final trackIds = tracks.map((track) => track.id).toSet();
