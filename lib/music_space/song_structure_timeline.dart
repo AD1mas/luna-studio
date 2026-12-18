@@ -51,6 +51,27 @@ class SongStructureTimeline extends StatelessWidget {
       ),
     );
     var sectionStartTick = 0;
+    final sectionCards = <Widget>[];
+    for (var index = 0; index < sections.length; index++) {
+      final section = sections[index];
+      sectionCards.add(_SectionCard(
+        key: ValueKey(section.id),
+        section: section,
+        index: index,
+        count: sections.length,
+        bpm: bpm,
+        sectionStartTick: sectionStartTick,
+        ticksPerBar: ticksPerBar,
+        playheadPosition: playheadPosition,
+        playing: playing,
+        onEdit: () => onEdit(section),
+        onRemove: () => onRemove(section.id),
+        onMove: (offset) => onMove(section.id, offset),
+      ));
+      sectionStartTick += section.segments.fold<int>(
+        0, (sum, segment) => sum + segment.durationBars * ticksPerBar,
+      );
+    }
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -75,29 +96,7 @@ class SongStructureTimeline extends StatelessWidget {
             if (sections.isEmpty)
               const Text('Додай першу секцію композиції.')
             else
-              for (var index = 0; index < sections.length; index++) ...[
-                _SectionCard(
-                  key: ValueKey(sections[index].id),
-                  section: sections[index],
-                  index: index,
-                  count: sections.length,
-                  bpm: bpm,
-                  sectionStartTick: sectionStartTick,
-                  ticksPerBar: ticksPerBar,
-                  playheadPosition: playheadPosition,
-                  playing: playing,
-                  onEdit: () => onEdit(sections[index]),
-                  onRemove: () => onRemove(sections[index].id),
-                  onMove: (offset) => onMove(sections[index].id, offset),
-                ),
-                // Compute the next section's absolute start without mutating
-                // any musical model data.
-                ...[
-                  sectionStartTick += sections[index].segments.fold<int>(
-                    0, (sum, segment) => sum + segment.durationBars * ticksPerBar,
-                  ),
-                ].where((_) => false),
-              ],
+              ...sectionCards,
           ],
         ),
       ),
