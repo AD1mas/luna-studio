@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import '../music/music.dart';
 import 'arrangement.dart';
 import 'song_project.dart';
@@ -94,8 +92,7 @@ class GenrePatternGenerator {
     final compoundSixEight = meterDenominator == 8 && beatsPerBar == 6;
     final notes = <ArrangementNote>[];
     var eventNumber = 0;
-    final random = math.Random(seed);
-    final grooveVariant = random.nextInt(4);
+    final grooveVariant = seed.abs() % 4;
 
     final scale = style == BackingStyle.blues
         ? _blues
