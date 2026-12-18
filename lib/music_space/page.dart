@@ -274,6 +274,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         .toList(growable: false);
     setState(() {
       arrangement = saved;
+      backingProject = null;
+      songSections = _defaultSongSections();
       arrangementDirty = false;
       chordsConfirmed = true;
       bpm = saved.bpm;
@@ -403,7 +405,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     }
   }
 
-  List<HarmonyEvent> _makeHarmony(List<String> tokens, int bars, String prefix) {
+  List<HarmonyEvent> _makeHarmony(List<String> tokens, int bars, String prefix, {HarmonyOrigin origin = HarmonyOrigin.manual}) {
     if (tokens.isEmpty || bars < 1) return const [];
     final totalTicks = bars * (defaultTicksPerQuarter * 4 * meter ~/ meterDenominator);
     final events = <HarmonyEvent>[];
@@ -416,7 +418,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         chord: Chord.parse(tokens[index])!.label,
         startTick: start,
         durationTicks: end - start,
-        origin: HarmonyOrigin.manual,
+        origin: origin,
       ));
     }
     return events;
@@ -445,12 +447,39 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               id: '${item.id}_segment',
               name: item.name,
               durationBars: 4,
-              harmony: _makeHarmony(chordTokens, 4, item.id),
+              harmony: _makeHarmony(chordTokens, 4, item.id, origin: HarmonyOrigin.automatic),
             ),
           ],
         ),
     ];
   }
+
+  List<SongSection> _refreshAutomaticSectionHarmony() => [
+    for (final section in songSections)
+      SongSection(
+        id: section.id,
+        name: section.name,
+        role: section.role,
+        profile: section.profile,
+        segments: [
+          for (final segment in section.segments)
+            segment.harmony.every((event) => event.origin == HarmonyOrigin.automatic)
+                ? MusicalSegment(
+                    id: segment.id,
+                    name: segment.name,
+                    durationBars: segment.durationBars,
+                    harmony: _makeHarmony(
+                      chordTokens,
+                      segment.durationBars,
+                      segment.id,
+                      origin: HarmonyOrigin.automatic,
+                    ),
+                    partStates: segment.partStates,
+                  )
+                : segment,
+        ],
+      ),
+  ];
 
   void _moveSongSection(String id, int offset) {
     final sections = songSections.toList();
@@ -474,7 +503,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           id: 'segment_${DateTime.now().microsecondsSinceEpoch}',
           name: 'Основна частина',
           durationBars: 4,
-          harmony: _makeHarmony(chordTokens, 4, 'new_section'),
+          harmony: _makeHarmony(chordTokens, 4, 'new_section', origin: HarmonyOrigin.automatic),
         ),
       ],
     );
@@ -752,6 +781,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       final candidates = MusicalKeyDetector.detectChords(chords);
       final best = candidates.isEmpty ? null : candidates.first;
       setState(() {
+        songSections = _refreshAutomaticSectionHarmony();
         chordsConfirmed = true;
         arrangementDirty = true;
         keyCandidates = candidates;
