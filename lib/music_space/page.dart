@@ -1835,7 +1835,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         ? chord.shapes.first
         : null;
     return FretboardView(
-      frets: 17,
+      frets: expanded ? 17 : 12,
       cellWidth: 48 * fretboardZoom,
       cellHeight: 45 * fretboardZoom,
       fingering: fingering,
