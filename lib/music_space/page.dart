@@ -18,6 +18,8 @@ import 'modular_workspace.dart';
 import 'harmony_editor.dart';
 import 'mixer_workspace.dart';
 import 'arrangement_library.dart';
+import 'song_project.dart';
+import 'song_structure_timeline.dart';
 
 class MusicWorkspacePage extends StatefulWidget {
   const MusicWorkspacePage({super.key});
@@ -63,7 +65,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   double volume = .8;
   final ValueNotifier<double> _masterVolume = ValueNotifier<double>(.8);
   BackingStyle style = BackingStyle.acoustic;
-  MusicalScale scale = MusicalScale.naturalMinor;
+  MusicalScale scale = MusicalScale.minorPentatonic;
+  late List<SongSection> songSections;
   MusicArrangement? arrangement;
   String? error;
 
@@ -150,6 +153,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   void initState() {
     super.initState();
     audio = ArrangementAudioBackend();
+    songSections = _defaultSongSections();
     unawaited(_loadSavedArrangements());
     unawaited(audio.setMasterVolume(volume));
     _positionTimer = Timer.periodic(const Duration(milliseconds: 100), (_) {
@@ -350,6 +354,269 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     }
   }
 
+  List<HarmonyEvent> _makeHarmony(List<String> tokens, int bars, String prefix) {
+    if (tokens.isEmpty || bars < 1) return const [];
+    final totalTicks = bars * (defaultTicksPerQuarter * 4 * meter ~/ meterDenominator);
+    final events = <HarmonyEvent>[];
+    for (var index = 0; index < tokens.length; index++) {
+      if (Chord.parse(tokens[index]) == null) continue;
+      final start = index * totalTicks ~/ tokens.length;
+      final end = (index + 1) * totalTicks ~/ tokens.length;
+      events.add(HarmonyEvent(
+        id: '${prefix}_h$index',
+        chord: Chord.parse(tokens[index])!.label,
+        startTick: start,
+        durationTicks: end - start,
+        origin: HarmonyOrigin.manual,
+      ));
+    }
+    return events;
+  }
+
+  List<SongSection> _defaultSongSections() {
+    const templates = [
+      (id: 'intro', name: 'Інтро', role: SongSectionRole.intro, energy: .28, tension: .18),
+      (id: 'verse_1', name: 'Куплет 1', role: SongSectionRole.verse, energy: .42, tension: .3),
+      (id: 'pre_chorus', name: 'Перехід', role: SongSectionRole.preChorus, energy: .62, tension: .62),
+      (id: 'chorus_1', name: 'Приспів 1', role: SongSectionRole.chorus, energy: .9, tension: .72),
+      (id: 'verse_2', name: 'Куплет 2', role: SongSectionRole.verse, energy: .5, tension: .34),
+      (id: 'bridge', name: 'Брідж', role: SongSectionRole.bridge, energy: .55, tension: .82),
+      (id: 'final_chorus', name: 'Фінальний приспів', role: SongSectionRole.finalChorus, energy: 1, tension: .9),
+      (id: 'outro', name: 'Аутро', role: SongSectionRole.outro, energy: .22, tension: .12),
+    ];
+    return [
+      for (final item in templates)
+        SongSection(
+          id: item.id,
+          name: item.name,
+          role: item.role,
+          profile: SectionGenerationProfile(energy: item.energy, density: item.energy, tension: item.tension),
+          segments: [
+            MusicalSegment(
+              id: '${item.id}_segment',
+              name: item.name,
+              durationBars: 4,
+              harmony: _makeHarmony(chordTokens, 4, item.id),
+            ),
+          ],
+        ),
+    ];
+  }
+
+  List<SongSection> _sectionsWithCurrentHarmony() => [
+    for (final section in songSections)
+      SongSection(
+        id: section.id,
+        name: section.name,
+        role: section.role,
+        profile: section.profile,
+        segments: [
+          for (var index = 0; index < section.segments.length; index++)
+            MusicalSegment(
+              id: section.segments[index].id,
+              name: section.segments[index].name,
+              durationBars: section.segments[index].durationBars,
+              harmony: _makeHarmony(chordTokens, section.segments[index].durationBars, '${section.id}_$index'),
+              partStates: section.segments[index].partStates,
+            ),
+        ],
+      ),
+  ];
+
+  void _moveSongSection(String id, int offset) {
+    final sections = songSections.toList();
+    final index = sections.indexWhere((section) => section.id == id);
+    final destination = index + offset;
+    if (index < 0 || destination < 0 || destination >= sections.length) return;
+    final section = sections.removeAt(index);
+    sections.insert(destination, section);
+    setState(() => songSections = sections);
+    invalidateArrangement();
+  }
+
+  Future<void> _addSongSection() async {
+    final section = SongSection(
+      id: 'section_${DateTime.now().microsecondsSinceEpoch}',
+      name: 'Нова секція',
+      role: SongSectionRole.custom,
+      profile: const SectionGenerationProfile(energy: .5, density: .5, tension: .4),
+      segments: [
+        MusicalSegment(
+          id: 'segment_${DateTime.now().microsecondsSinceEpoch}',
+          name: 'Основна частина',
+          durationBars: 4,
+          harmony: _makeHarmony(chordTokens, 4, 'new_section'),
+        ),
+      ],
+    );
+    setState(() => songSections = [...songSections, section]);
+    await _editSongSection(section);
+  }
+
+  Future<void> _editSongSection(SongSection source) async {
+    final name = TextEditingController(text: source.name);
+    final segment = source.segments.first;
+    final bars = TextEditingController(text: segment.durationBars.toString());
+    final harmony = TextEditingController(text: segment.harmony.map((event) => event.chord).join(' '));
+    var role = source.role;
+    var energy = source.profile.energy ?? .5;
+    var density = source.profile.density ?? .5;
+    var tension = source.profile.tension ?? .4;
+    final edited = await showDialog<SongSection>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, refresh) => AlertDialog(
+          title: const Text('Параметри секції'),
+          content: SingleChildScrollView(
+            child: SizedBox(
+              width: 420,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(controller: name, decoration: const InputDecoration(labelText: 'Назва секції')),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<SongSectionRole>(
+                    initialValue: role,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Тип секції'),
+                    items: SongSectionRole.values.map((value) => DropdownMenuItem(
+                      value: value, child: Text(SongStructureTimeline.roleLabel(value)),
+                    )).toList(),
+                    onChanged: (value) => refresh(() => role = value ?? role),
+                  ),
+                  TextField(controller: bars, keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Тривалість (такти)')),
+                  TextField(controller: harmony, decoration: const InputDecoration(
+                    labelText: 'Гармонія · акорди через пробіл')),
+                  const SizedBox(height: 10),
+                  for (final item in [
+                    ('Енергія', energy, (value) => refresh(() => energy = value)),
+                    ('Щільність', density, (value) => refresh(() => density = value)),
+                    ('Напруга', tension, (value) => refresh(() => tension = value)),
+                  ])
+                    Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('${item.$1}: ${(item.$2 * 100).round()}%'),
+                      Slider(value: item.$2, onChanged: item.$3),
+                    ]),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Скасувати')),
+            FilledButton(
+              onPressed: () {
+                final duration = int.tryParse(bars.text.trim());
+                final tokens = harmony.text.trim().split(RegExp(r'\s+')).where((token) => token.isNotEmpty).toList();
+                if (name.text.trim().isEmpty || duration == null || duration < 1 || duration > 128 ||
+                    tokens.any((token) => Chord.parse(token) == null)) return;
+                final updated = SongSection(
+                  id: source.id,
+                  name: name.text.trim(),
+                  role: role,
+                  profile: SectionGenerationProfile(energy: energy, density: density, tension: tension,
+                    registerShift: source.profile.registerShift, melodicMotion: source.profile.melodicMotion),
+                  segments: [
+                    MusicalSegment(
+                      id: segment.id,
+                      name: name.text.trim(),
+                      durationBars: duration,
+                      harmony: _makeHarmony(tokens, duration, source.id),
+                      partStates: segment.partStates,
+                    ),
+                  ],
+                );
+                Navigator.pop(dialogContext, updated);
+              },
+              child: const Text('Зберегти'),
+            ),
+          ],
+        ),
+      ),
+    );
+    name.dispose();
+    bars.dispose();
+    harmony.dispose();
+    if (edited == null || !mounted) return;
+    setState(() => songSections = [
+      for (final section in songSections) if (section.id == source.id) edited else section,
+    ]);
+    invalidateArrangement();
+  }
+
+  void _removeSongSection(String id) {
+    if (songSections.length <= 1) return;
+    setState(() => songSections = songSections.where((section) => section.id != id).toList());
+    invalidateArrangement();
+  }
+
+  MusicArrangement _generateFullSongArrangement({
+    required List<Chord> fallbackChords,
+    required int activeRoot,
+    required MusicalMode activeMode,
+  }) {
+    final allNotes = <ArrangementNote>[];
+    final sourceChords = <String>[];
+    MusicArrangement? template;
+    var offset = 0;
+    for (final section in songSections) {
+      final segment = section.segments.first;
+      final barTicks = defaultTicksPerQuarter * 4 * meter ~/ meterDenominator;
+      final sectionChords = <Chord>[];
+      for (var bar = 0; bar < segment.durationBars; bar++) {
+        final tick = bar * barTicks;
+        final event = segment.harmony.where((item) =>
+          item.startTick <= tick && item.startTick + item.durationTicks > tick).firstOrNull;
+        final chord = event == null ? null : Chord.parse(event.chord);
+        sectionChords.add(chord ?? fallbackChords[bar % fallbackChords.length]);
+      }
+      final generated = GenrePatternGenerator.generate(
+        id: 'section_${section.id}',
+        songId: 'preview',
+        name: section.name,
+        chords: sectionChords,
+        bpm: bpm,
+        beatsPerBar: meter,
+        meterDenominator: meterDenominator,
+        barsPerChord: 1,
+        style: style,
+        keyRoot: activeRoot,
+        keyMode: activeMode,
+        profile: section.profile,
+      );
+      template ??= generated;
+      sourceChords.addAll(sectionChords.map((chord) => chord.label));
+      allNotes.addAll(generated.notes.map((note) => ArrangementNote(
+        id: '${section.id}_${note.id}',
+        trackId: note.trackId,
+        startTick: note.startTick + offset,
+        durationTicks: note.durationTicks,
+        midi: note.midi,
+        velocity: note.velocity,
+      )));
+      offset += generated.loopEndTick;
+    }
+    final base = template!;
+    return MusicArrangement(
+      id: 'song_${DateTime.now().microsecondsSinceEpoch}',
+      songId: 'preview',
+      name: 'Повна композиція',
+      bpm: bpm,
+      meterNumerator: meter,
+      meterDenominator: meterDenominator,
+      ticksPerQuarter: base.ticksPerQuarter,
+      loopStartTick: 0,
+      loopEndTick: offset,
+      keyRoot: activeRoot,
+      keyMode: activeMode,
+      sourceChords: sourceChords,
+      generatorStyle: style.name,
+      barsPerChord: 1,
+      tracks: _applyMix(base.tracks),
+      notes: allNotes,
+    );
+  }
+
   void _updateDetectedKey() {
     if (!automaticKey) return;
     try {
@@ -427,6 +694,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       final candidates = MusicalKeyDetector.detectChords(chords);
       final best = candidates.isEmpty ? null : candidates.first;
       setState(() {
+        songSections = _sectionsWithCurrentHarmony();
         chordsConfirmed = true;
         arrangementDirty = true;
         keyCandidates = candidates;
@@ -611,20 +879,13 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           : minorMode
           ? MusicalMode.minor
           : MusicalMode.major;
-      final generated = GenrePatternGenerator.generate(
-        id: 'backing_${DateTime.now().microsecondsSinceEpoch}',
-        songId: 'preview',
-        name: 'Backing track',
-        chords: chords,
-        bpm: bpm,
-        beatsPerBar: meter,
-        meterDenominator: meterDenominator,
-        barsPerChord: barsPerChord,
-        style: style,
-        keyRoot: activeRoot,
-        keyMode: activeMode,
+      songSections = _sectionsWithCurrentHarmony();
+      final generated = _generateFullSongArrangement(
+        fallbackChords: chords,
+        activeRoot: activeRoot,
+        activeMode: activeMode,
       );
-      final mixed = generated.copyWith(tracks: _applyMix(generated.tracks));
+      final mixed = generated;
       if (!mounted) return;
       setState(() {
         arrangement = mixed;
@@ -1514,7 +1775,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 }),
                 selected: style == option,
                 onSelected: (_) {
-                  setState(() => style = option);
+                  setState(() {
+                    style = option;
+                    scale = _scaleForGenre();
+                  });
                   invalidateArrangement();
                 },
               ),
@@ -1695,7 +1959,18 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     ],
   );
 
-  Widget _arrangementOverview({String title = 'ТАЙМЛАЙН СЕГМЕНТА'}) => ArrangementTimeline(
+  Widget _arrangementOverview({String title = 'ТАЙМЛАЙН СЕГМЕНТА'}) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SongStructureTimeline(
+        sections: songSections,
+        bpm: bpm,
+        onAdd: _addSongSection,
+        onEdit: _editSongSection,
+        onRemove: _removeSongSection,
+        onMove: _moveSongSection,
+      ),
+      ArrangementTimeline(
     title: title,
     arrangement: arrangement,
     chordTokens: chordTokens,
@@ -1706,6 +1981,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     playheadPosition: _playheadPosition,
     defaultTracks: defaultTracks,
     trackColor: _trackColor,
+  ),
+    ],
   );
 
   Color _trackColor(ArrangementTrackKind kind) => switch (kind) {
