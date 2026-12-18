@@ -956,7 +956,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         if (automaticKey && detectedKey != null) {
           root = activeRoot;
           minorMode = activeMode == MusicalMode.minor;
-          scale = minorMode ? MusicalScale.naturalMinor : MusicalScale.major;
+          scale = _scaleForGenre();
         }
         generating = false;
         resumeTick = mixed.loopStartTick;
@@ -1409,13 +1409,13 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           const SizedBox(width: 8),
         ],
       ),
-      body: wideLayout && _workspaceView == 0 && showFretboard
+      body: showFretboard
           ? NestedScrollView(
               headerSliverBuilder: (context, innerBoxIsScrolled) => [
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _PinnedWorkspaceHeader(
-                    height: 350 + (fretboardZoom - 1) * 180 + (fretboardSettingsExpanded ? 80 : 0),
+                    height: ((wideLayout ? 340.0 : 260.0) + (fretboardZoom - 1) * 170 + (fretboardSettingsExpanded ? 80 : 0)).clamp(200.0, 480.0).toDouble(),
                     child: Material(
                       color: Theme.of(context).colorScheme.surface,
                       child: Padding(
