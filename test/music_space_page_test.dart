@@ -26,6 +26,11 @@ void main() {
       expect(find.text('Генератор backing track'), findsNothing);
 
       final mainScrollable = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(
+        find.text('Гітарний гриф'),
+        220,
+        scrollable: mainScrollable,
+      );
       expect(find.text('Гітарний гриф'), findsOneWidget);
 
       await tester.tap(find.text('Гітарний гриф'));
