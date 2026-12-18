@@ -32,13 +32,10 @@ void main() {
         scrollable: mainScrollable,
       );
       expect(find.text('Гітарний гриф'), findsOneWidget);
-      await tester.scrollUntilVisible(
+      await tester.ensureVisible(
         find.byTooltip('Збільшити гриф'),
-        180,
-        scrollable: mainScrollable,
+        alignment: 0.5,
       );
-      await tester.drag(mainScrollable, const Offset(0, -180));
-      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Збільшити гриф'));
       await tester.pump();
       expect(find.text('110%'), findsOneWidget);
