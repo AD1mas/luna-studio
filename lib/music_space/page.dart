@@ -839,15 +839,13 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   }
 
   Future<void> importSoundFont() async {
-    final result = await FilePicker.platform.pickFiles(
+    final file = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['sf2', 'sf3'],
-      withData: true,
     );
-    if (result == null || result.files.isEmpty) return;
-    final file = result.files.single;
-    final bytes = file.bytes;
-    if (bytes == null || bytes.isEmpty) {
+    if (file == null) return;
+    final bytes = await file.readAsBytes();
+    if (bytes.isEmpty) {
       if (mounted) {
         setState(() => error = 'Не вдалося прочитати файл SoundFont.');
       }
