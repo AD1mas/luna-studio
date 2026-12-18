@@ -1073,7 +1073,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _PinnedWorkspaceHeader(
-                    height: 326,
+                    height: 420,
                     child: Material(
                       color: Theme.of(context).colorScheme.surface,
                       child: Padding(
