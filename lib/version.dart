@@ -1,9 +1,9 @@
 const lunaVersion = String.fromEnvironment(
   'LUNA_VERSION',
-  defaultValue: '0.5.1',
+  defaultValue: '0.5.3',
 );
 const lunaVersionCode = String.fromEnvironment(
   'LUNA_VERSION_CODE',
-  defaultValue: '51',
+  defaultValue: '53',
 );
 const lunaBuild = String.fromEnvironment('LUNA_BUILD', defaultValue: 'dev');
