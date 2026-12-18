@@ -68,6 +68,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   MusicalScale scale = MusicalScale.minorPentatonic;
   late List<SongSection> songSections;
   MusicArrangement? arrangement;
+  BackingProject? backingProject;
   String? error;
 
   final Map<String, bool> muted = {
@@ -234,6 +235,19 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     try {
       final saved = current.copyWith(name: name);
       await arrangementStore.save(saved);
+      final project = backingProject;
+      if (project != null && project.id == saved.id) {
+        await arrangementStore.saveProject(BackingProject(
+          id: project.id,
+          name: name,
+          arrangement: saved,
+          sections: songSections,
+          genrePresetId: style.name,
+          seed: project.seed,
+          generatorVersion: project.generatorVersion,
+          keyContext: project.keyContext,
+        ));
+      }
       if (!mounted) return;
       setState(() {
         arrangement = saved;
@@ -283,10 +297,26 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       playing = false;
       error = null;
     });
+    unawaited(_loadSongProject(saved.id));
+  }
+
+  Future<void> _loadSongProject(String id) async {
+    try {
+      final project = await arrangementStore.loadProject(id);
+      if (!mounted || project == null) return;
+      setState(() {
+        backingProject = project;
+        songSections = project.sections;
+        scale = project.keyContext?.scale ?? scale;
+      });
+    } catch (_) {
+      // An arrangement remains usable even if an older project sidecar is absent.
+    }
   }
 
   Future<void> _deleteSavedArrangement(MusicArrangement saved) async {
     await arrangementStore.delete(saved.id);
+    await arrangementStore.deleteProject(saved.id);
     if (!mounted) return;
     setState(() {
       savedArrangements.removeWhere((item) => item.id == saved.id);
@@ -403,6 +433,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     ];
   }
 
+  // Rebuild default section harmony only when a new project is created.
   List<SongSection> _sectionsWithCurrentHarmony() => [
     for (final section in songSections)
       SongSection(
@@ -694,7 +725,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       final candidates = MusicalKeyDetector.detectChords(chords);
       final best = candidates.isEmpty ? null : candidates.first;
       setState(() {
-        songSections = _sectionsWithCurrentHarmony();
         chordsConfirmed = true;
         arrangementDirty = true;
         keyCandidates = candidates;
@@ -879,7 +909,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           : minorMode
           ? MusicalMode.minor
           : MusicalMode.major;
-      songSections = _sectionsWithCurrentHarmony();
       final generated = _generateFullSongArrangement(
         fallbackChords: chords,
         activeRoot: activeRoot,
@@ -889,6 +918,14 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       if (!mounted) return;
       setState(() {
         arrangement = mixed;
+        backingProject = BackingProject(
+          id: mixed.id,
+          name: mixed.name,
+          arrangement: mixed,
+          sections: List<SongSection>.unmodifiable(songSections),
+          genrePresetId: style.name,
+          keyContext: KeyContext(root: activeRoot, scale: scale),
+        );
         arrangementDirty = false;
         keyCandidates = detected;
         if (automaticKey && detectedKey != null) {
@@ -1959,7 +1996,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     ],
   );
 
-  Widget _arrangementOverview({String title = 'ТАЙМЛАЙН СЕГМЕНТА'}) => Column(
+  Widget _arrangementOverview({String title = 'ДОРІЖКИ ПОВНОЇ КОМПОЗИЦІЇ'}) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       SongStructureTimeline(
