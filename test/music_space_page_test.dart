@@ -74,6 +74,11 @@ void main() {
       await tester.tap(find.byTooltip('Таймлайн сегментів'));
       await tester.pumpAndSettle();
 
+      await tester.scrollUntilVisible(
+        find.text('Створити бекінг'),
+        220,
+        scrollable: mainScrollable,
+      );
       await tester.tap(find.text('Створити бекінг'));
       await tester.pumpAndSettle();
       expect(find.text('Згенерувати акомпанемент'), findsNothing);
