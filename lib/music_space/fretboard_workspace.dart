@@ -43,112 +43,157 @@ class FretboardWorkspace extends StatelessWidget {
   final ValueChanged<bool> onSettingsChanged;
   final String scaleLabel;
 
+  Widget _settings(BuildContext context) => AnimatedSize(
+    duration: const Duration(milliseconds: 180),
+    curve: Curves.easeOutCubic,
+    alignment: Alignment.topCenter,
+    child: settingsExpanded
+        ? Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Chip(
+                  avatar: const Icon(Icons.music_note, size: 16),
+                  label: Text(scaleLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  visualDensity: VisualDensity.compact,
+                ),
+                if (chordTokens.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<int>(
+                    initialValue: selectedChordIndex.clamp(0, chordTokens.length - 1).toInt(),
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Акорд на грифі',
+                      isDense: true,
+                    ),
+                    items: [
+                      for (var index = 0; index < chordTokens.length; index++)
+                        DropdownMenuItem(value: index, child: Text(chordTokens[index])),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) onChordChanged(value);
+                    },
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    FilterChip(
+                      label: const Text('Гама'),
+                      selected: showScaleOnly && !showChordShape,
+                      onSelected: onScaleChanged,
+                    ),
+                    FilterChip(
+                      label: const Text('Аплікатура'),
+                      selected: showChordShape,
+                      onSelected: onChordShapeChanged,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          )
+        : const SizedBox.shrink(),
+  );
+
+  Widget _fretboardPane(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Row(
+        children: [
+          const Icon(Icons.piano, size: 19),
+          const SizedBox(width: 7),
+          const Expanded(
+            child: Text('Гітарний гриф', style: TextStyle(fontWeight: FontWeight.w700)),
+          ),
+          IconButton(
+            tooltip: settingsExpanded ? 'Приховати налаштування грифа' : 'Налаштування грифа',
+            visualDensity: VisualDensity.compact,
+            onPressed: () => onSettingsChanged(!settingsExpanded),
+            icon: Icon(settingsExpanded ? Icons.tune : Icons.tune_outlined),
+          ),
+          IconButton(
+            tooltip: 'Зменшити гриф',
+            visualDensity: VisualDensity.compact,
+            onPressed: canZoomOut ? onZoomOut : null,
+            icon: const Icon(Icons.remove),
+          ),
+          Text('${(fretboardZoom * 100).round()}%', style: Theme.of(context).textTheme.labelSmall),
+          IconButton(
+            tooltip: 'Збільшити гриф',
+            visualDensity: VisualDensity.compact,
+            onPressed: canZoomIn ? onZoomIn : null,
+            icon: const Icon(Icons.add),
+          ),
+          IconButton(
+            tooltip: 'Відкрити гриф на весь екран',
+            visualDensity: VisualDensity.compact,
+            onPressed: onFullscreen,
+            icon: const Icon(Icons.open_in_full),
+          ),
+        ],
+      ),
+      const SizedBox(height: 5),
+      Listener(
+        onPointerSignal: (signal) {
+          if (signal is PointerScrollEvent && scrollController.hasClients) {
+            final delta = signal.scrollDelta.dy != 0
+                ? signal.scrollDelta.dy
+                : signal.scrollDelta.dx;
+            final position = scrollController.position;
+            scrollController.jumpTo(
+              (position.pixels + delta).clamp(0.0, position.maxScrollExtent).toDouble(),
+            );
+          }
+        },
+        child: fretboard,
+      ),
+      const SizedBox(height: 3),
+      Text(
+        'Торкнися ноти, щоб почути її · горизонтальна прокрутка для решти ладів',
+        style: Theme.of(context).textTheme.bodySmall,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) => Card(
     margin: const EdgeInsets.only(bottom: 12),
     clipBehavior: Clip.antiAlias,
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.piano),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Text('Гітарний гриф', style: TextStyle(fontWeight: FontWeight.w700)),
-              ),
-              IconButton(
-                tooltip: settingsExpanded ? 'Приховати налаштування грифа' : 'Налаштування грифа',
-                visualDensity: VisualDensity.compact,
-                onPressed: () => onSettingsChanged(!settingsExpanded),
-                icon: Icon(settingsExpanded ? Icons.tune : Icons.tune_outlined),
-              ),
-            ],
-          ),
-          Wrap(
-            alignment: WrapAlignment.end,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 2,
-            children: [
-              IconButton(
-                tooltip: 'Зменшити гриф',
-                visualDensity: VisualDensity.compact,
-                onPressed: canZoomOut ? onZoomOut : null,
-                icon: const Icon(Icons.remove),
-              ),
-              Text('${(fretboardZoom * 100).round()}%'),
-              IconButton(
-                tooltip: 'Збільшити гриф',
-                visualDensity: VisualDensity.compact,
-                onPressed: canZoomIn ? onZoomIn : null,
-                icon: const Icon(Icons.add),
-              ),
-              IconButton(
-                tooltip: 'Відкрити гриф на весь екран',
-                visualDensity: VisualDensity.compact,
-                onPressed: onFullscreen,
-                icon: const Icon(Icons.open_in_full),
-              ),
-            ],
-          ),
-          if (settingsExpanded) ...[
-            const Divider(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
+      padding: const EdgeInsets.fromLTRB(10, 7, 10, 9),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final sideBySide = constraints.maxWidth >= 900;
+          if (!sideBySide) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Chip(
-                  avatar: const Icon(Icons.music_note, size: 16),
-                  label: Text(scaleLabel),
-                ),
-                if (chordTokens.isNotEmpty)
-                  SizedBox(
-                    width: 170,
-                    child: DropdownButtonFormField<int>(
-                      initialValue: selectedChordIndex.clamp(0, chordTokens.length - 1).toInt(),
-                      isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'Акорд на грифі', isDense: true),
-                      items: [
-                        for (var index = 0; index < chordTokens.length; index++)
-                          DropdownMenuItem(value: index, child: Text(chordTokens[index])),
-                      ],
-                      onChanged: (value) {
-                        if (value != null) onChordChanged(value);
-                      },
-                    ),
-                  ),
-                FilterChip(
-                  label: const Text('Гама'),
-                  selected: showScaleOnly && !showChordShape,
-                  onSelected: onScaleChanged,
-                ),
-                FilterChip(
-                  label: const Text('Аплікатура'),
-                  selected: showChordShape,
-                  onSelected: onChordShapeChanged,
-                ),
+                _fretboardPane(context),
+                _settings(context),
               ],
-            ),
-          ],
-          const SizedBox(height: 8),
-          Listener(
-            onPointerSignal: (signal) {
-              if (signal is PointerScrollEvent && scrollController.hasClients) {
-                final delta = signal.scrollDelta.dy != 0 ? signal.scrollDelta.dy : signal.scrollDelta.dx;
-                final position = scrollController.position;
-                scrollController.jumpTo((position.pixels + delta).clamp(0.0, position.maxScrollExtent).toDouble());
-              }
-            },
-            child: fretboard,
-          ),
-          const SizedBox(height: 4),
-          Text('Торкнися ноти, щоб почути її. Гриф прокручується горизонтально.',
-            style: Theme.of(context).textTheme.bodySmall),
-        ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 5, child: _fretboardPane(context)),
+              const SizedBox(width: 12),
+              SizedBox(width: 250, child: _settings(context)),
+            ],
+          );
+        },
       ),
     ),
   );
