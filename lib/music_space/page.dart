@@ -521,6 +521,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     var density = source.profile.density ?? .5;
     var tension = source.profile.tension ?? .4;
     var melodicMotion = source.profile.melodicMotion ?? MelodicMotion.balanced;
+    var registerShift = source.profile.registerShift ?? 0;
     final edited = await showDialog<SongSection>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -566,6 +567,14 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                     onChanged: (value) => refresh(() => melodicMotion = value ?? melodicMotion),
                   ),
                   const SizedBox(height: 8),
+                  Text('Зсув регістру: $registerShift півтонів'),
+                  Slider(
+                    value: registerShift.toDouble(),
+                    min: -12,
+                    max: 12,
+                    divisions: 24,
+                    onChanged: (value) => refresh(() => registerShift = value.round()),
+                  ),
                   for (final item in [
                     ('Енергія', energy, (value) => refresh(() => energy = value)),
                     ('Щільність', density, (value) => refresh(() => density = value)),
@@ -592,7 +601,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                   name: name.text.trim(),
                   role: role,
                   profile: SectionGenerationProfile(energy: energy, density: density, tension: tension,
-                    registerShift: source.profile.registerShift, melodicMotion: melodicMotion),
+                    registerShift: registerShift, melodicMotion: melodicMotion),
                   segments: [
                     MusicalSegment(
                       id: segment.id,
@@ -1452,7 +1461,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                       color: Theme.of(context).colorScheme.surface,
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                        child: _fretboardModule(initiallyExpanded: true),
+                        child: _fretboardModule(),
                       ),
                     ),
                   ),
@@ -1751,10 +1760,11 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         : 'Ймовірна тональність: ${roots[keyCandidates.first.root]} ${keyCandidates.first.mode == MusicalMode.minor ? 'мінор' : 'мажор'}',
   );
 
-  Widget _fretboardModule({bool initiallyExpanded = false}) => FretboardWorkspace(
+  Widget _fretboardModule() => FretboardWorkspace(
     chordTokens: chordTokens,
     settingsExpanded: fretboardSettingsExpanded,
     onSettingsChanged: (value) => setState(() => fretboardSettingsExpanded = value),
+    scaleLabel: ScaleDefinition.labels[scale] ?? scale.name,
     selectedChordIndex: selectedChordIndex,
     fretboardZoom: fretboardZoom,
     canZoomOut: fretboardZoom > .7,
