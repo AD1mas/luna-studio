@@ -37,7 +37,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final zoomButton = tester.widget<IconButton>(
-        find.descendant(
+        find.ancestor(
           of: find.byTooltip('Збільшити гриф'),
           matching: find.byType(IconButton),
         ),
