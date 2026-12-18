@@ -209,7 +209,11 @@ class _SectionCard extends StatelessWidget {
                   ],
                 ),
               ),
-              ExpansionTile(
+              Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(10),
+                clipBehavior: Clip.antiAlias,
+                child:               ExpansionTile(
                 key: PageStorageKey<String>('section-segments-${section.id}'),
                 tilePadding: const EdgeInsets.symmetric(horizontal: 12),
                 childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
@@ -224,6 +228,7 @@ class _SectionCard extends StatelessWidget {
                       profile: profile,
                     ),
                 ],
+                ),
               ),
             ],
           ),
