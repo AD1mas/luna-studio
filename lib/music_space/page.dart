@@ -804,6 +804,19 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       .where((value) => value.isNotEmpty)
       .toList(growable: false);
 
+  List<String> get projectChordTokens {
+    final chords = <String>{};
+    for (final section in songSections) {
+      for (final segment in section.segments) {
+        for (final event in segment.harmony) {
+          chords.add(event.chord);
+        }
+      }
+    }
+    if (chords.isEmpty) chords.addAll(chordTokens);
+    return chords.toList(growable: false);
+  }
+
   List<ArrangementTrack> _applyMix([List<ArrangementTrack>? source]) {
     return (source ?? arrangement?.tracks ?? defaultTracks)
         .map(
@@ -1607,7 +1620,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         ),
         const SizedBox(height: 10),
         _projectInfoRow('Тональність', '${roots[root]} ${minorMode ? 'мінор' : 'мажор'}'),
-        _projectInfoRow('Кількість акордів', '${chordTokens.length}'),
+        _projectInfoRow('Кількість акордів', '${projectChordTokens.length}'),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1618,7 +1631,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 child: Icon(Icons.error_outline, size: 16, color: Theme.of(context).colorScheme.error),
               ),
             Expanded(
-              child: Text(chordTokens.isEmpty ? 'Не задано' : chordTokens.join('  ·  '),
+              child: Text(projectChordTokens.isEmpty ? 'Не задано' : projectChordTokens.join('  ·  '),
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
                   color: chordsConfirmed ? null : Theme.of(context).colorScheme.error,
                   fontWeight: FontWeight.w600),
@@ -1631,16 +1644,25 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(width: 142, child: Text('Частини', style: Theme.of(context).textTheme.labelMedium)),
-            Expanded(child: Wrap(
-              spacing: 5, runSpacing: 5,
-              children: [
-                for (final section in songSections)
-                  Chip(visualDensity: VisualDensity.compact,
-                    label: Text(section.name, style: Theme.of(context).textTheme.labelSmall),
-                    padding: EdgeInsets.zero),
-              ],
-            )),
+            SizedBox(width: 142, child: Text('Розбиття на сегменти', style: Theme.of(context).textTheme.labelMedium)),
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final section in songSections)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 5),
+                        child: Chip(
+                          visualDensity: VisualDensity.compact,
+                          label: Text(section.name, style: Theme.of(context).textTheme.labelSmall),
+                          padding: EdgeInsets.zero,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 6),
