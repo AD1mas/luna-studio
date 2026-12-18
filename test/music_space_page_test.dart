@@ -33,6 +33,11 @@ void main() {
       expect(find.text('Генератор backing track'), findsNothing);
 
       final mainScrollable = find.byType(Scrollable).first;
+      expect(find.text('120'), findsOneWidget);
+      expect(find.text('Не обрано'), findsOneWidget);
+      expect(find.text('Гітарний гриф'), findsNothing);
+      await tester.tap(find.byTooltip('Показати гриф'));
+      await tester.pumpAndSettle();
       expect(find.text('Гітарний гриф'), findsOneWidget);
 
       final zoomButton = tester.widget<IconButton>(
@@ -52,7 +57,7 @@ void main() {
       await tester.tap(find.byTooltip('Приховати гриф'));
       await tester.pumpAndSettle();
       expect(find.text('Гітарний гриф'), findsNothing);
-      await tester.tap(find.byTooltip('Закріпити гриф'));
+      await tester.tap(find.byTooltip('Показати гриф'));
       await tester.pumpAndSettle();
       expect(find.text('Гітарний гриф'), findsOneWidget);
 
@@ -79,10 +84,14 @@ void main() {
       );
       expect(find.text('ТАЙМЛАЙН КОМПОЗИЦІЇ'), findsOneWidget);
       expect(find.text('Фінальний приспів'), findsOneWidget);
+      await tester.tap(find.text('Сегменти · 1').first);
+      await tester.pumpAndSettle();
+      expect(find.text('ГАРМОНІЯ'), findsWidgets);
 
       await tester.tap(find.byTooltip('Повна звукова доріжка'));
       await tester.pumpAndSettle();
       expect(find.text('ПОВНА ЗВУКОВА ДОРІЖКА'), findsOneWidget);
+      expect(find.text('Куплет 1'), findsWidgets);
 
       await tester.tap(find.byTooltip('Інструменти'));
       await tester.pumpAndSettle();
