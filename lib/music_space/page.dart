@@ -204,7 +204,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
 
   Future<void> _saveCurrentArrangement() async {
     final current = arrangement;
-    if (current == null) return;
+    if (current == null || arrangementDirty) return;
     final controller = TextEditingController(text: current.name);
     final name = await showDialog<String>(
       context: context,
@@ -275,12 +275,12 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     setState(() {
       arrangement = saved;
       backingProject = null;
-      songSections = _defaultSongSections();
       arrangementDirty = false;
       chordsConfirmed = true;
       bpm = saved.bpm;
       meter = saved.meterNumerator;
       meterDenominator = saved.meterDenominator;
+      songSections = _defaultSongSections();
       barsPerChord = saved.barsPerChord.clamp(1, 8).toInt();
       if (saved.keyRoot != null) root = saved.keyRoot!;
       if (saved.keyMode != null) {
@@ -306,7 +306,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   Future<void> _loadSongProject(String id) async {
     try {
       final project = await arrangementStore.loadProject(id);
-      if (!mounted || project == null) return;
+      if (!mounted || project == null || arrangement?.id != id) return;
       setState(() {
         backingProject = project;
         songSections = project.sections;
@@ -586,7 +586,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 final duration = int.tryParse(bars.text.trim());
                 final tokens = harmony.text.trim().split(RegExp(r'\s+')).where((token) => token.isNotEmpty).toList();
                 if (name.text.trim().isEmpty || duration == null || duration < 1 || duration > 128 ||
-                    tokens.any((token) => Chord.parse(token) == null)) return;
+                    tokens.isEmpty || tokens.any((token) => Chord.parse(token) == null)) return;
                 final updated = SongSection(
                   id: source.id,
                   name: name.text.trim(),
@@ -1447,7 +1447,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _PinnedWorkspaceHeader(
-                    height: ((wideLayout ? 370.0 : 350.0) + (fretboardZoom - 1) * 170 + (fretboardSettingsExpanded ? 72 : 0)).clamp(280.0, 500.0).toDouble(),
+                    height: ((wideLayout ? 390.0 : 370.0) + (fretboardZoom - 1) * 170 + (fretboardSettingsExpanded ? 72 : 0)).clamp(300.0, 520.0).toDouble(),
                     child: Material(
                       color: Theme.of(context).colorScheme.surface,
                       child: Padding(
@@ -1464,7 +1464,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _workspaceIntro(),
-                    _generationPanel(),
+                    if (_workspaceView == 0) _generationPanel(),
                     ModularWorkspace(panels: views[_workspaceView]),
                   ],
                 ),
