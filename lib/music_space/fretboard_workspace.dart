@@ -124,7 +124,7 @@ class FretboardWorkspace extends StatelessWidget {
   );
 
   Widget _fretboardPane(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
+    crossAxisAlignment: CrossAxisAlignment.start,
     mainAxisSize: MainAxisSize.min,
     children: [
       Row(
