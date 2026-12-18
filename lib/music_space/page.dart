@@ -16,6 +16,7 @@ import 'fretboard.dart';
 import 'generator.dart';
 import 'arrangement_timeline.dart';
 import 'fretboard_workspace.dart';
+import 'modular_workspace.dart';
 
 class MusicWorkspacePage extends StatefulWidget {
   const MusicWorkspacePage({super.key});
@@ -1023,89 +1024,60 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Backing Studio'),
-      actions: [
-        PopupMenuButton<String>(
-          tooltip: 'Інструменти робочого місця',
-          icon: const Icon(Icons.tune),
-          onSelected: (value) {
-            switch (value) {
-              case 'rhythm':
-                _openWorkspaceSheet('Ритм і характер', _rhythmModule(expanded: true));
-                break;
-              case 'key':
-                _openWorkspaceSheet('Тональність', _keyModule(expanded: true));
-                break;
-              case 'mixer':
-                _openWorkspaceSheet('Мікшер', _mixerModule());
-                break;
-              case 'library':
-                _openWorkspaceSheet('Мої бекінги', _savedModule(expanded: true));
-                break;
-              case 'events':
-                _openWorkspaceSheet('Музичні події', _eventEditorModule());
-                break;
-            }
-          },
-          itemBuilder: (context) => const [
-            PopupMenuItem(value: 'rhythm', child: ListTile(dense: true, leading: Icon(Icons.speed), title: Text('Ритм і характер'))),
-            PopupMenuItem(value: 'key', child: ListTile(dense: true, leading: Icon(Icons.key), title: Text('Тональність'))),
-            PopupMenuItem(value: 'mixer', child: ListTile(dense: true, leading: Icon(Icons.tune), title: Text('Мікшер'))),
-            PopupMenuItem(value: 'library', child: ListTile(dense: true, leading: Icon(Icons.library_music), title: Text('Мої бекінги'))),
-            PopupMenuItem(value: 'events', child: ListTile(dense: true, leading: Icon(Icons.edit_note), title: Text('Музичні події'))),
-          ],
-        ),
-        const SizedBox(width: 4),
-      ],
-    ),
-    body: LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 1040;
-        if (!wide) {
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
-            children: [
-              _workspaceIntro(),
-              _harmonyModule(),
-              _arrangementOverview(),
-              _workspaceToolStrip(),
-              _fretboardModule(),
+    appBar: AppBar(title: const Text('Backing Studio')),
+    body: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _workspaceIntro(),
+          ModularWorkspace(
+            panels: [
+              WorkspacePanelSpec(
+                id: 'harmony',
+                title: 'Гармонія',
+                child: _harmonyModule(),
+              ),
+              WorkspacePanelSpec(
+                id: 'timeline',
+                title: 'Таймлайн сегмента',
+                child: _arrangementOverview(),
+              ),
+              WorkspacePanelSpec(
+                id: 'fretboard',
+                title: 'Гітарний гриф',
+                child: _fretboardModule(),
+              ),
+              WorkspacePanelSpec(
+                id: 'rhythm',
+                title: 'Ритм і характер',
+                child: _rhythmModule(),
+              ),
+              WorkspacePanelSpec(
+                id: 'tonality',
+                title: 'Тональність',
+                child: _keyModule(),
+              ),
+              WorkspacePanelSpec(
+                id: 'mixer',
+                title: 'Мікшер',
+                child: _mixerModule(),
+              ),
+              WorkspacePanelSpec(
+                id: 'library',
+                title: 'Мої бекінги',
+                child: _savedModule(),
+              ),
+              if (arrangement != null)
+                WorkspacePanelSpec(
+                  id: 'events',
+                  title: 'Музичні події',
+                  child: _eventEditorModule(),
+                ),
             ],
-          );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              flex: 7,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 10, 20),
-                children: [
-                  _workspaceIntro(),
-                  _harmonyModule(),
-                  _arrangementOverview(),
-                  _fretboardModule(),
-                ],
-              ),
-            ),
-            const VerticalDivider(width: 1),
-            Expanded(
-              flex: 4,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(10, 16, 16, 20),
-                children: [
-                  _rhythmModule(),
-                  _keyModule(),
-                  _mixerModule(),
-                  _savedModule(),
-                  _eventEditorModule(),
-                ],
-              ),
-            ),
-          ],
-        );
-      },
+          ),
+        ],
+      ),
     ),
     bottomNavigationBar: _transportDock(),
   );
@@ -1175,60 +1147,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       ],
     ),
   );
-
-  Widget _workspaceToolStrip() => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        ActionChip(avatar: const Icon(Icons.speed, size: 17), label: const Text('Ритм'), onPressed: () => _openWorkspaceSheet('Ритм і характер', _rhythmModule(expanded: true))),
-        ActionChip(avatar: const Icon(Icons.key, size: 17), label: const Text('Тональність'), onPressed: () => _openWorkspaceSheet('Тональність', _keyModule(expanded: true))),
-        ActionChip(avatar: const Icon(Icons.tune, size: 17), label: const Text('Мікшер'), onPressed: () => _openWorkspaceSheet('Мікшер', _mixerModule())),
-        ActionChip(avatar: const Icon(Icons.library_music, size: 17), label: const Text('Бібліотека'), onPressed: () => _openWorkspaceSheet('Мої бекінги', _savedModule(expanded: true))),
-        if (arrangement != null)
-          ActionChip(avatar: const Icon(Icons.edit_note, size: 17), label: const Text('Події'), onPressed: () => _openWorkspaceSheet('Музичні події', _eventEditorModule())),
-      ],
-    ),
-  );
-
-  Future<void> _openWorkspaceSheet(String title, Widget child) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (sheetContext) => FractionallySizedBox(
-        heightFactor: .88,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 2, 8, 8),
-              child: Row(
-                children: [
-                  Expanded(child: Text(title, style: Theme.of(sheetContext).textTheme.titleLarge)),
-                  IconButton(tooltip: 'Закрити', onPressed: () => Navigator.pop(sheetContext), icon: const Icon(Icons.close)),
-                ],
-              ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
-                child: child,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Chord? get selectedChord {
-    final tokens = chordTokens;
-    if (tokens.isEmpty) return null;
-    final index = selectedChordIndex.clamp(0, tokens.length - 1).toInt();
-    return Chord.parse(tokens[index]);
-  }
 
   Widget _workspaceFretboard({required bool expanded}) {
     final chord = selectedChord;
