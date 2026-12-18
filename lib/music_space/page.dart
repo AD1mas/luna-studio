@@ -1648,8 +1648,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               SliverPersistentHeader(
                 pinned: true,
                 delegate: _PinnedFretboardDelegate(
-                  minHeight: MediaQuery.sizeOf(context).width < 700 ? 405 : 330,
-                  maxHeight: MediaQuery.sizeOf(context).width < 700 ? 465 : 390,
+                  minHeight: MediaQuery.sizeOf(context).width < 700 ? 440 : 420,
+                  maxHeight: MediaQuery.sizeOf(context).width < 700 ? 520 : 460,
                   child: _fretboardModule(),
                 ),
               ),
