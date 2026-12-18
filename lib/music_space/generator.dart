@@ -417,16 +417,13 @@ class GenrePatternGenerator {
                 velocity: .3,
               );
             }
-            if (grooveVariant == 3 &&
-                meterDenominator == 4 &&
-                style == BackingStyle.ballad &&
-                beat == 0) {
+            if (grooveVariant == 3 && meterDenominator == 4 && beat == 0) {
               add(
                 trackId: 'percussion',
                 startTick: at + beatTicks ~/ 2,
                 durationTicks: 54,
-                midi: 42,
-                velocity: .22,
+                midi: 44,
+                velocity: .2,
               );
             }
           }
