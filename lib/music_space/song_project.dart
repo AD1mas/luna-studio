@@ -102,11 +102,14 @@ class MusicalSegment {
     partStates: [for (final item in json['partStates'] as List? ?? const []) PartGenerationState.fromJson(Map<String, dynamic>.from(item as Map))],
   );
   bool isValid({required int ticksPerBar, required Set<String> trackIds}) {
+    if (ticksPerBar <= 0 || durationBars < 1 || durationBars > 1024 ||
+        durationBars > (1 << 30) ~/ ticksPerBar) return false;
     final segmentTicks = durationBars * ticksPerBar;
+    final harmonyIds = harmony.map((event) => event.id).toSet();
     final stateIds = partStates.map((state) => state.trackId).toSet();
     return id.isNotEmpty && name.trim().isNotEmpty && durationBars >= 1 && durationBars <= 1024 &&
-      harmony.length <= 4096 &&
-      harmony.every((event) => event.isValid && event.startTick + event.durationTicks <= segmentTicks) &&
+      harmony.length <= 4096 && harmonyIds.length == harmony.length &&
+      harmony.every((event) => event.isValid && event.startTick <= segmentTicks && event.durationTicks <= segmentTicks - event.startTick) &&
       stateIds.length == partStates.length &&
       partStates.every((state) => state.isValid && trackIds.contains(state.trackId));
   }
@@ -183,6 +186,7 @@ class BackingProject {
         sections.any((section) => section.id.isEmpty || section.name.trim().isEmpty || section.segments.isEmpty || !section.profile.isValid)) return false;
     final trackIds = arrangement.tracks.map((track) => track.id).toSet();
     if (segments.any((segment) => !segment.isValid(ticksPerBar: arrangement.ticksPerBar, trackIds: trackIds))) return false;
+    if (totalBars < 1 || totalBars > 1024 || totalBars > (1 << 30) ~/ arrangement.ticksPerBar) return false;
     return totalBars * arrangement.ticksPerBar == arrangement.loopEndTick - arrangement.loopStartTick;
   }
 
