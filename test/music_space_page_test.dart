@@ -45,6 +45,16 @@ void main() {
       zoomButton.onPressed!();
       await tester.pump();
       expect(find.text('110%'), findsOneWidget);
+      await tester.tap(find.byTooltip('Зменшити гриф'));
+      await tester.pump();
+      expect(find.text('100%'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Приховати гриф'));
+      await tester.pumpAndSettle();
+      expect(find.text('Гітарний гриф'), findsNothing);
+      await tester.tap(find.byTooltip('Закріпити гриф'));
+      await tester.pumpAndSettle();
+      expect(find.text('Гітарний гриф'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Інструменти'));
       await tester.pumpAndSettle();
