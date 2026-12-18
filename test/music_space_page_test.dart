@@ -91,7 +91,7 @@ void main() {
       await tester.tap(find.byTooltip('Повна звукова доріжка'));
       await tester.pumpAndSettle();
       expect(find.text('ПОВНА ЗВУКОВА ДОРІЖКА'), findsOneWidget);
-      expect(find.text('Куплет 1'), findsWidgets);
+      expect(find.text('Інтро'), findsWidgets);
 
       await tester.tap(find.byTooltip('Інструменти'));
       await tester.pumpAndSettle();
@@ -137,6 +137,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ГЕНЕРАЦІЯ БЕКІНГУ'), findsNothing);
     expect(find.text('ПОВНА ЗВУКОВА ДОРІЖКА'), findsOneWidget);
+    expect(find.text('Інтро'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Інструменти'));
     await tester.pumpAndSettle();
