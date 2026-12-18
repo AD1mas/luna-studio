@@ -15,6 +15,7 @@ import 'generator.dart';
 import 'arrangement_timeline.dart';
 import 'fretboard_workspace.dart';
 import 'modular_workspace.dart';
+import 'harmony_editor.dart';
 
 class MusicWorkspacePage extends StatefulWidget {
   const MusicWorkspacePage({super.key});
@@ -1262,146 +1263,33 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     );
   }
 
-  Widget _harmonyModule() => Card(
-    margin: const EdgeInsets.only(bottom: 12),
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              const Icon(Icons.music_note),
-              Text('Гармонія', style: Theme.of(context).textTheme.titleLarge),
-              Chip(
-                avatar: Icon(
-                  chordsConfirmed ? Icons.check_circle : Icons.edit,
-                  size: 16,
-                ),
-                label: Text(chordsConfirmed ? 'Підтверджено' : 'Чернетка'),
-                visualDensity: VisualDensity.compact,
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Збери послідовність. Кожен акорд можна вибрати, змінити або переставити.',
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: progression,
-            textCapitalization: TextCapitalization.characters,
-            decoration: const InputDecoration(
-              labelText: 'Акорди',
-              hintText: 'Am F C G',
-              border: OutlineInputBorder(),
-              helperText: 'Розділяй акорди пробілами',
-            ),
-            onChanged: (_) => _markChordsDirty(),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 4,
-            runSpacing: 4,
-            children: [
-              for (var index = 0; index < chordTokens.length; index++)
-                InputChip(
-                  label: Text(chordTokens[index]),
-                  selected: selectedChordIndex == index,
-                  onPressed: () => setState(() => selectedChordIndex = index),
-                  onDeleted: () {
-                    final tokens = chordTokens.toList()..removeAt(index);
-                    progression.text = tokens.join(' ');
-                    _markChordsDirty();
-                    setState(() {
-                      selectedChordIndex = tokens.isEmpty
-                          ? 0
-                          : selectedChordIndex
-                                .clamp(0, tokens.length - 1)
-                                .toInt();
-                    });
-                  },
-                ),
-              ActionChip(
-                avatar: const Icon(Icons.add),
-                label: const Text('Додати акорд'),
-                onPressed: () => chooseChord(),
-              ),
-            ],
-          ),
-          if (chordTokens.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Обрано: ${chordTokens[selectedChordIndex.clamp(0, chordTokens.length - 1).toInt()]}',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Пересунути ліворуч',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: selectedChordIndex == 0
-                      ? null
-                      : () => _moveChord(selectedChordIndex, -1),
-                  icon: const Icon(Icons.chevron_left),
-                ),
-                IconButton(
-                  tooltip: 'Пересунути праворуч',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: selectedChordIndex >= chordTokens.length - 1
-                      ? null
-                      : () => _moveChord(selectedChordIndex, 1),
-                  icon: const Icon(Icons.chevron_right),
-                ),
-                TextButton.icon(
-                  onPressed: () => chooseChord(
-                    replaceIndex: selectedChordIndex
-                        .clamp(0, chordTokens.length - 1)
-                        .toInt(),
-                  ),
-                  icon: const Icon(Icons.edit_outlined, size: 18),
-                  label: const Text('Змінити'),
-                ),
-              ],
-            ),
-          ],
-          const SizedBox(height: 12),
-          if (error != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ],
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 10,
-            runSpacing: 8,
-            children: [
-              OutlinedButton.icon(
-                onPressed: confirmChords,
-                icon: const Icon(Icons.verified_outlined),
-                label: const Text('Підтвердити акорди'),
-              ),
-              if (keyCandidates.isNotEmpty && chordsConfirmed)
-                SizedBox(
-                  width: 220,
-                  child: Text(
-                    'Ймовірна тональність: ${roots[keyCandidates.first.root]} ${keyCandidates.first.mode == MusicalMode.minor ? 'мінор' : 'мажор'}',
-                    style: Theme.of(context).textTheme.bodySmall,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
+  Widget _harmonyModule() => HarmonyEditor(
+    progression: progression,
+    chordsConfirmed: chordsConfirmed,
+    chordTokens: chordTokens,
+    selectedChordIndex: selectedChordIndex,
+    onChanged: (_) => _markChordsDirty(),
+    onSelectChord: (index) => setState(() => selectedChordIndex = index),
+    onDeleteChord: (index) {
+      final tokens = chordTokens.toList()..removeAt(index);
+      progression.text = tokens.join(' ');
+      _markChordsDirty();
+      setState(() {
+        selectedChordIndex = tokens.isEmpty
+            ? 0
+            : selectedChordIndex.clamp(0, tokens.length - 1).toInt();
+      });
+    },
+    onAddChord: () => chooseChord(),
+    onMoveChord: (offset) => _moveChord(selectedChordIndex, offset),
+    onEditChord: () => chooseChord(
+      replaceIndex: selectedChordIndex.clamp(0, chordTokens.length - 1).toInt(),
     ),
+    onConfirm: confirmChords,
+    error: error,
+    detectedKeyLabel: keyCandidates.isEmpty
+        ? null
+        : 'Ймовірна тональність: ${roots[keyCandidates.first.root]} ${keyCandidates.first.mode == MusicalMode.minor ? 'мінор' : 'мажор'}',
   );
 
   Widget _fretboardModule() => FretboardWorkspace(
