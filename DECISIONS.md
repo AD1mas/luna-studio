@@ -33,3 +33,18 @@
 4. Only after platform testing, consider SoundFont presets, optional export capture and a native AudioWorklet upgrade.
 
 **Status update (2026-12-17):** `flutter_soloud: ^4.1.7` is now added and `ArrangementAudioBackend` schedules per-note voices against the SoLoud engine clock. The generator UI uses this realtime path; `ArrangementPcmRenderer` remains for offline preview/export tests. Current voices are procedural waveforms plus generated drum one-shots, not SoundFont presets. SoundFont Kit is not yet integrated.
+
+
+## 2026-12-18 — Song-level backing generation
+
+**Decision:** The primary goal of Music Space is a generated backing arrangement that develops across a complete song, not a static four-chord loop.
+
+- Use three primary views: Segment Timeline, Full Sound Track, and Tools.
+- Model song sections (intro, verse, pre-chorus, chorus, bridge, transitions, outro, etc.) containing one or more independently sized musical segments.
+- Key/tonality is the source of truth for automatic chord generation and melodic constraints. Chords may also be entered/edited manually. Key detection remains an explicit suggestion, never a silent overwrite of a manual key.
+- Genre/style and section role jointly shape harmony, groove, bass, voicing, melody, density, register, tension and transitions.
+- Support regeneration at project, section, segment and individual-part scope. Locked/frozen parts survive unrelated regeneration.
+- Distinguish generation templates from exact backing snapshots; snapshots store actual events as well as seeds and settings.
+- Keep generation controls out of the bottom transport dock. Place them with the project/section/segment/part they affect.
+- Remove drag sorting; do not replace it with free x/y module positioning. Keep the fretboard in its current context for this phase; later it should consume the shared tonal context.
+- Update architecture and project documentation before changing domain code or UI.
