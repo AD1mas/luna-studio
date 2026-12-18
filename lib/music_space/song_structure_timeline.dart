@@ -220,9 +220,7 @@ class _SectionCard extends StatelessWidget {
                     _SegmentCard(
                       segment: section.segments[segmentIndex],
                       bpm: bpm,
-                      ticksPerBar: ticksPerBar,
                       active: playing && activeSegment == segmentIndex,
-                      index: segmentIndex,
                       profile: profile,
                     ),
                 ],
@@ -239,14 +237,12 @@ class _SegmentCard extends StatelessWidget {
   const _SegmentCard({
     required this.segment,
     required this.bpm,
-    required this.ticksPerBar,
     required this.active,
-    required this.index,
     required this.profile,
   });
 
   final MusicalSegment segment;
-  final int bpm, ticksPerBar, index;
+  final int bpm;
   final bool active;
   final SectionGenerationProfile profile;
 
