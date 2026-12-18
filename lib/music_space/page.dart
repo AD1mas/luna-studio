@@ -1726,7 +1726,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     final isSolo = solo[track.id] ?? track.solo;
     final level = trackVolumes[track.id] ?? track.volume;
     return SizedBox(
-      width: 76,
+      width: 84,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

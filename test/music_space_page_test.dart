@@ -22,24 +22,8 @@ void main() {
 
       expect(find.text('Бекінг-треки'), findsOneWidget);
       expect(find.text('Гармонія'), findsWidgets);
-      expect(find.text('Гітарний гриф'), findsOneWidget);
-      expect(find.text('Підтвердити акорди'), findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);
       expect(find.text('Генератор backing track'), findsNothing);
-
-      await tester.ensureVisible(find.byTooltip('Збільшити гриф'));
-      await tester.tap(find.byTooltip('Збільшити гриф'));
-      await tester.pump();
-      expect(find.text('110%'), findsOneWidget);
-
-      await tester.ensureVisible(find.text('Підтвердити акорди'));
-      await tester.tap(find.text('Підтвердити акорди'));
-      await tester.pumpAndSettle();
-      expect(find.text('Підтверджено'), findsOneWidget);
-
-      await tester.tap(find.text('Створити бекінг'));
-      await tester.pumpAndSettle();
-      expect(find.text('Згенерувати акомпанемент'), findsNothing);
 
       final mainScrollable = find
           .descendant(
@@ -47,6 +31,29 @@ void main() {
             matching: find.byType(Scrollable),
           )
           .first;
+      await tester.scrollUntilVisible(
+        find.text('Гітарний гриф'),
+        220,
+        scrollable: mainScrollable,
+      );
+      expect(find.text('Гітарний гриф'), findsOneWidget);
+      await tester.ensureVisible(find.byTooltip('Збільшити гриф'));
+      await tester.tap(find.byTooltip('Збільшити гриф'));
+      await tester.pump();
+      expect(find.text('110%'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Підтвердити акорди'),
+        220,
+        scrollable: mainScrollable,
+      );
+      await tester.tap(find.text('Підтвердити акорди'));
+      await tester.pumpAndSettle();
+      expect(find.text('Підтверджено'), findsOneWidget);
+
+      await tester.tap(find.text('Створити бекінг'));
+      await tester.pumpAndSettle();
+      expect(find.text('Згенерувати акомпанемент'), findsNothing);
       await tester.scrollUntilVisible(
         find.text('Розміщення партій'),
         220,
