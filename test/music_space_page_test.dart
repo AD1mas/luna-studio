@@ -29,7 +29,10 @@ void main() {
       expect(find.text('Гітарний гриф'), findsOneWidget);
 
       final zoomButton = tester.widget<IconButton>(
-        find.byTooltip('Збільшити гриф'),
+        find.descendant(
+          of: find.byTooltip('Збільшити гриф'),
+          matching: find.byType(IconButton),
+        ),
       );
       expect(zoomButton.onPressed, isNotNull);
       zoomButton.onPressed!();
