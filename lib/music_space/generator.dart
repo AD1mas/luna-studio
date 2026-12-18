@@ -131,6 +131,10 @@ class GenrePatternGenerator {
           ? loopEndTick - startTick
           : durationTicks;
       final sectionRegister = trackId == 'melody' ? registerShift + (tension * 3).round() : 0;
+      final shiftedMidi = midi + sectionRegister;
+      final finalMidi = trackId == 'melody'
+          ? fitMelodyToKey(shiftedMidi)
+          : shiftedMidi;
       final energyScale = .48 + energy * .52;
       notes.add(
         ArrangementNote(
@@ -138,7 +142,7 @@ class GenrePatternGenerator {
           trackId: trackId,
           startTick: startTick,
           durationTicks: duration,
-          midi: (midi + sectionRegister).clamp(0, 127).toInt(),
+          midi: finalMidi.clamp(0, 127).toInt(),
           velocity: (velocity * energyScale * (1 + tension * .12)).clamp(0.0, 1.0).toDouble(),
         ),
       );
