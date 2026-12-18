@@ -110,7 +110,7 @@ class MusicArrangement {
     required this.id,
     required this.songId,
     required this.name,
-    this.bpm = 92,
+    this.bpm = 120,
     this.meterNumerator = 4,
     this.meterDenominator = 4,
     this.ticksPerQuarter = defaultTicksPerQuarter,
