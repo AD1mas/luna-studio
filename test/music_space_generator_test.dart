@@ -316,6 +316,8 @@ void main() {
       expect(pitches(first, 'bass'), pitches(repeated, 'bass'));
       expect(pitches(first, 'melody'), isNot(pitches(variation, 'melody')));
       expect(pitches(first, 'bass'), isNot(pitches(variation, 'bass')));
+      expect(pitches(first, 'harmony'), isNot(pitches(variation, 'harmony')));
+      expect(pitches(first, 'percussion'), isNot(pitches(variation, 'percussion')));
     });
   });
 }
