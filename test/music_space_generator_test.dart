@@ -256,5 +256,66 @@ void main() {
         throwsArgumentError,
       );
     });
+
+    test('regenerates one track without changing other editable tracks', () {
+      final initial = GenrePatternGenerator.generate(
+        id: 'independent',
+        songId: 'song',
+        name: 'Independent parts',
+        chords: [Chord.parse('Am')!, Chord.parse('F')!, Chord.parse('C')!],
+        bpm: 104,
+        beatsPerBar: 4,
+        style: BackingStyle.acoustic,
+        barsPerChord: 1,
+        keyRoot: 9,
+        keyMode: MusicalMode.minor,
+        seed: 0,
+      );
+      final originalMelody = initial.notes
+          .where((note) => note.trackId == 'melody')
+          .toList();
+      final updated = GenrePatternGenerator.regenerateTrack(
+        arrangement: initial,
+        trackId: 'bass',
+        seed: 1,
+      );
+      expect(updated.isValid, isTrue);
+      expect(
+        updated.notes.where((note) => note.trackId == 'melody').toList(),
+        originalMelody,
+      );
+      expect(
+        updated.notes.where((note) => note.trackId == 'bass').toList(),
+        isNotEmpty,
+      );
+    });
+
+    test('generation seed creates repeatable but distinct melodic and bass variations', () {
+      MusicArrangement create(int seed) => GenrePatternGenerator.generate(
+        id: 'seeded',
+        songId: 'song',
+        name: 'Seeded',
+        chords: [Chord.parse('Am')!, Chord.parse('F')!, Chord.parse('C')!],
+        bpm: 104,
+        beatsPerBar: 4,
+        style: BackingStyle.acoustic,
+        barsPerChord: 1,
+        keyRoot: 9,
+        keyMode: MusicalMode.minor,
+        seed: seed,
+      );
+      final first = create(0);
+      final repeated = create(0);
+      final variation = create(1);
+      List<int> pitches(MusicArrangement arrangement, String track) =>
+          arrangement.notes
+              .where((note) => note.trackId == track)
+              .map((note) => note.midi)
+              .toList();
+      expect(pitches(first, 'melody'), pitches(repeated, 'melody'));
+      expect(pitches(first, 'bass'), pitches(repeated, 'bass'));
+      expect(pitches(first, 'melody'), isNot(pitches(variation, 'melody')));
+      expect(pitches(first, 'bass'), isNot(pitches(variation, 'bass')));
+    });
   });
 }
