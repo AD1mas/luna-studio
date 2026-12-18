@@ -604,15 +604,27 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                     divisions: 24,
                     onChanged: (value) => refresh(() => registerShift = value.round()),
                   ),
-                  for (final item in [
-                    ('Енергія', energy, (value) => refresh(() => energy = value)),
-                    ('Щільність', density, (value) => refresh(() => density = value)),
-                    ('Напруга', tension, (value) => refresh(() => tension = value)),
-                  ])
-                    Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('${item.$1}: ${(item.$2 * 100).round()}%'),
-                      Slider(value: item.$2, onChanged: item.$3),
-                    ]),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Енергія: ${(energy * 100).round()}%'),
+                      Slider(value: energy, onChanged: (value) => refresh(() => energy = value)),
+                    ],
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Щільність: ${(density * 100).round()}%'),
+                      Slider(value: density, onChanged: (value) => refresh(() => density = value)),
+                    ],
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Напруга: ${(tension * 100).round()}%'),
+                      Slider(value: tension, onChanged: (value) => refresh(() => tension = value)),
+                    ],
+                  ),
                 ],
               ),
             ),
