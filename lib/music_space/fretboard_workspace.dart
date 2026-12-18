@@ -19,6 +19,7 @@ class FretboardWorkspace extends StatelessWidget {
     required this.onChordShapeChanged,
     required this.scrollController,
     required this.fretboard,
+    this.initiallyExpanded = false,
   });
 
   final List<String> chordTokens;
@@ -36,12 +37,13 @@ class FretboardWorkspace extends StatelessWidget {
   final ValueChanged<bool> onChordShapeChanged;
   final ScrollController scrollController;
   final Widget fretboard;
+  final bool initiallyExpanded;
 
   @override
   Widget build(BuildContext context) => Card(
     margin: const EdgeInsets.only(bottom: 12),
     child: ExpansionTile(
-      initiallyExpanded: false,
+      initiallyExpanded: initiallyExpanded,
       leading: const Icon(Icons.piano),
       title: const Text('Гітарний гриф'),
       subtitle: const Text('Прослуховування нот і візуалізація аплікатур'),
