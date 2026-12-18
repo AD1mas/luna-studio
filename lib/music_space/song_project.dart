@@ -10,19 +10,25 @@ enum MelodicMotion { balanced, ascending, descending, arch, sparse, leaping }
 class KeyContext {
   final int root;
   final MusicalScale scale;
-  const KeyContext({required this.root, this.scale = MusicalScale.major});
+  final MusicalMode? modeOverride;
+  const KeyContext({required this.root, this.scale = MusicalScale.major, this.modeOverride});
   bool get isValid => root >= 0 && root < 12;
-  MusicalMode get mode => const {
+  MusicalMode get mode => modeOverride ?? (const {
     MusicalScale.major,
     MusicalScale.majorPentatonic,
     MusicalScale.lydian,
     MusicalScale.mixolydian,
-  }.contains(scale) ? MusicalMode.major : MusicalMode.minor;
+  }.contains(scale) ? MusicalMode.major : MusicalMode.minor);
   List<int> get pitchClasses => ScaleDefinition.pitchClasses(root, scale);
-  Map<String, dynamic> toJson() => {'root': root, 'scale': scale.name};
+  Map<String, dynamic> toJson() => {
+    'root': root,
+    'scale': scale.name,
+    if (modeOverride != null) 'mode': modeOverride!.name,
+  };
   factory KeyContext.fromJson(Map<String, dynamic> json) => KeyContext(
     root: json['root'] as int,
     scale: MusicalScale.values.byName(json['scale'] as String? ?? MusicalScale.major.name),
+    modeOverride: json['mode'] == null ? null : MusicalMode.values.byName(json['mode'] as String),
   );
 }
 
