@@ -48,3 +48,9 @@
 - Keep generation controls out of the bottom transport dock. Place them with the project/section/segment/part they affect.
 - Remove drag sorting; do not replace it with free x/y module positioning. Keep the fretboard in its current context for this phase; later it should consume the shared tonal context.
 - Update architecture and project documentation before changing domain code or UI.
+
+
+### 0.5.3 workspace interaction
+- Remove drag-sort and free positioning from the backing workspace; navigation between the three primary views is explicit and stable.
+- Keep generation controls with the song/segment editing context, not in the always-visible transport.
+- Keep transport limited to playback, stop, progress, loop and save controls; adapt it to narrow screens without horizontal overflow.
