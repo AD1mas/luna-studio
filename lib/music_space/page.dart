@@ -1022,64 +1022,93 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     return '$minutes:${remaining.toString().padLeft(2, '0')}';
   }
 
+  int _workspaceView = 0;
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Backing Studio')),
-    body: SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(BuildContext context) {
+    final views = <List<WorkspacePanelSpec>>[
+      [
+        WorkspacePanelSpec(id: 'harmony', title: 'Гармонія', child: _harmonyModule()),
+        WorkspacePanelSpec(id: 'timeline', title: 'Таймлайн сегмента', child: _arrangementOverview()),
+        WorkspacePanelSpec(id: 'fretboard', title: 'Гітарний гриф', child: _fretboardModule()),
+      ],
+      [
+        WorkspacePanelSpec(id: 'timeline', title: 'Повна звукова доріжка', child: _arrangementOverview()),
+        if (arrangement != null)
+          WorkspacePanelSpec(id: 'events', title: 'Музичні події', child: _eventEditorModule()),
+      ],
+      [
+        WorkspacePanelSpec(id: 'rhythm', title: 'Ритм і характер', child: _rhythmModule()),
+        WorkspacePanelSpec(id: 'tonality', title: 'Тональність', child: _keyModule()),
+        WorkspacePanelSpec(id: 'mixer', title: 'Мікшер та інструменти', child: _mixerModule()),
+        WorkspacePanelSpec(id: 'library', title: 'Мої бекінги', child: _savedModule()),
+      ],
+    ];
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Backing Studio'),
+        actions: [
+          IconButton(
+            tooltip: 'Таймлайн сегментів',
+            onPressed: () => setState(() => _workspaceView = 0),
+            icon: Icon(Icons.view_timeline, color: _workspaceView == 0 ? Theme.of(context).colorScheme.primary : null),
+          ),
+          IconButton(
+            tooltip: 'Повна звукова доріжка',
+            onPressed: () => setState(() => _workspaceView = 1),
+            icon: Icon(Icons.graphic_eq, color: _workspaceView == 1 ? Theme.of(context).colorScheme.primary : null),
+          ),
+          IconButton(
+            tooltip: 'Інструменти',
+            onPressed: () => setState(() => _workspaceView = 2),
+            icon: Icon(Icons.tune, color: _workspaceView == 2 ? Theme.of(context).colorScheme.primary : null),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _workspaceIntro(),
+            if (_workspaceView == 0) _generationPanel(),
+            ModularWorkspace(panels: views[_workspaceView]),
+          ],
+        ),
+      ),
+      bottomNavigationBar: _transportDock(),
+    );
+  }
+
+  Widget _generationPanel() => Card(
+    margin: const EdgeInsets.only(bottom: 12),
+    child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 10,
         children: [
-          _workspaceIntro(),
-          ModularWorkspace(
-            panels: [
-              WorkspacePanelSpec(
-                id: 'harmony',
-                title: 'Гармонія',
-                child: _harmonyModule(),
-              ),
-              WorkspacePanelSpec(
-                id: 'timeline',
-                title: 'Таймлайн сегмента',
-                child: _arrangementOverview(),
-              ),
-              WorkspacePanelSpec(
-                id: 'fretboard',
-                title: 'Гітарний гриф',
-                child: _fretboardModule(),
-              ),
-              WorkspacePanelSpec(
-                id: 'rhythm',
-                title: 'Ритм і характер',
-                child: _rhythmModule(),
-              ),
-              WorkspacePanelSpec(
-                id: 'tonality',
-                title: 'Тональність',
-                child: _keyModule(),
-              ),
-              WorkspacePanelSpec(
-                id: 'mixer',
-                title: 'Мікшер',
-                child: _mixerModule(),
-              ),
-              WorkspacePanelSpec(
-                id: 'library',
-                title: 'Мої бекінги',
-                child: _savedModule(),
-              ),
-              if (arrangement != null)
-                WorkspacePanelSpec(
-                  id: 'events',
-                  title: 'Музичні події',
-                  child: _eventEditorModule(),
-                ),
+          const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('ГЕНЕРАЦІЯ БЕКІНГУ', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: .8)),
+              SizedBox(height: 3),
+              Text('Створи або онови музичну основу композиції.'),
             ],
+          ),
+          FilledButton.icon(
+            onPressed: generating || !chordsConfirmed ? null : generate,
+            icon: generating
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.auto_awesome),
+            label: Text(generating ? 'Створення…' : arrangement == null ? 'Створити бекінг' : 'Оновити бекінг'),
           ),
         ],
       ),
     ),
-    bottomNavigationBar: _transportDock(),
   );
 
   Widget _workspaceIntro() => Container(
@@ -1718,17 +1747,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             icon: const Icon(Icons.save_outlined),
           )
         : const SizedBox.shrink();
-    final generateButton = FilledButton.icon(
-      onPressed: generating || !chordsConfirmed ? null : generate,
-      icon: generating
-          ? const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : const Icon(Icons.auto_awesome),
-      label: Text(generating ? 'Створення…' : 'Створити бекінг'),
-    );
     return Material(
       elevation: 8,
       color: Theme.of(context).colorScheme.surfaceContainer,
@@ -1739,28 +1757,34 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               if (constraints.maxWidth < 720) {
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        playButton,
-                        stopButton,
-                        const SizedBox(width: 8),
-                        Expanded(child: _transportProgress(current, canPlay)),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        loopControl,
-                        const Spacer(),
-                        saveButton,
-                        const SizedBox(width: 4),
-                        Flexible(child: generateButton),
-                      ],
-                    ),
-                  ],
+                return Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          playButton,
+                          stopButton,
+                          const SizedBox(width: 8),
+                          Expanded(child: _transportProgress(current, canPlay)),
+                        ],
+                      ),
+                      const Divider(height: 12),
+                      Row(
+                        children: [
+                          loopControl,
+                          const Spacer(),
+                          saveButton,
+                        ],
+                      ),
+                    ],
+                  ),
                 );
               }
               return Row(
@@ -1773,7 +1797,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                   loopControl,
                   const SizedBox(width: 8),
                   saveButton,
-                  generateButton,
                 ],
               );
             },
