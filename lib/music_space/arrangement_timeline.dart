@@ -6,7 +6,7 @@ import 'arrangement.dart';
 class ArrangementTimeline extends StatelessWidget {
   const ArrangementTimeline({
     super.key,
-    this.title = title,
+    this.title = 'ТАЙМЛАЙН СЕГМЕНТА',
     required this.arrangement,
     required this.chordTokens,
     required this.meter,
