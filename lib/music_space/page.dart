@@ -388,9 +388,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       if (importedProject != null) {
         setState(() {
           backingProject = importedProject;
-          songSections = importedProject!.sections;
-          scale = importedProject!.keyContext?.scale ?? scale;
-          minorMode = importedProject!.keyContext?.mode == MusicalMode.minor;
+          songSections = importedProject.sections;
+          scale = importedProject.keyContext?.scale ?? scale;
+          minorMode = importedProject.keyContext?.mode == MusicalMode.minor;
         });
       }
       ScaffoldMessenger.of(context).showSnackBar(
@@ -444,7 +444,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           id: item.id,
           name: item.name,
           role: item.role,
-          profile: SectionGenerationProfile(energy: item.energy, density: item.energy, tension: item.tension),
+          profile: SectionGenerationProfile(energy: item.energy.toDouble(), density: item.energy.toDouble(), tension: item.tension.toDouble()),
           segments: [
             MusicalSegment(
               id: '${item.id}_segment',
