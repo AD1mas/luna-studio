@@ -557,11 +557,30 @@ class ArrangementAudioBackend {
           preset: preset,
           midi: midi,
           velocity: 100,
-          volume: volume,
+          volume: 0,
           duration: const Duration(milliseconds: 650),
         );
-        _auditionHandles.addAll(voice.handles);
-        if (voice.handles.isNotEmpty) return;
+        if (voice.handles.isNotEmpty) {
+          final attackAt = engine.getEngineTime();
+          final gain = volume.clamp(0.0, 1.0).toDouble();
+          for (final handle in voice.handles) {
+            engine.fadeScheduled(
+              handle,
+              attackAt,
+              gain,
+              const Duration(milliseconds: 12),
+            );
+            engine.fadeScheduled(
+              handle,
+              attackAt + const Duration(milliseconds: 565),
+              0,
+              const Duration(milliseconds: 85),
+              thenStop: true,
+            );
+          }
+          _auditionHandles.addAll(voice.handles);
+          return;
+        }
       } catch (_) {
         // Fall back to the procedural audition voice.
       }
