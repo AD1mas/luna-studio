@@ -58,14 +58,14 @@ class ArrangementAudioBackend {
   int _auditionRequestId = 0;
   double _masterVolume = 1;
   List<ArrangementNote> _orderedNotes = const [];
-  int _loggedScheduledVoices = 0;
   Duration _lastVoiceCleanupAt = Duration.zero;
   static int _diagnosticRun = 0;
 
   void _logAudio(String message) => debugPrint('[LumaAudio] $message');
 
-  static const _lookAhead = Duration(milliseconds: 500);
-  static const _scheduleInterval = Duration(milliseconds: 40);
+  static const _lookAhead = Duration(milliseconds: 1400);
+  static const _scheduleInterval = Duration(milliseconds: 100);
+  static const _scheduleChunk = Duration(milliseconds: 250);
   static const _startLead = Duration(milliseconds: 180);
   static const _voiceCleanupInterval = Duration(milliseconds: 250);
 
@@ -119,6 +119,7 @@ class ArrangementAudioBackend {
   }
 
   Future<void>? _initialization;
+  Future<void>? _deviceStart;
 
   /// Initializes the engine ahead of the first musical interaction.
   ///
@@ -175,10 +176,24 @@ class ArrangementAudioBackend {
       await prepare();
     }
     _configureEngine(engine);
-    _logAudio('starting audio device; initialized=${engine.isInitialized}, master=$_masterVolume');
-    await engine.startAudioDevice();
+    await _startAudioDeviceIfNeeded(engine);
     _ensureTrackBuses();
-    _logAudio('audio device start completed; buses=${_trackBuses.keys.join(',')}');
+  }
+
+  Future<void> _startAudioDeviceIfNeeded(SoLoud engine) async {
+    if (engine.getAudioDeviceState() == AudioDeviceState.started) return;
+    final pending = _deviceStart;
+    if (pending != null) {
+      await pending;
+      return;
+    }
+    final starting = engine.startAudioDevice();
+    _deviceStart = starting;
+    try {
+      await starting;
+    } finally {
+      if (identical(_deviceStart, starting)) _deviceStart = null;
+    }
   }
 
   void _ensureTrackBuses() {
@@ -190,14 +205,11 @@ class ArrangementAudioBackend {
       if (!bus.isActive) bus.playOnEngine();
       _trackVolumes.putIfAbsent(id, () => 1);
       _trackAudible.putIfAbsent(id, () => true);
-      final handle = bus.soundHandle;
-      _logAudio('bus $id active=${bus.isActive}, handle=${handle?.id}, handleValid=${handle == null ? false : _engine.getIsValidVoiceHandle(handle)}');
     }
     final fretboardBus = _fretboardBus ??= _engine.createMixingBus(
       name: 'luma_fretboard',
     );
     if (!fretboardBus.isActive) fretboardBus.playOnEngine();
-    _logAudio('bus fretboard active=${fretboardBus.isActive}');
   }
 
   void _setTrackBusVolume(String trackId) {
@@ -303,7 +315,10 @@ class ArrangementAudioBackend {
       // Share a single decoded source for each MIDI pitch across all tracks.
       final source = await _engine.loadMem(
         'luna_${key}.wav',
-        strum([note.midi]),
+        strum(
+          [note.midi],
+          duration: const Duration(milliseconds: 1500),
+        ),
         mode: LoadMode.memory,
       );
       layers = [_VoiceLayer(source, 1)];
@@ -312,7 +327,6 @@ class ArrangementAudioBackend {
     // including percussion samples.
     _ownedSources.add(layers.first.source);
     _sources[key] = layers;
-    _logAudio('source loaded key=$key, valid=${_engine.isValidAudioSource(layers.first.source)}, length=${_engine.getLength(layers.first.source)}, layers=${layers.length}');
     return layers;
   }
 
@@ -376,8 +390,6 @@ class ArrangementAudioBackend {
     if (request != _requestId) return;
 
     _arrangement = arrangement;
-    _loggedScheduledVoices = 0;
-    _logAudio('starting arrangement: notes=${arrangement.notes.length}, tracks=${arrangement.tracks.map((t) => '${t.id}(mute=${t.muted},solo=${t.solo},vol=${t.volume})').join(',')}, bpm=${arrangement.bpm}');
     _applyArrangementMix(arrangement);
     _looping = looping;
     _startTick = (fromTick ?? arrangement.loopStartTick).clamp(
@@ -398,12 +410,22 @@ class ArrangementAudioBackend {
 
     _resetNoteCursor(_nextLocalTick);
     await _scheduleAhead();
-    _scheduler = Timer.periodic(_scheduleInterval, (_) {
-      unawaited(_scheduleAhead().catchError((Object error, StackTrace stackTrace) {
-        _logAudio('periodic scheduler failed: $error\n$stackTrace');
+    _scheduleNext();
+  }
+
+  // A self-rescheduling timer never queues redundant periodic callbacks while
+  // a previous scheduling pass is still doing async SoundFont work.
+  void _scheduleNext() {
+    if (!_playing || _scheduler != null) return;
+    _scheduler = Timer(_scheduleInterval, () {
+      _scheduler = null;
+      unawaited(_scheduleAhead().then((_) {
+        if (_playing) _scheduleNext();
+      }, onError: (Object error, StackTrace stackTrace) {
+        _logAudio('scheduler failed: $error\n$stackTrace');
+        _playing = false;
         _scheduler?.cancel();
         _scheduler = null;
-        _playing = false;
       }));
     });
   }
@@ -492,6 +514,7 @@ class ArrangementAudioBackend {
   }) async {
     final arrangement = _arrangement!;
     final audibleTracks = _activeTracks;
+    final maxChunkTicks = _ticksForDuration(_scheduleChunk, arrangement.bpm);
     while (_nextOffsetTick < targetOffset &&
         !_schedulingComplete &&
         _playing &&
@@ -499,10 +522,13 @@ class ArrangementAudioBackend {
       final chunkStart = _nextLocalTick;
       final offsetStart = _nextOffsetTick;
       final available = arrangement.loopEndTick - chunkStart;
-      final step = min(targetOffset - _nextOffsetTick, available);
+      final step = min(
+        min(targetOffset - _nextOffsetTick, available),
+        maxChunkTicks,
+      );
       if (step <= 0) break;
       final chunkEnd = chunkStart + step;
-      final pendingVoices = <Future<void>>[];
+      List<Future<void>>? pendingVoices;
 
       // Dispatch every event in this time window together. Each voice keeps
       // its own absolute engine timestamp, so chords, bass and drums overlap
@@ -525,19 +551,23 @@ class ArrangementAudioBackend {
           note.durationTicks,
           arrangement.bpm,
         );
-        pendingVoices.add(
-          _scheduleNoteVoice(
-            note: note,
-            track: track,
-            atTime: atTime,
-            noteDuration: noteDuration,
-            requestId: requestId,
-          ),
+        final pending = _scheduleNoteVoice(
+          note: note,
+          track: track,
+          atTime: atTime,
+          noteDuration: noteDuration,
+          requestId: requestId,
         );
+        if (pending != null) (pendingVoices ??= <Future<void>>[]).add(pending);
       }
 
-      if (pendingVoices.isNotEmpty) {
-        await Future.wait(pendingVoices);
+      final pending = pendingVoices;
+      if (pending != null && pending.isNotEmpty) {
+        await Future.wait(pending);
+      } else {
+        // Yield between bounded procedural batches so the browser can paint
+        // and process input while the engine look-ahead queue is filled.
+        await Future<void>.delayed(Duration.zero);
       }
       if (!_playing || requestId != _requestId) return;
 
@@ -554,61 +584,129 @@ class ArrangementAudioBackend {
     }
   }
 
-  Future<void> _scheduleNoteVoice({
+  /// Returns a future only when SoundFont playback or an unexpected cache
+  /// miss requires asynchronous work. The normal procedural path is entirely
+  /// synchronous because all its sources were prepared before transport start.
+  Future<void>? _scheduleNoteVoice({
     required ArrangementNote note,
     required ArrangementTrack track,
     required Duration atTime,
     required Duration noteDuration,
     required int requestId,
-  }) async {
-    if (!_playing || requestId != _requestId) return;
+  }) {
+    if (!_playing || requestId != _requestId) return null;
     final preset = _trackPresets[track.id];
     final bank = _soundFontBank;
     if (preset != null && bank != null) {
-      try {
-        final voice = await bank.play(
-          preset: preset,
-          midi: note.midi,
-          velocity: (note.velocity * 127).round().clamp(1, 127).toInt(),
-          volume: note.velocity * .78,
-          atTime: atTime,
-          duration: noteDuration,
-        );
-        if (voice.handles.isNotEmpty) {
-          _handles.addAll(voice.handles);
-          for (final handle in voice.handles) {
-            _soundFontVoiceGains[handle] = note.velocity * .78;
-            _soundFontVoiceTracks[handle] = track.id;
-            _soundFontHandlesByTrack.putIfAbsent(track.id, () => <SoundHandle>{}).add(handle);
-            final audible = _trackAudible[track.id] ?? true;
-            final level = audible ? (_trackVolumes[track.id] ?? track.volume) : 0;
-            _engine.fadeVolume(
-              handle,
-              note.velocity * .78 * level,
-              const Duration(milliseconds: 8),
-            );
+      return _scheduleSoundFontNoteVoice(
+        note: note,
+        track: track,
+        preset: preset,
+        bank: bank,
+        atTime: atTime,
+        noteDuration: noteDuration,
+        requestId: requestId,
+      );
+    }
+
+    final layers = _sources[_sourceKey(track, note)];
+    if (layers != null) {
+      _scheduleProceduralVoice(
+        note: note,
+        track: track,
+        layers: layers,
+        atTime: atTime,
+        noteDuration: noteDuration,
+      );
+      return null;
+    }
+
+    // This is only expected if an instrument preset/cache changes during
+    // playback. Keep the fallback safe, but do not make it the common path.
+    return _sourceFor(track, note).then((loaded) {
+      if (!_playing || requestId != _requestId) return;
+      _scheduleProceduralVoice(
+        note: note,
+        track: track,
+        layers: loaded,
+        atTime: atTime,
+        noteDuration: noteDuration,
+      );
+    });
+  }
+
+  Future<void> _scheduleSoundFontNoteVoice({
+    required ArrangementNote note,
+    required ArrangementTrack track,
+    required Preset preset,
+    required SoundFontBank bank,
+    required Duration atTime,
+    required Duration noteDuration,
+    required int requestId,
+  }) async {
+    try {
+      final voice = await bank.play(
+        preset: preset,
+        midi: note.midi,
+        velocity: (note.velocity * 127).round().clamp(1, 127).toInt(),
+        volume: note.velocity * .78,
+        atTime: atTime,
+        duration: noteDuration,
+      );
+      if (!_playing || requestId != _requestId) {
+        for (final handle in voice.handles) {
+          try {
+            _engine.stop(handle);
+          } catch (_) {
+            // A stale voice may already have ended.
           }
-          return;
         }
-      } catch (error, stackTrace) {
-        _logAudio('SoundFont note failed; falling back to WAV: $error\n$stackTrace');
+        return;
       }
+      if (voice.handles.isNotEmpty) {
+        _handles.addAll(voice.handles);
+        for (final handle in voice.handles) {
+          _soundFontVoiceGains[handle] = note.velocity * .78;
+          _soundFontVoiceTracks[handle] = track.id;
+          _soundFontHandlesByTrack
+              .putIfAbsent(track.id, () => <SoundHandle>{})
+              .add(handle);
+          final audible = _trackAudible[track.id] ?? true;
+          final level = audible ? (_trackVolumes[track.id] ?? track.volume) : 0;
+          _engine.fadeVolume(
+            handle,
+            note.velocity * .78 * level,
+            const Duration(milliseconds: 8),
+          );
+        }
+        return;
+      }
+    } catch (error, stackTrace) {
+      _logAudio('SoundFont note failed; falling back to WAV: $error\n$stackTrace');
     }
 
     final layers =
         _sources[_sourceKey(track, note)] ?? await _sourceFor(track, note);
     if (!_playing || requestId != _requestId) return;
+    _scheduleProceduralVoice(
+      note: note,
+      track: track,
+      layers: layers,
+      atTime: atTime,
+      noteDuration: noteDuration,
+    );
+  }
+
+  void _scheduleProceduralVoice({
+    required ArrangementNote note,
+    required ArrangementTrack track,
+    required List<_VoiceLayer> layers,
+    required Duration atTime,
+    required Duration noteDuration,
+  }) {
     for (final layer in layers) {
-      // Procedural pitched WAVs already contain their natural two-second
-      // decay. Start them at their target gain instead of relying on scheduled
-      // fades from zero, which proved unreliable in WebAudio.
-      // Percussion keeps its short sample-specific duration and envelope.
       final isPercussion = track.kind == ArrangementTrackKind.percussion;
       final sourceDuration = _engine.getLength(layer.source);
-      // Procedural pitched WAVs contain a two-second decay, but arrangement
-      // notes often end much earlier. Respect the written MIDI duration and
-      // use a short release below instead of keeping every voice alive for
-      // the entire WAV tail. Percussion retains its sample-specific duration.
       final voiceDuration = isPercussion
           ? (layer.duration ?? sourceDuration)
           : (noteDuration < sourceDuration ? noteDuration : sourceDuration);
@@ -625,10 +723,6 @@ class ArrangementAudioBackend {
         volume: targetVolume,
         looping: false,
       );
-      if (_loggedScheduledVoices < 12) {
-        _loggedScheduledVoices++;
-        _logAudio('scheduled voice #$_loggedScheduledVoices track=${track.id} midi=${note.midi} vel=${note.velocity} at=$atTime dur=$voiceDuration gain=$targetVolume sourceValid=${_engine.isValidAudioSource(layer.source)} busActive=${bus.isActive} handle=${handle.id} handleError=${handle.isError}');
-      }
       if (isPercussion) {
         _scheduleEnvelope(
           handle: handle,
@@ -639,7 +733,6 @@ class ArrangementAudioBackend {
         );
       } else if (voiceDuration < sourceDuration &&
           voiceDuration > Duration.zero) {
-        // End shortened pitched voices with a tiny fade to avoid a hard cut.
         final release = Duration(
           microseconds: min(18000, max(1000, voiceDuration.inMicroseconds ~/ 5)),
         );
@@ -773,6 +866,7 @@ class ArrangementAudioBackend {
   Future<void> setFretboardAudible(bool audible) async {
     _fretboardAudible = audible;
     if (audible) return;
+    _auditionRequestId++;
     final engine = _engineInstance;
     if (engine == null || !engine.isInitialized) return;
     final handles = List<SoundHandle>.of(_auditionHandles);
@@ -796,22 +890,18 @@ class ArrangementAudioBackend {
     final auditionRequest = ++_auditionRequestId;
     await _ensureInitialized();
     if (!_fretboardAudible || auditionRequest != _auditionRequestId) return;
-    // Fretboard taps are monophonic previews. Fade the previous preview
-    // before starting another so rapid taps cannot stack noisy voices.
+    // Fretboard previews are monophonic. Fade the old voice before the new
+    // one begins so rapid taps do not create overlapping procedural tails.
     final engine = _engine;
     final previousAuditions = List<SoundHandle>.of(_auditionHandles);
     _auditionHandles.clear();
     final now = engine.getEngineTime();
+    const handoff = Duration(milliseconds: 12);
+    final attackAt = now + handoff;
     for (final handle in previousAuditions) {
       try {
         if (engine.getIsValidVoiceHandle(handle)) {
-          engine.fadeScheduled(
-            handle,
-            now,
-            0,
-            const Duration(milliseconds: 6),
-            thenStop: true,
-          );
+          engine.fadeScheduled(handle, now, 0, handoff, thenStop: true);
         }
       } catch (_) {
         // A preview may have ended naturally between taps.
@@ -838,6 +928,7 @@ class ArrangementAudioBackend {
           midi: midi,
           velocity: 100,
           volume: 0,
+          atTime: attackAt,
           duration: const Duration(milliseconds: 650),
         );
         if (auditionRequest != _auditionRequestId || !_fretboardAudible) {
@@ -847,7 +938,6 @@ class ArrangementAudioBackend {
           return;
         }
         if (voice.handles.isNotEmpty) {
-          final attackAt = engine.getEngineTime();
           final gain = volume.clamp(0.0, 1.0).toDouble();
           for (final handle in voice.handles) {
             engine.fadeScheduled(
@@ -882,8 +972,10 @@ class ArrangementAudioBackend {
       final targetVolume = (volume * layer.gain).clamp(0.0, 1.0).toDouble();
       // Match Music Studio: play the already-shaped WAV directly through the
       // melody bus. strum() starts at silence and contains its own decay.
-      final handle = bus.play(
+      final handle = bus.playScheduled(
         layer.source,
+        attackAt,
+        duration: engine.getLength(layer.source),
         volume: targetVolume,
         looping: false,
       );
@@ -1052,6 +1144,7 @@ class ArrangementAudioBackend {
     _soundFontVoiceTracks.clear();
     _soundFontHandlesByTrack.clear();
     _auditionRequestId++;
+    _deviceStart = null;
     for (final bus in _trackBuses.values.toList()) {
       try {
         await bus.dispose(fadeOut: const Duration(milliseconds: 25));
