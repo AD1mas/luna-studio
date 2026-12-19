@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:flutter_soloud/flutter_soloud.dart';
 
 import '../music/music.dart' show strum;
@@ -60,8 +60,18 @@ class ArrangementAudioBackend {
   List<ArrangementNote> _orderedNotes = const [];
   Duration _lastVoiceCleanupAt = Duration.zero;
   static int _diagnosticRun = 0;
+  final List<String> _diagnosticLog = [];
 
-  void _logAudio(String message) => debugPrint('[LumaAudio] $message');
+  String get diagnosticReport => _diagnosticLog.join('\n');
+
+  void _logAudio(String message) {
+    final line = '${DateTime.now().toIso8601String()} $message';
+    _diagnosticLog.add(line);
+    if (_diagnosticLog.length > 160) {
+      _diagnosticLog.removeRange(0, _diagnosticLog.length - 160);
+    }
+    debugPrint('[LumaAudio] $line');
+  }
 
   static const _lookAhead = Duration(milliseconds: 1400);
   static const _scheduleInterval = Duration(milliseconds: 100);
@@ -147,12 +157,18 @@ class ArrangementAudioBackend {
   }
 
   Future<void> _initializeEngine(SoLoud engine) async {
-    _logAudio('initializing SoLoud');
-    engine.setAudioDeviceIdleTimeout(const Duration(seconds: 10));
-    if (!engine.isInitialized) {
-      await engine.init(bufferSize: 2048, lowLatency: true);
+    _logAudio('initializing SoLoud; web=$kIsWeb; alreadyInitialized=${engine.isInitialized}');
+    try {
+      engine.setAudioDeviceIdleTimeout(const Duration(seconds: 10));
+      if (!engine.isInitialized) {
+        await engine.init(bufferSize: 2048, lowLatency: true);
+      }
+      _configureEngine(engine);
+      _logAudio('SoLoud initialized successfully');
+    } catch (error, stackTrace) {
+      _logAudio('SoLoud initialization failed: $error\n$stackTrace');
+      rethrow;
     }
-    _configureEngine(engine);
   }
 
   void _configureEngine(SoLoud engine) {
