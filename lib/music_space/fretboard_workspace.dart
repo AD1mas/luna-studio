@@ -12,6 +12,8 @@ class FretboardWorkspace extends StatelessWidget {
     required this.canZoomIn,
     required this.onZoomOut,
     required this.onZoomIn,
+    required this.soundEnabled,
+    required this.onSoundChanged,
     required this.onFullscreen,
     required this.onChordChanged,
     required this.scrollController,
@@ -28,6 +30,8 @@ class FretboardWorkspace extends StatelessWidget {
   final bool canZoomIn;
   final VoidCallback onZoomOut;
   final VoidCallback onZoomIn;
+  final bool soundEnabled;
+  final ValueChanged<bool> onSoundChanged;
   final VoidCallback onFullscreen;
   final ValueChanged<int> onChordChanged;
   final ScrollController scrollController;
@@ -101,6 +105,11 @@ class FretboardWorkspace extends StatelessWidget {
                   tooltip: 'Збільшити гриф',
                   icon: Icons.add,
                   onPressed: canZoomIn ? onZoomIn : null,
+                ),
+                _compactIconButton(
+                  tooltip: soundEnabled ? 'Вимкнути звук грифа' : 'Увімкнути звук грифа',
+                  icon: soundEnabled ? Icons.volume_up : Icons.volume_off,
+                  onPressed: () => onSoundChanged(!soundEnabled),
                 ),
                 _compactIconButton(
                   tooltip: 'Відкрити гриф на весь екран',
