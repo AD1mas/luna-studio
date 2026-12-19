@@ -755,7 +755,6 @@ class ArrangementAudioBackend {
       _logAudio('fretboard voice started: midi=$midi handle=${handle.id} error=${handle.isError} valid=${_engine.getIsValidVoiceHandle(handle)} volume=${_engine.getVolume(handle)} busActive=${bus.isActive}');
       _auditionHandles.add(handle);
     }
-    }
   }
 
   /// Runs three short playback probes from a user gesture and logs each layer.
