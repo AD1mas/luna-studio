@@ -171,7 +171,8 @@ class FretboardView extends StatelessWidget {
               CircleAvatar(
                 radius: (cellHeight < 40 ? 14.0 : 15.0)
                     .clamp(1.0, (cellWidth - 2) / 2)
-                    .clamp(1.0, (cellHeight - 2) / 2),
+                    .clamp(1.0, (cellHeight - 2) / 2)
+                    .toDouble(),
                 backgroundColor: isRoot
                     ? const Color(0xffa6d6bd)
                     : const Color(0xffe5c18d),
@@ -179,7 +180,7 @@ class FretboardView extends StatelessWidget {
                   notes[pitch],
                   style: TextStyle(
                     color: const Color(0xff25212b),
-                    fontSize: (cellHeight < 40 ? 11.0 : 12.0).clamp(7.0, cellWidth * .52),
+                    fontSize: (cellHeight < 40 ? 11.0 : 12.0).clamp(7.0, cellWidth * .52).toDouble(),
                     fontWeight: FontWeight.w700,
                   ),
                 ),
