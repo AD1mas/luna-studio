@@ -81,8 +81,8 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    await loadVault();
     vault = Vault();
+    await loadVault();
     Song? savedSong;
     await tester.pumpWidget(
       MaterialApp(
