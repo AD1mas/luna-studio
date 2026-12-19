@@ -233,12 +233,6 @@ class GenrePatternGenerator {
               (compoundSixEight && beat == midpoint);
 
           // Bass movement follows the groove, not just a repeated root note.
-          final bassPickup =
-              grooveVariant == 2 &&
-              meterDenominator == 4 &&
-              bar == barsPerChord - 1 &&
-              beat == beatsPerBar - 1 &&
-              chordIndex < chords.length - 1;
           final bassOn = switch (style) {
             BackingStyle.ballad => beat == 0 || beat == midpoint,
             BackingStyle.blues => true,
