@@ -224,8 +224,6 @@ class ArrangementAudioBackend {
     await _prepareSources(arrangement);
     if (request != _requestId) return;
 
-    if (request != _requestId) return;
-
     _arrangement = arrangement;
     _activeTracks = _audibleTracks(arrangement);
     _looping = looping;
@@ -684,10 +682,10 @@ class ArrangementAudioBackend {
     required ArrangementTrackKind kind,
     required int harmonic,
   }) {
-    const sampleRate = 22050;
+    const sampleRate = 44100;
     const cycles = 8;
     final targetFrequency = _frequency(midi) * harmonic;
-    final frames = max(64, (sampleRate * cycles / targetFrequency).round());
+    final frames = max(2, (sampleRate * cycles / targetFrequency).round());
     final exactFrequency = sampleRate * cycles / frames;
     final bytes = Uint8List(44 + frames * 2);
     final data = ByteData.sublistView(bytes);
