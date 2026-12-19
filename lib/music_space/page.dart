@@ -1678,7 +1678,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             builder: (context, visible, _) => IconButton(
               tooltip: visible ? 'Приховати гриф' : 'Показати гриф',
               onPressed: () => _showFretboard.value = !visible,
-              icon: Icon(visible ? Icons.push_pin : Icons.push_pin_outlined,
+              icon: Icon(visible ? Icons.visibility : Icons.visibility_off,
                 color: visible ? Theme.of(context).colorScheme.primary : null),
             ),
           ),
