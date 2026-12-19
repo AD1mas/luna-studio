@@ -105,11 +105,11 @@ class ArrangementAudioBackend {
     if (!engine.isInitialized) {
       await engine.init(bufferSize: 512, lowLatency: true);
     }
-    // SoLoud 5.6 starts the output device asynchronously when a voice is
-    // scheduled. Explicitly start it here so device-start failures are
-    // reported to the caller instead of leaving the transport "playing"
-    // while the browser produces silence.
-    await engine.startAudioDevice();
+    // Keep the device alive while sources are prepared. The default idle
+    // timeout is only 500 ms; loading the first WebAudio/WASM sources can
+    // exceed it, leaving the device stopped before the first voice is sent.
+    // A short grace period still lets the device close shortly after playback.
+    engine.setAudioDeviceIdleTimeout(const Duration(seconds: 5));
     engine.setMaxActiveVoiceCount(256);
     engine.setGlobalVolume(_masterVolume);
   }
@@ -221,6 +221,11 @@ class ArrangementAudioBackend {
     await _ensureInitialized();
     if (request != _requestId) return;
     await _prepareSources(arrangement);
+    if (request != _requestId) return;
+
+    // Start output only after potentially slow source preparation, as close
+    // as possible to the first scheduled voice.
+    await _engine.startAudioDevice();
     if (request != _requestId) return;
 
     _arrangement = arrangement;
@@ -376,7 +381,7 @@ class ArrangementAudioBackend {
           duration: noteDuration,
         );
         if (voice.handles.isNotEmpty) {
-          _auditionHandles.addAll(voice.handles);
+          _handles.addAll(voice.handles);
           return;
         }
       } catch (_) {
@@ -594,6 +599,10 @@ class ArrangementAudioBackend {
     }
 
     final layers = await _sourceFor(track, note);
+    // Loading the first waveform can take long enough for the browser's
+    // default idle timeout to stop the output device. Start it immediately
+    // before the direct (user-gesture initiated) preview.
+    await engine.startAudioDevice();
     final attackAt = _engine.getEngineTime();
     final releaseAt = attackAt + const Duration(milliseconds: 580);
     for (final layer in layers) {
