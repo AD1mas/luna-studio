@@ -70,7 +70,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Гриф'), findsOneWidget);
       expect(find.text('Налаштування'), findsNothing);
-      expect(find.text('A мінор'), findsOneWidget);
+      expect(find.text('A мінор'), findsNWidgets(2));
       expect(find.text('Мінорна пентатоніка'), findsOneWidget);
       expect(find.text('Тональність'), findsNWidgets(2));
       expect(
