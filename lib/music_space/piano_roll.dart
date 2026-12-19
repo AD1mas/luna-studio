@@ -81,12 +81,12 @@ class MelodyPianoRoll extends StatelessWidget {
   ) {
     final lowest = notes.map((note) => note.midi).reduce(math.min);
     final highest = notes.map((note) => note.midi).reduce(math.max);
-    var minPitch = (lowest - 2).clamp(48, 95);
-    var maxPitch = (highest + 2).clamp(60, 96);
+    var minPitch = (lowest - 2).clamp(48, 95).toInt();
+    var maxPitch = (highest + 2).clamp(60, 96).toInt();
     if (maxPitch - minPitch < 12) {
       final center = (maxPitch + minPitch) ~/ 2;
-      minPitch = (center - 6).clamp(48, 84);
-      maxPitch = (minPitch + 12).clamp(60, 96);
+      minPitch = (center - 6).clamp(48, 84).toInt();
+      maxPitch = (minPitch + 12).clamp(60, 96).toInt();
     }
     final pitchRows = maxPitch - minPitch + 1;
     const rowHeight = 14.0;
@@ -153,7 +153,7 @@ class MelodyPianoRoll extends StatelessWidget {
                                 width)
                             .clamp(0.0, width)
                             .toDouble(),
-                        top: (maxPitch - note.midi) * rowHeight + 1,
+                        top: ((maxPitch - note.midi) * rowHeight + 1).toDouble(),
                         width: math.max(
                           8.0,
                           (note.durationTicks / totalTicks * width)
