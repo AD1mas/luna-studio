@@ -528,7 +528,6 @@ extension _StudioLibraryView on _StudioState {
   );
 }
 
-
 String _librarySongKeyLabel(Song song) {
   const roots = [
     'C', 'C♯', 'D', 'D♯', 'E', 'F',
