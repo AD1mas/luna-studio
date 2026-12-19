@@ -334,7 +334,7 @@ class ArrangementTimeline extends StatelessWidget {
                           ),
                           GestureDetector(
                             behavior: HitTestBehavior.translucent,
-                            onTapDown: (details) {
+                            onTapUp: (details) {
                               final fraction = (details.localPosition.dx /
                                       timelineWidth)
                                   .clamp(0.0, 1.0);
