@@ -560,7 +560,7 @@ class ArrangementAudioBackend {
           volume: volume,
           duration: const Duration(milliseconds: 650),
         );
-        _handles.addAll(voice.handles);
+        _auditionHandles.addAll(voice.handles);
         if (voice.handles.isNotEmpty) return;
       } catch (_) {
         // Fall back to the procedural audition voice.
