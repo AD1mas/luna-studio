@@ -130,9 +130,11 @@ void main() {
       confirmButton.onPressed!();
       await tester.pumpAndSettle();
       expect(find.text('Підтверджено'), findsOneWidget);
-      await tester.tap(find.byTooltip('Таймлайн сегментів'));
-      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Приховати гриф'));
+      await tester.pumpAndSettle();
+      expect(find.text('MASTER'), findsOneWidget);
+      expect(find.text('Backing Studio'), findsOneWidget);
+      await tester.tap(find.byTooltip('Таймлайн сегментів'));
       await tester.pumpAndSettle();
 
       await tester.scrollUntilVisible(
