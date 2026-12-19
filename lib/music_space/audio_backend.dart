@@ -574,12 +574,20 @@ class ArrangementAudioBackend {
       // A fretboard audition is an immediate interaction, not a sequenced
       // arrangement event. Start the voice directly so it is audible at once,
       // then schedule only its short release against the engine clock.
-      final handle = _engine.play(layer.source, volume: targetVolume);
+      // Start from silence and ramp in over a few milliseconds. Starting a
+      // waveform at full gain can expose its non-zero phase as an audible click.
+      final handle = _engine.play(layer.source, volume: 0);
+      _engine.fadeScheduled(
+        handle,
+        now,
+        targetVolume,
+        const Duration(milliseconds: 12),
+      );
       _engine.fadeScheduled(
         handle,
         releaseAt,
         0,
-        const Duration(milliseconds: 70),
+        const Duration(milliseconds: 85),
         thenStop: true,
       );
       _auditionHandles.add(handle);
