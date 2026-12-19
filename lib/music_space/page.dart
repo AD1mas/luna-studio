@@ -49,6 +49,12 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   final ValueNotifier<int> _playheadPosition = ValueNotifier<int>(0);
   bool playing = false;
   bool _seeking = false;
+  final ValueNotifier<bool> _playingState = ValueNotifier<bool>(false);
+
+  void _setPlaying(bool value) {
+    playing = value;
+    _playingState.value = value;
+  }
   bool looping = true;
   bool minorMode = true;
   bool automaticKey = false;
@@ -189,11 +195,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       final position = audio.positionTick;
       if (!audio.isPlaying) {
         _stopPositionUpdates();
-        setState(() {
-          playing = false;
-          resumeTick = current.loopStartTick;
-          playheadTick = current.loopEndTick;
-        });
+        _setPlaying(false);
+        resumeTick = current.loopStartTick;
+        playheadTick = current.loopEndTick;
         _playheadPosition.value = current.loopEndTick;
       } else if (position != playheadTick) {
         playheadTick = position;
@@ -220,6 +224,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     _playheadPosition.dispose();
     _fretboardOffset.dispose();
     _masterVolume.dispose();
+    _playingState.dispose();
     super.dispose();
   }
 
@@ -337,7 +342,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       resumeTick = saved.loopStartTick;
       playheadTick = saved.loopStartTick;
       _playheadPosition.value = saved.loopStartTick;
-      playing = false;
+      _setPlaying(false);
       error = null;
     });
     if (loadProject) unawaited(_loadSongProject(saved.id));
@@ -1031,7 +1036,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     unawaited(audio.stop());
     if (!mounted) return;
     setState(() {
-      playing = false;
+      _setPlaying(false);
       resumeTick = audio.positionTick;
     });
   }
@@ -1099,12 +1104,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     _stopPositionUpdates();
     await audio.stop();
     if (!mounted) return;
-    setState(() {
-      playing = false;
-      resumeTick = arrangement?.loopStartTick ?? 0;
-      playheadTick = resumeTick;
-      _playheadPosition.value = resumeTick;
-    });
+    _setPlaying(false);
+    resumeTick = arrangement?.loopStartTick ?? 0;
+    playheadTick = resumeTick;
+    _playheadPosition.value = resumeTick;
   }
 
   List<String> get diatonicChords {
@@ -1630,12 +1633,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     required bool useLoop,
   }) async {
     if (!mounted) return;
-    setState(() {
-      playing = false;
-      resumeTick = fromTick;
-      playheadTick = fromTick;
-      _playheadPosition.value = fromTick;
-    });
+    _setPlaying(false);
+    resumeTick = fromTick;
+    playheadTick = fromTick;
+    _playheadPosition.value = fromTick;
     _stopPositionUpdates();
     try {
       await audio.start(
@@ -1645,14 +1646,14 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         masterVolume: volume,
       );
       if (mounted) {
-        setState(() => playing = audio.isPlaying);
+        _setPlaying(audio.isPlaying);
         if (audio.isPlaying) _startPositionUpdates();
       }
     } catch (exception) {
       _stopPositionUpdates();
       if (mounted) {
         setState(() {
-          playing = false;
+          _setPlaying(false);
           error = 'Помилка аудіорушія: $exception';
         });
       }
@@ -1666,12 +1667,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       final position = await audio.pause();
       _stopPositionUpdates();
       if (!mounted) return;
-      setState(() {
-        playing = false;
-        resumeTick = position;
-        playheadTick = position;
-        _playheadPosition.value = position;
-      });
+      _setPlaying(false);
+      resumeTick = position;
+      playheadTick = position;
+      _playheadPosition.value = position;
       return;
     }
     try {
@@ -1685,7 +1684,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         masterVolume: volume,
       );
       if (mounted) {
-        setState(() => playing = audio.isPlaying);
+        _setPlaying(audio.isPlaying);
         if (audio.isPlaying) _startPositionUpdates();
       }
     } catch (exception) {
@@ -1706,13 +1705,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     solo[trackId] = isSolo ?? solo[trackId] ?? false;
     // Muting the currently soloed channel should not leave the whole mix silent.
     if (mute == true && solo[trackId] == true) solo[trackId] = false;
-    if (current == null) {
-      if (mounted) setState(() {});
-      return;
-    }
+    if (current == null) return;
     final updated = current.copyWith(tracks: _applyMix(current.tracks));
     audio.setTrackMix(updated.tracks);
-    if (mounted) setState(() => arrangement = updated);
+    arrangement = updated;
   }
 
   void updateTrackVolume(String trackId, double value) {
@@ -1725,7 +1721,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     if (current == null) return;
     final updated = current.copyWith(tracks: _applyMix(current.tracks));
     audio.setTrackMix(updated.tracks);
-    if (mounted) setState(() => arrangement = updated);
+    arrangement = updated;
   }
 
   Future<void> importSoundFont() async {
@@ -2812,17 +2808,20 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     });
   }
 
-  Widget _songStructureOverview() => SongStructureTimeline(
-    sections: songSections,
-    bpm: bpm,
-    playheadPosition: _playheadPosition,
-    playing: playing,
-    ticksPerBar: defaultTicksPerQuarter * 4 * meter ~/ meterDenominator,
-    onAdd: _addSongSection,
-    onGenerate: _generateSongStructure,
-    onEdit: _editSongSection,
-    onRemove: _removeSongSection,
-    onMove: _moveSongSection,
+  Widget _songStructureOverview() => ValueListenableBuilder<bool>(
+    valueListenable: _playingState,
+    builder: (context, isPlaying, _) => SongStructureTimeline(
+      sections: songSections,
+      bpm: bpm,
+      playheadPosition: _playheadPosition,
+      playing: isPlaying,
+      ticksPerBar: defaultTicksPerQuarter * 4 * meter ~/ meterDenominator,
+      onAdd: _addSongSection,
+      onGenerate: _generateSongStructure,
+      onEdit: _editSongSection,
+      onRemove: _removeSongSection,
+      onMove: _moveSongSection,
+    ),
   );
 
   Widget _arrangementOverview({String title = 'ПОВНА ЗВУКОВА ДОРІЖКА'}) =>
@@ -2968,10 +2967,13 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   Widget _transportDock() {
     final current = arrangement;
     final canPlay = current != null && !arrangementDirty;
-    final playButton = IconButton.filled(
-      tooltip: playing ? 'Пауза' : 'Відтворити',
-      onPressed: canPlay ? togglePlayback : null,
-      icon: Icon(playing ? Icons.pause : Icons.play_arrow),
+    final playButton = ValueListenableBuilder<bool>(
+      valueListenable: _playingState,
+      builder: (context, isPlaying, _) => IconButton.filled(
+        tooltip: isPlaying ? 'Пауза' : 'Відтворити',
+        onPressed: canPlay ? togglePlayback : null,
+        icon: Icon(isPlaying ? Icons.pause : Icons.play_arrow),
+      ),
     );
     final stopButton = IconButton(
       tooltip: 'Зупинити',

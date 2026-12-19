@@ -163,11 +163,15 @@ class _TrackFader extends StatefulWidget {
 
 class _TrackFaderState extends State<_TrackFader> {
   late double _volume = widget.volume;
+  late bool _muted = widget.muted;
+  late bool _solo = widget.solo;
 
   @override
   void didUpdateWidget(covariant _TrackFader oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.volume != widget.volume) _volume = widget.volume;
+    if (oldWidget.muted != widget.muted) _muted = widget.muted;
+    if (oldWidget.solo != widget.solo) _solo = widget.solo;
   }
 
   @override
@@ -212,29 +216,40 @@ class _TrackFaderState extends State<_TrackFader> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             IconButton(
-              tooltip: widget.muted ? 'Увімкнути доріжку' : 'Вимкнути доріжку',
+              tooltip: _muted ? 'Увімкнути доріжку' : 'Вимкнути доріжку',
               visualDensity: VisualDensity.compact,
               constraints: const BoxConstraints.tightFor(width: 30, height: 30),
               padding: EdgeInsets.zero,
-              onPressed: () => widget.onMuteChanged(!widget.muted),
+              onPressed: () {
+                final next = !_muted;
+                setState(() {
+                  _muted = next;
+                  if (next) _solo = false;
+                });
+                widget.onMuteChanged(next);
+              },
               icon: Icon(
-                widget.muted ? Icons.volume_off : Icons.volume_up,
+                _muted ? Icons.volume_off : Icons.volume_up,
                 size: 16,
               ),
             ),
             IconButton(
-              tooltip: widget.solo
+              tooltip: _solo
                   ? 'Вимкнути Solo'
                   : 'Слухати лише цю доріжку',
               visualDensity: VisualDensity.compact,
               constraints: const BoxConstraints.tightFor(width: 30, height: 30),
               padding: EdgeInsets.zero,
-              onPressed: () => widget.onSoloChanged(!widget.solo),
+              onPressed: () {
+                final next = !_solo;
+                setState(() => _solo = next);
+                widget.onSoloChanged(next);
+              },
               icon: Icon(
-                widget.solo ? Icons.headphones : Icons.headphones_outlined,
+                _solo ? Icons.headphones : Icons.headphones_outlined,
                 size: 16,
               ),
-              color: widget.solo ? Theme.of(context).colorScheme.primary : null,
+              color: _solo ? Theme.of(context).colorScheme.primary : null,
             ),
           ],
         ),

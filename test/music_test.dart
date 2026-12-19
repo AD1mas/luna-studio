@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luna_studio/music/music.dart';
 import 'package:luna_studio/music/book.dart';
@@ -189,6 +191,23 @@ void main() {
     expect(restored.rhythmPattern, isEmpty);
     expect(restored.uniqueChordCount, 1);
   });
+  test('shared strum WAV contains audible pitched PCM for all registers', () {
+    for (final midi in [36, 60, 84]) {
+      final sample = strum([midi]);
+      final data = ByteData.sublistView(sample);
+      expect(sample.length, 44 + 22050 * 2 * 2);
+      expect(sample.take(4).toList(), [0x52, 0x49, 0x46, 0x46]);
+      expect(data.getUint32(24, Endian.little), 22050);
+      var peak = 0;
+      for (var offset = 44; offset < sample.length; offset += 2) {
+        final value = data.getInt16(offset, Endian.little).abs();
+        if (value > peak) peak = value;
+      }
+      expect(peak, greaterThan(1000), reason: 'MIDI $midi');
+    }
+    expect(strum([60, 64, 67]).length, 44 + 22050 * 2 * 2);
+  });
+
   test('metronome click is a short valid WAV sample', () {
     final sample = clickSample(84);
     expect(sample.length, 44 + 2 * (22050 ~/ 12));

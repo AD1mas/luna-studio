@@ -3,6 +3,8 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_soloud/flutter_soloud.dart';
+
+import '../music/music.dart' show strum;
 import 'package:soundfont_kit/soundfont_kit.dart' show Preset;
 
 import 'arrangement.dart';
@@ -252,35 +254,16 @@ class ArrangementAudioBackend {
       );
       layers = [_VoiceLayer(source, 1, duration: duration)];
     } else {
-      final harmonicGains = switch (track.kind) {
-        ArrangementTrackKind.bass => const [1.0, .18],
-        ArrangementTrackKind.chords => const [1.0, .22, .08],
-        ArrangementTrackKind.melody => const [1.0, .32, .12],
-        _ => const [1.0, .18],
-      };
-      final voices = <_VoiceLayer>[];
-      for (var harmonic = 0; harmonic < harmonicGains.length; harmonic++) {
-        // Use short, seamless PCM loops instead of SoLoud waveform sources.
-        // This follows the same loadMem path as the audible drum samples and
-        // behaves consistently on the Web audio backend.
-        final sourceKey = '${key}_${harmonic}';
-        var source = _sources[sourceKey]?.first.source;
-        if (source == null) {
-          source = await _engine.loadMem(
-            'luna_${sourceKey}.wav',
-            _pitchedLoopSample(
-              midi: note.midi,
-              kind: track.kind,
-              harmonic: harmonic + 1,
-            ),
-            mode: LoadMode.memory,
-          );
-          _ownedSources.add(source);
-          _sources[sourceKey] = [_VoiceLayer(source, 1)];
-        }
-        voices.add(_VoiceLayer(source, harmonicGains[harmonic]));
-      }
-      layers = voices;
+      // Reuse Music Studio's proven WAV synthesizer for every pitched part.
+      // SoLoud plays the normalized two-second plucked note as a one-shot;
+      // no browser-side looping or repeating PCM buffers are involved.
+      final source = await _engine.loadMem(
+        'luna_${key}.wav',
+        strum([note.midi]),
+        mode: LoadMode.memory,
+      );
+      _ownedSources.add(source);
+      layers = [_VoiceLayer(source, 1)];
     }
     _sources[key] = layers;
     return layers;
@@ -521,7 +504,7 @@ class ArrangementAudioBackend {
         atTime,
         duration: voiceDuration,
         volume: 0,
-        looping: track.kind != ArrangementTrackKind.percussion,
+        looping: false,
       );
       _scheduleEnvelope(
         handle: handle,
@@ -732,7 +715,7 @@ class ArrangementAudioBackend {
       // then schedule only its short release against the engine clock.
       // Start from silence and ramp in over a few milliseconds. Starting a
       // waveform at full gain can expose its non-zero phase as an audible click.
-      final handle = bus.play(layer.source, volume: 0, looping: true);
+      final handle = bus.play(layer.source, volume: 0, looping: false);
       _engine.fadeScheduled(
         handle,
         attackAt,
@@ -795,8 +778,6 @@ class ArrangementAudioBackend {
             .round(),
   );
 
-  static double _frequency(int midi) =>
-      440 * pow(2, (midi - 69) / 12).toDouble();
 
   static Duration _drumDuration(int midi) => switch (midi) {
     36 => const Duration(milliseconds: 240),
@@ -808,64 +789,6 @@ class ArrangementAudioBackend {
     49 => const Duration(milliseconds: 680),
     _ => const Duration(milliseconds: 100),
   };
-
-  /// A seamless one-cycle-family PCM loop for pitched instruments.
-  ///
-  /// Eight cycles keep the source short while avoiding a discontinuity at the
-  /// loop boundary. The frequency is adjusted to an exact integer cycle count
-  /// over the generated frame count, so the loop has no phase jump.
-  static Uint8List _pitchedLoopSample({
-    required int midi,
-    required ArrangementTrackKind kind,
-    required int harmonic,
-  }) {
-    const sampleRate = 22050;
-    const loopDurationSeconds = .25;
-    final targetFrequency = _frequency(midi) * harmonic;
-    // Keep pitched PCM loops long enough for reliable browser decoding while
-    // preserving an exact integer number of cycles at the loop boundary.
-    final cycles = max(8, (targetFrequency * loopDurationSeconds).round());
-    final frames = max(2, (sampleRate * cycles / targetFrequency).round());
-    final exactFrequency = sampleRate * cycles / frames;
-    final bytes = Uint8List(44 + frames * 2);
-    final data = ByteData.sublistView(bytes);
-    void word(int offset, int value) =>
-        data.setUint32(offset, value, Endian.little);
-    void half(int offset, int value) =>
-        data.setUint16(offset, value, Endian.little);
-    word(0, 0x46464952);
-    word(4, 36 + frames * 2);
-    word(8, 0x45564157);
-    word(12, 0x20746d66);
-    word(16, 16);
-    half(20, 1);
-    half(22, 1);
-    word(24, sampleRate);
-    word(28, sampleRate * 2);
-    half(32, 2);
-    half(34, 16);
-    word(36, 0x61746164);
-    word(40, frames * 2);
-
-    for (var i = 0; i < frames; i++) {
-      final phase = (i * exactFrequency / sampleRate) % 1;
-      final sample = switch (kind) {
-        ArrangementTrackKind.bass => (1 - 4 * (phase - .5).abs()) * .72,
-        ArrangementTrackKind.chords =>
-          (2 * phase - 1) * .48 +
-              sin(2 * pi * phase * 2) * .16 +
-              sin(2 * pi * phase * 3) * .08,
-        ArrangementTrackKind.melody => sin(2 * pi * phase) * .78,
-        _ => sin(2 * pi * phase) * .72,
-      };
-      data.setInt16(
-        44 + i * 2,
-        (sample * 30000).round().clamp(-32768, 32767).toInt(),
-        Endian.little,
-      );
-    }
-    return bytes;
-  }
 
   /// Deterministic synthesized drum voices with distinct transient/envelope
   /// profiles. MIDI note numbers follow the General MIDI percussion map.
