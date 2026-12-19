@@ -1645,11 +1645,11 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final overlayWidth = (constraints.maxWidth - 24)
-              .clamp(280.0, 640.0)
-              .toDouble();
+          final overlayWidth = constraints.maxWidth < 304
+              ? constraints.maxWidth
+              : (constraints.maxWidth - 24).clamp(280.0, 640.0).toDouble();
           final overlayHeight = (constraints.maxHeight - 24)
-              .clamp(220.0, 500.0)
+              .clamp(1.0, 500.0)
               .toDouble();
           final maxLeft = (constraints.maxWidth - overlayWidth).clamp(0.0, double.infinity).toDouble();
           final maxTop = (constraints.maxHeight - overlayHeight).clamp(0.0, double.infinity).toDouble();
@@ -2346,6 +2346,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     final generated = SongStructureGenerator.generate(
       chords: progressionChords,
       seed: nextSeed,
+      ticksPerBar: defaultTicksPerQuarter * 4 * meter ~/ meterDenominator,
     );
     unawaited(stopPlayback());
     setState(() {
@@ -2537,46 +2538,3 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   }
 }
 
-class _PinnedFretboardDelegate extends SliverPersistentHeaderDelegate {
-  const _PinnedFretboardDelegate({
-    required this.minHeight,
-    required this.maxHeight,
-    required this.child,
-  });
-
-  final double minHeight;
-  final double maxHeight;
-  final Widget child;
-
-  @override
-  double get minExtent => minHeight;
-
-  @override
-  double get maxExtent => maxHeight;
-
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
-    final visibleHeight = (maxExtent - shrinkOffset).clamp(minExtent, maxExtent);
-    return Material(
-      elevation: overlapsContent ? 3 : 0,
-      color: Theme.of(context).scaffoldBackgroundColor,
-      child: SizedBox(
-        height: visibleHeight,
-        child: ClipRect(
-          child: OverflowBox(
-            alignment: Alignment.topCenter,
-            minHeight: maxExtent,
-            maxHeight: maxExtent,
-            child: child,
-          ),
-        ),
-      ),
-    );
-  }
-
-  @override
-  bool shouldRebuild(covariant _PinnedFretboardDelegate oldDelegate) =>
-      minHeight != oldDelegate.minHeight ||
-      maxHeight != oldDelegate.maxHeight ||
-      child != oldDelegate.child;
-}
