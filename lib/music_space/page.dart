@@ -1731,26 +1731,25 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                   if (!visible) return const SizedBox.shrink();
                   return ValueListenableBuilder<Offset>(
                     valueListenable: _fretboardOffset,
-                    builder: (context, offset, _) {
-                      final left = offset.dx.clamp(0.0, maxLeft).toDouble();
-                      final top = offset.dy.clamp(0.0, maxTop).toDouble();
-                      return Positioned(
-                        left: left,
-                        top: top,
-                        width: overlayWidth,
-                        height: overlayHeight,
-                        child: Material(
-                          elevation: 18,
-                          color: Theme.of(context).colorScheme.surface,
-                          borderRadius: BorderRadius.circular(14),
-                          clipBehavior: Clip.antiAlias,
-                          child: _fretboardModule(
-                            maxLeft: maxLeft,
-                            maxTop: maxTop,
-                          ),
+                    child: RepaintBoundary(
+                      child: Material(
+                        elevation: 18,
+                        color: Theme.of(context).colorScheme.surface,
+                        borderRadius: BorderRadius.circular(14),
+                        clipBehavior: Clip.antiAlias,
+                        child: _fretboardModule(
+                          maxLeft: maxLeft,
+                          maxTop: maxTop,
                         ),
-                      );
-                    },
+                      ),
+                    ),
+                    builder: (context, offset, child) => Positioned(
+                      left: offset.dx.clamp(0.0, maxLeft).toDouble(),
+                      top: offset.dy.clamp(0.0, maxTop).toDouble(),
+                      width: overlayWidth,
+                      height: overlayHeight,
+                      child: child!,
+                    ),
                   );
                 },
               ),
