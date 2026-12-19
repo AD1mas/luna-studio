@@ -36,6 +36,7 @@ class ArrangementAudioBackend {
   final Map<String, bool> _trackAudible = {};
   final Map<SoundHandle, double> _soundFontVoiceGains = {};
   final Map<SoundHandle, String> _soundFontVoiceTracks = {};
+  final Map<String, Set<SoundHandle>> _soundFontHandlesByTrack = {};
   Map<String, ArrangementTrack> _activeTracks = {};
   SoundFontBank? _soundFontBank;
   final Map<String, Preset> _trackPresets = {};
@@ -54,6 +55,7 @@ class ArrangementAudioBackend {
   int _noteCursor = 0;
   int _lastPositionTick = 0;
   int _requestId = 0;
+  int _auditionRequestId = 0;
   double _masterVolume = 1;
   List<ArrangementNote> _orderedNotes = const [];
   int _loggedScheduledVoices = 0;
@@ -210,12 +212,15 @@ class ArrangementAudioBackend {
     } catch (_) {
       // The bus may be between engine shutdown and disposal.
     }
-    for (final entry in _soundFontVoiceGains.entries) {
-      if (_soundFontVoiceTracks[entry.key] != trackId) continue;
+    final trackHandles = _soundFontHandlesByTrack[trackId];
+    if (trackHandles == null || trackHandles.isEmpty) return;
+    for (final handle in trackHandles) {
+      final gain = _soundFontVoiceGains[handle];
+      if (gain == null) continue;
       try {
         _engine.fadeVolume(
-          entry.key,
-          entry.value * target,
+          handle,
+          gain * target,
           const Duration(milliseconds: 35),
         );
       } catch (_) {
@@ -315,24 +320,36 @@ class ArrangementAudioBackend {
     final audibleTracks = {
       for (final track in arrangement.tracks) track.id: track,
     };
-    final needed = <String>{};
-    final preparedSoundFontTracks = <String>{};
+    final needed = <String, ArrangementNote>{};
+    final presets = <Preset>{};
+    final bank = _soundFontBank;
     for (final note in arrangement.notes) {
       final track = audibleTracks[note.trackId];
       if (track == null || note.velocity <= 0) continue;
-
       final preset = _trackPresets[track.id];
-      final bank = _soundFontBank;
       if (preset != null && bank != null) {
-        if (preparedSoundFontTracks.add(track.id)) {
-          await bank.preload(preset);
-        }
-        continue;
+        presets.add(preset);
+      } else {
+        needed.putIfAbsent(_sourceKey(track, note), () => note);
       }
+    }
 
-      final key = _sourceKey(track, note);
-      if (!needed.add(key)) continue;
-      await _sourceFor(track, note);
+    // Decode in small concurrent batches: avoid serial startup latency without
+    // flooding the browser with every distinct PCM decode at once.
+    const batchSize = 8;
+    final entries = needed.entries.toList(growable: false);
+    for (var offset = 0; offset < entries.length; offset += batchSize) {
+      final batch = entries.skip(offset).take(batchSize);
+      await Future.wait([
+        for (final entry in batch)
+          _sourceFor(
+            audibleTracks[entry.value.trackId]!,
+            entry.value,
+          ),
+      ]);
+    }
+    if (bank != null && presets.isNotEmpty) {
+      await Future.wait(presets.map(bank.preload));
     }
   }
 
@@ -458,7 +475,14 @@ class ArrangementAudioBackend {
         .toList(growable: false);
     for (final handle in completed) {
       _soundFontVoiceGains.remove(handle);
-      _soundFontVoiceTracks.remove(handle);
+      final trackId = _soundFontVoiceTracks.remove(handle);
+      if (trackId != null) {
+        final handles = _soundFontHandlesByTrack[trackId];
+        handles?.remove(handle);
+        if (handles != null && handles.isEmpty) {
+          _soundFontHandlesByTrack.remove(trackId);
+        }
+      }
     }
   }
 
@@ -555,6 +579,7 @@ class ArrangementAudioBackend {
           for (final handle in voice.handles) {
             _soundFontVoiceGains[handle] = note.velocity * .78;
             _soundFontVoiceTracks[handle] = track.id;
+            _soundFontHandlesByTrack.putIfAbsent(track.id, () => <SoundHandle>{}).add(handle);
             final audible = _trackAudible[track.id] ?? true;
             final level = audible ? (_trackVolumes[track.id] ?? track.volume) : 0;
             _engine.fadeVolume(
@@ -728,6 +753,7 @@ class ArrangementAudioBackend {
     }
     _soundFontVoiceGains.clear();
     _soundFontVoiceTracks.clear();
+    _soundFontHandlesByTrack.clear();
     _lastVoiceCleanupAt = Duration.zero;
     final arrangement = _arrangement;
     _lastPositionTick = arrangement?.loopStartTick ?? 0;
@@ -767,9 +793,9 @@ class ArrangementAudioBackend {
 
   Future<void> auditionNote(int midi, {double volume = .75}) async {
     if (!_fretboardAudible) return;
-    _logAudio('fretboard audition requested midi=$midi volume=$volume');
+    final auditionRequest = ++_auditionRequestId;
     await _ensureInitialized();
-    if (!_fretboardAudible) return;
+    if (!_fretboardAudible || auditionRequest != _auditionRequestId) return;
     // Fretboard taps are monophonic previews. Fade the previous preview
     // before starting another so rapid taps cannot stack noisy voices.
     final engine = _engine;
@@ -783,7 +809,7 @@ class ArrangementAudioBackend {
             handle,
             now,
             0,
-            const Duration(milliseconds: 10),
+            const Duration(milliseconds: 6),
             thenStop: true,
           );
         }
@@ -814,6 +840,12 @@ class ArrangementAudioBackend {
           volume: 0,
           duration: const Duration(milliseconds: 650),
         );
+        if (auditionRequest != _auditionRequestId || !_fretboardAudible) {
+          for (final handle in voice.handles) {
+            try { engine.stop(handle); } catch (_) {}
+          }
+          return;
+        }
         if (voice.handles.isNotEmpty) {
           final attackAt = engine.getEngineTime();
           final gain = volume.clamp(0.0, 1.0).toDouble();
@@ -841,6 +873,7 @@ class ArrangementAudioBackend {
     }
 
     final layers = await _sourceFor(track, note);
+    if (!_fretboardAudible || auditionRequest != _auditionRequestId) return;
     final bus = _fretboardBus;
     if (bus == null || !bus.isActive) {
       throw StateError('Окрему шину звуку грифа не ініціалізовано.');
@@ -854,7 +887,6 @@ class ArrangementAudioBackend {
         volume: targetVolume,
         looping: false,
       );
-      _logAudio('fretboard voice started: midi=$midi handle=${handle.id} error=${handle.isError} valid=${_engine.getIsValidVoiceHandle(handle)} volume=${_engine.getVolume(handle)} busActive=${bus.isActive}');
       _auditionHandles.add(handle);
     }
   }
@@ -1018,6 +1050,8 @@ class ArrangementAudioBackend {
     _ownedSources.clear();
     _soundFontVoiceGains.clear();
     _soundFontVoiceTracks.clear();
+    _soundFontHandlesByTrack.clear();
+    _auditionRequestId++;
     for (final bus in _trackBuses.values.toList()) {
       try {
         await bus.dispose(fadeOut: const Duration(milliseconds: 25));
