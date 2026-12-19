@@ -2091,7 +2091,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     required double maxTop,
   }) => FretboardWorkspace(
     chordTokens: chordTokens,
-    scaleLabel: ScaleDefinition.labels[scale] ?? scale.name,
+    scaleLabel: '${roots[root]} ${minorMode ? 'мінор' : 'мажор'}',
     selectedChordIndex: selectedChordIndex,
     fretboardZoom: fretboardZoom,
     canZoomOut: fretboardZoom > .8,
