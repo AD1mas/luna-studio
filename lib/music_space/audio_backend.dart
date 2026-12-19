@@ -105,6 +105,11 @@ class ArrangementAudioBackend {
     if (!engine.isInitialized) {
       await engine.init(bufferSize: 512, lowLatency: true);
     }
+    // SoLoud 5.6 starts the output device asynchronously when a voice is
+    // scheduled. Explicitly start it here so device-start failures are
+    // reported to the caller instead of leaving the transport "playing"
+    // while the browser produces silence.
+    await engine.startAudioDevice();
     engine.setMaxActiveVoiceCount(256);
     engine.setGlobalVolume(_masterVolume);
   }
@@ -149,7 +154,9 @@ class ArrangementAudioBackend {
       };
       final voices = <_VoiceLayer>[];
       for (var harmonic = 0; harmonic < harmonicGains.length; harmonic++) {
-        final sourceKey = 'wave_${note.midi}_$harmonic';
+        // Keep instrument families isolated: a shared MIDI pitch must not
+        // inherit whichever instrument happened to create its waveform first.
+        final sourceKey = 'wave_${track.kind.name}_${note.midi}_$harmonic';
         var source = _waveformSources[sourceKey];
         if (source == null) {
           final waveform = switch (track.kind) {
