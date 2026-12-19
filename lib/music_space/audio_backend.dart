@@ -25,6 +25,7 @@ class ArrangementAudioBackend {
   final Map<String, AudioSource> _waveformSources = {};
   final Set<AudioSource> _ownedSources = {};
   final List<SoundHandle> _handles = [];
+  final List<SoundHandle> _auditionHandles = [];
   Map<String, ArrangementTrack> _activeTracks = {};
   SoundFontBank? _soundFontBank;
   final Map<String, Preset> _trackPresets = {};
@@ -368,7 +369,7 @@ class ArrangementAudioBackend {
           duration: noteDuration,
         );
         if (voice.handles.isNotEmpty) {
-          _handles.addAll(voice.handles);
+          _auditionHandles.addAll(voice.handles);
           return;
         }
       } catch (_) {
@@ -468,9 +469,15 @@ class ArrangementAudioBackend {
     final schedulingDone = _schedulingDone;
     if (schedulingDone != null) await schedulingDone.future;
     final engine = _engineInstance;
-    if (engine != null && engine.isInitialized && _handles.isNotEmpty) {
-      final handles = List<SoundHandle>.of(_handles);
+    if (engine != null &&
+        engine.isInitialized &&
+        (_handles.isNotEmpty || _auditionHandles.isNotEmpty)) {
+      final handles = [
+        ..._handles,
+        ..._auditionHandles,
+      ];
       _handles.clear();
+      _auditionHandles.clear();
       final now = engine.getEngineTime();
       for (final handle in handles) {
         try {
@@ -490,6 +497,7 @@ class ArrangementAudioBackend {
       await Future<void>.delayed(const Duration(milliseconds: 8));
     } else {
       _handles.clear();
+      _auditionHandles.clear();
     }
     final arrangement = _arrangement;
     _lastPositionTick = arrangement?.loopStartTick ?? 0;
@@ -508,6 +516,27 @@ class ArrangementAudioBackend {
 
   Future<void> auditionNote(int midi, {double volume = .75}) async {
     await _ensureInitialized();
+    // Fretboard taps are monophonic previews. Fade the previous preview
+    // before starting another so rapid taps cannot stack noisy voices.
+    final engine = _engine;
+    final previousAuditions = List<SoundHandle>.of(_auditionHandles);
+    _auditionHandles.clear();
+    final now = engine.getEngineTime();
+    for (final handle in previousAuditions) {
+      try {
+        if (engine.getIsValidVoiceHandle(handle)) {
+          engine.fadeScheduled(
+            handle,
+            now,
+            0,
+            const Duration(milliseconds: 10),
+            thenStop: true,
+          );
+        }
+      } catch (_) {
+        // A preview may have ended naturally between taps.
+      }
+    }
     final track = const ArrangementTrack(
       id: 'audition',
       name: 'Нота',
@@ -553,7 +582,7 @@ class ArrangementAudioBackend {
         const Duration(milliseconds: 70),
         thenStop: true,
       );
-      _handles.add(handle);
+      _auditionHandles.add(handle);
     }
   }
 
