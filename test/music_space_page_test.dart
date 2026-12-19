@@ -72,7 +72,7 @@ void main() {
       expect(find.text('Налаштування'), findsNothing);
       expect(find.text('A мінор'), findsNWidgets(2));
       expect(find.text('Мінорна пентатоніка'), findsOneWidget);
-      expect(find.text('Тональність'), findsNWidgets(2));
+      expect(find.text('Тональність'), findsOneWidget);
       expect(
         tester.widget<FretboardView>(find.byType(FretboardView))
             .highlightPitchClasses,
