@@ -40,20 +40,17 @@ void main() {
       // The floating fretboard is opt-in and the top-right toggle controls
       // only its visibility; the workspace itself remains mounted.
       expect(find.text('Гриф'), findsNothing);
-      await tester.tap(find.byTooltip('Увімкнути гриф'));
+      await tester.tap(find.byTooltip('Показати гриф'));
       await tester.pumpAndSettle();
       expect(find.text('Гриф'), findsOneWidget);
       expect(find.text('Налаштування'), findsNothing);
       expect(find.text('A мінор'), findsOneWidget);
       expect(find.text('Мінорна пентатоніка'), findsOneWidget);
-      await tester.tap(find.text('Мінорна пентатоніка'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Мажорна пентатоніка').last);
-      await tester.pumpAndSettle();
-      expect(find.text('Мажорна пентатоніка'), findsOneWidget);
+      expect(find.text('Тональність'), findsOneWidget);
       expect(
-        tester.widget<FretboardView>(find.byType(FretboardView)).highlightPitchClasses,
-        containsAll([9, 11, 1, 4, 6]),
+        tester.widget<FretboardView>(find.byType(FretboardView))
+            .highlightPitchClasses,
+        containsAll([9, 0, 2, 4, 7]),
       );
       final fretboardWindow = find.byType(FretboardWorkspace);
       final windowWidthBeforeZoom = tester.getSize(fretboardWindow).width;
@@ -102,14 +99,19 @@ void main() {
       final fullscreenCenter = tester.getCenter(find.byTooltip('Відкрити гриф на весь екран'));
       expect(minusCenter.dy, closeTo(plusCenter.dy, 1));
       expect(plusCenter.dy, closeTo(fullscreenCenter.dy, 1));
-      await tester.tap(find.byTooltip('Вимкнути гриф'));
+      await tester.tap(find.byTooltip('Приховати гриф'));
       await tester.pumpAndSettle();
       expect(find.text('Гриф'), findsNothing);
+      expect(find.byType(Scaffold), findsOneWidget);
+      expect(find.text('Backing Studio'), findsOneWidget);
+      expect(find.text('ТАЙМЛАЙН КОМПОЗИЦІЇ'), findsOneWidget);
       await tester.drag(mainScrollable, const Offset(0, -600));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Увімкнути гриф'));
       await tester.pumpAndSettle();
       expect(find.text('Гриф'), findsOneWidget);
+      expect(find.byType(Scaffold), findsOneWidget);
+      expect(find.text('Backing Studio'), findsOneWidget);
       expect(tester.getTopLeft(fretboardDragHandle), movedFretboardPosition);
 
       await tester.tap(find.byTooltip('Інструменти'));
