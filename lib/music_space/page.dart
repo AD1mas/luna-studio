@@ -1734,7 +1734,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                       borderRadius: BorderRadius.circular(14),
                       clipBehavior: Clip.antiAlias,
                       child: SingleChildScrollView(
-                        child: _fretboardModule(),
+                        child: _fretboardModule(
+                          maxLeft: maxLeft,
+                          maxTop: maxTop,
+                        ),
                       ),
                     ),
                   );
@@ -2058,16 +2061,25 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     error: error,
   );
 
-  void _moveFretboardOverlay(Offset delta) {
+  void _moveFretboardOverlay(
+    Offset delta, {
+    required double maxLeft,
+    required double maxTop,
+  }) {
     setState(() {
+      final currentLeft = _fretboardOffset.dx.clamp(0.0, maxLeft).toDouble();
+      final currentTop = _fretboardOffset.dy.clamp(0.0, maxTop).toDouble();
       _fretboardOffset = Offset(
-        (_fretboardOffset.dx + delta.dx).clamp(0.0, 100000.0).toDouble(),
-        (_fretboardOffset.dy + delta.dy).clamp(0.0, 100000.0).toDouble(),
+        (currentLeft + delta.dx).clamp(0.0, maxLeft).toDouble(),
+        (currentTop + delta.dy).clamp(0.0, maxTop).toDouble(),
       );
     });
   }
 
-  Widget _fretboardModule() => FretboardWorkspace(
+  Widget _fretboardModule({
+    required double maxLeft,
+    required double maxTop,
+  }) => FretboardWorkspace(
     chordTokens: chordTokens,
     settingsExpanded: fretboardSettingsExpanded,
     onSettingsChanged: (value) => setState(() => fretboardSettingsExpanded = value),
@@ -2096,7 +2108,11 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     }),
     scrollController: workspaceFretboardScroll,
     fretboard: _workspaceFretboard(expanded: false),
-    onDragUpdate: _moveFretboardOverlay,
+    onDragUpdate: (delta) => _moveFretboardOverlay(
+      delta,
+      maxLeft: maxLeft,
+      maxTop: maxTop,
+    ),
   );
 
   Widget _rhythmModule({bool expanded = false}) => Card(
@@ -2515,7 +2531,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               trackHeight: 2,
               thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
               overlayShape: const RoundSliderOverlayShape(overlayRadius: 9),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             child: Slider(
               value: canPlay ? progress : 0,
