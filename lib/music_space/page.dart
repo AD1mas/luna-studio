@@ -1696,11 +1696,11 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     }
   }
 
-  Future<void> updateTrackMix(
+  void updateTrackMix(
     String trackId, {
     bool? mute,
     bool? isSolo,
-  }) async {
+  }) {
     final current = arrangement;
     muted[trackId] = mute ?? muted[trackId] ?? false;
     solo[trackId] = isSolo ?? solo[trackId] ?? false;
@@ -1710,35 +1710,22 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       if (mounted) setState(() {});
       return;
     }
-    final wasPlaying = playing;
-    final position = wasPlaying ? audio.positionTick : resumeTick;
     final updated = current.copyWith(tracks: _applyMix(current.tracks));
+    audio.setTrackMix(updated.tracks);
     if (mounted) setState(() => arrangement = updated);
-    if (wasPlaying) {
-      await _restartPlayback(
-        updated: updated,
-        fromTick: position,
-        useLoop: looping,
-      );
-    }
   }
 
   void updateTrackVolume(String trackId, double value) {
     trackVolumes[trackId] = value;
+    audio.setTrackVolume(trackId, value);
   }
 
   Future<void> commitTrackVolumeChange() async {
     final current = arrangement;
     if (current == null) return;
     final updated = current.copyWith(tracks: _applyMix(current.tracks));
+    audio.setTrackMix(updated.tracks);
     if (mounted) setState(() => arrangement = updated);
-    if (!playing) return;
-    final position = audio.positionTick;
-    await _restartPlayback(
-      updated: updated,
-      fromTick: position,
-      useLoop: looping,
-    );
   }
 
   Future<void> importSoundFont() async {

@@ -25,6 +25,11 @@ class ArrangementAudioBackend {
   final Set<AudioSource> _ownedSources = {};
   final List<SoundHandle> _handles = [];
   final List<SoundHandle> _auditionHandles = [];
+  final Map<String, Bus> _trackBuses = {};
+  final Map<String, double> _trackVolumes = {};
+  final Map<String, bool> _trackAudible = {};
+  final Map<SoundHandle, double> _soundFontVoiceGains = {};
+  final Map<SoundHandle, String> _soundFontVoiceTracks = {};
   Map<String, ArrangementTrack> _activeTracks = {};
   SoundFontBank? _soundFontBank;
   final Map<String, Preset> _trackPresets = {};
@@ -156,20 +161,73 @@ class ArrangementAudioBackend {
     }
     _configureEngine(engine);
     await engine.startAudioDevice();
+    _ensureTrackBuses();
+  }
+
+  void _ensureTrackBuses() {
+    for (final id in const ['percussion', 'bass', 'harmony', 'melody']) {
+      final bus = _trackBuses.putIfAbsent(
+        id,
+        () => _engine.createMixingBus(name: 'luma_$id'),
+      );
+      if (!bus.isActive) bus.playOnEngine();
+      _trackVolumes.putIfAbsent(id, () => 1);
+      _trackAudible.putIfAbsent(id, () => true);
+    }
+  }
+
+  void _setTrackBusVolume(String trackId) {
+    final bus = _trackBuses[trackId];
+    final handle = bus?.soundHandle;
+    if (handle == null || !bus!.isActive || !_engine.isInitialized) return;
+    final target = (_trackAudible[trackId] ?? true)
+        ? (_trackVolumes[trackId] ?? 1)
+        : 0.0;
+    try {
+      _engine.fadeVolume(handle, target, const Duration(milliseconds: 35));
+    } catch (_) {
+      // The bus may be between engine shutdown and disposal.
+    }
+    for (final entry in _soundFontVoiceGains.entries) {
+      if (_soundFontVoiceTracks[entry.key] != trackId) continue;
+      try {
+        _engine.fadeVolume(
+          entry.key,
+          entry.value * target,
+          const Duration(milliseconds: 35),
+        );
+      } catch (_) {
+        // SoundFont voice may have ended naturally.
+      }
+    }
+  }
+
+  void setTrackVolume(String trackId, double volume) {
+    if (!volume.isFinite || volume < 0 || volume > 1) {
+      throw ArgumentError.value(volume, 'volume');
+    }
+    _trackVolumes[trackId] = volume;
+    _setTrackBusVolume(trackId);
+  }
+
+  void setTrackMix(List<ArrangementTrack> tracks) {
+    final hasSolo = tracks.any((track) => track.solo && !track.muted);
+    _activeTracks = {for (final track in tracks) track.id: track};
+    for (final track in tracks) {
+      _trackVolumes[track.id] = track.volume;
+      _trackAudible[track.id] =
+          !track.muted && (!hasSolo || track.solo);
+      _setTrackBusVolume(track.id);
+    }
+  }
+
+  void _applyArrangementMix(MusicArrangement arrangement) {
+    setTrackMix(arrangement.tracks);
   }
 
   /// Exposes automatic output-device startup failures for visible diagnostics.
   Stream<String> get deviceStartFailures =>
       _engine.audioDeviceStartFailures.map((failure) => failure.toString());
-
-  Map<String, ArrangementTrack> _audibleTracks(MusicArrangement arrangement) {
-    final hasSolo = arrangement.hasSoloTracks;
-    return {
-      for (final track in arrangement.tracks)
-        if (!track.muted && (!hasSolo || track.solo) && track.volume > 0)
-          track.id: track,
-    };
-  }
 
   String _sourceKey(ArrangementTrack track, ArrangementNote note) =>
       track.kind == ArrangementTrackKind.percussion
@@ -229,7 +287,9 @@ class ArrangementAudioBackend {
   }
 
   Future<void> _prepareSources(MusicArrangement arrangement) async {
-    final audibleTracks = _audibleTracks(arrangement);
+    final audibleTracks = {
+      for (final track in arrangement.tracks) track.id: track,
+    };
     final needed = <String>{};
     final preparedSoundFontTracks = <String>{};
     for (final note in arrangement.notes) {
@@ -274,7 +334,7 @@ class ArrangementAudioBackend {
     if (request != _requestId) return;
 
     _arrangement = arrangement;
-    _activeTracks = _audibleTracks(arrangement);
+    _applyArrangementMix(arrangement);
     _looping = looping;
     _startTick = (fromTick ?? arrangement.loopStartTick).clamp(
       arrangement.loopStartTick,
@@ -421,12 +481,23 @@ class ArrangementAudioBackend {
           preset: preset,
           midi: note.midi,
           velocity: (note.velocity * 127).round().clamp(1, 127).toInt(),
-          volume: note.velocity * track.volume * .78,
+          volume: note.velocity * .78,
           atTime: atTime,
           duration: noteDuration,
         );
         if (voice.handles.isNotEmpty) {
           _handles.addAll(voice.handles);
+          for (final handle in voice.handles) {
+            _soundFontVoiceGains[handle] = note.velocity * .78;
+            _soundFontVoiceTracks[handle] = track.id;
+            final audible = _trackAudible[track.id] ?? true;
+            final level = audible ? (_trackVolumes[track.id] ?? track.volume) : 0;
+            _engine.fadeVolume(
+              handle,
+              note.velocity * .78 * level,
+              const Duration(milliseconds: 8),
+            );
+          }
           return;
         }
       } catch (_) {
@@ -440,8 +511,12 @@ class ArrangementAudioBackend {
     for (final layer in layers) {
       final voiceDuration = layer.duration ?? noteDuration;
       final baseGain = track.kind == ArrangementTrackKind.percussion ? .5 : .42;
-      final targetVolume = note.velocity * track.volume * baseGain * layer.gain;
-      final handle = _engine.playScheduled(
+      final targetVolume = note.velocity * baseGain * layer.gain;
+      final bus = _trackBuses[track.id];
+      if (bus == null || !bus.isActive) {
+        throw StateError('Мікшерну шину ${track.id} не ініціалізовано.');
+      }
+      final handle = bus.playScheduled(
         layer.source,
         atTime,
         duration: voiceDuration,
@@ -554,6 +629,8 @@ class ArrangementAudioBackend {
       _handles.clear();
       _auditionHandles.clear();
     }
+    _soundFontVoiceGains.clear();
+    _soundFontVoiceTracks.clear();
     final arrangement = _arrangement;
     _lastPositionTick = arrangement?.loopStartTick ?? 0;
   }
@@ -593,7 +670,7 @@ class ArrangementAudioBackend {
       }
     }
     final track = const ArrangementTrack(
-      id: 'audition',
+      id: 'melody',
       name: 'Нота',
       kind: ArrangementTrackKind.melody,
     );
@@ -642,6 +719,10 @@ class ArrangementAudioBackend {
     }
 
     final layers = await _sourceFor(track, note);
+    final bus = _trackBuses[track.id];
+    if (bus == null || !bus.isActive) {
+      throw StateError('Мікшерну шину мелодії не ініціалізовано.');
+    }
     final attackAt = _engine.getEngineTime();
     final releaseAt = attackAt + const Duration(milliseconds: 580);
     for (final layer in layers) {
@@ -651,7 +732,7 @@ class ArrangementAudioBackend {
       // then schedule only its short release against the engine clock.
       // Start from silence and ramp in over a few milliseconds. Starting a
       // waveform at full gain can expose its non-zero phase as an audible click.
-      final handle = _engine.play(layer.source, volume: 0, looping: true);
+      final handle = bus.play(layer.source, volume: 0, looping: true);
       _engine.fadeScheduled(
         handle,
         attackAt,
@@ -687,6 +768,16 @@ class ArrangementAudioBackend {
     }
     _sources.clear();
     _ownedSources.clear();
+    for (final bus in _trackBuses.values.toList()) {
+      try {
+        await bus.dispose(fadeOut: const Duration(milliseconds: 25));
+      } catch (_) {
+        // Engine shutdown may already have invalidated the bus.
+      }
+    }
+    _trackBuses.clear();
+    _trackVolumes.clear();
+    _trackAudible.clear();
   }
 
   static int _ticksForDuration(Duration duration, int bpm) =>
@@ -728,7 +819,7 @@ class ArrangementAudioBackend {
     required ArrangementTrackKind kind,
     required int harmonic,
   }) {
-    const sampleRate = 44100;
+    const sampleRate = 22050;
     const cycles = 8;
     final targetFrequency = _frequency(midi) * harmonic;
     final frames = max(2, (sampleRate * cycles / targetFrequency).round());
