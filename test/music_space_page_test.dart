@@ -66,15 +66,16 @@ void main() {
       await tester.pump();
       expect(find.text('100%'), findsOneWidget);
 
-      await tester.drag(mainScrollable, const Offset(0, -600));
-      await tester.pumpAndSettle();
-      expect(find.text('Гітарний гриф'), findsOneWidget);
+      final movedFretboardPosition = tester.getTopLeft(fretboardDragHandle);
       await tester.tap(find.byTooltip('Приховати гриф'));
       await tester.pumpAndSettle();
       expect(find.text('Гітарний гриф'), findsNothing);
+      await tester.drag(mainScrollable, const Offset(0, -600));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Показати гриф'));
       await tester.pumpAndSettle();
       expect(find.text('Гітарний гриф'), findsOneWidget);
+      expect(tester.getTopLeft(fretboardDragHandle), movedFretboardPosition);
 
       await tester.tap(find.byTooltip('Інструменти'));
       await tester.pumpAndSettle();
@@ -106,6 +107,7 @@ void main() {
       expect(find.text('Оновити Ударні'), findsOneWidget);
       expect(find.text('Згенерувати акомпанемент'), findsNothing);
       expect(find.text('ГЕНЕРАЦІЯ БЕКІНГУ'), findsOneWidget);
+      expect(find.byType(Slider), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('ТАЙМЛАЙН КОМПОЗИЦІЇ'),
         220,
