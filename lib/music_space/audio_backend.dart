@@ -516,8 +516,14 @@ class ArrangementAudioBackend {
         _sources[_sourceKey(track, note)] ?? await _sourceFor(track, note);
     if (!_playing || requestId != _requestId) return;
     for (final layer in layers) {
-      final voiceDuration = layer.duration ?? noteDuration;
-      final baseGain = track.kind == ArrangementTrackKind.percussion ? .5 : .42;
+      // Procedural pitched WAVs already contain their natural two-second
+      // decay. Start them at their target gain instead of relying on scheduled
+      // fades from zero, which proved unreliable in WebAudio.
+      // Percussion keeps its short sample-specific duration and envelope.
+      final isPercussion = track.kind == ArrangementTrackKind.percussion;
+      final voiceDuration =
+          layer.duration ?? _engine.getLength(layer.source);
+      final baseGain = isPercussion ? .5 : .42;
       final targetVolume = note.velocity * baseGain * layer.gain;
       final bus = _trackBuses[track.id];
       if (bus == null || !bus.isActive) {
@@ -527,20 +533,22 @@ class ArrangementAudioBackend {
         layer.source,
         atTime,
         duration: voiceDuration,
-        volume: 0,
+        volume: targetVolume,
         looping: false,
       );
       if (_loggedScheduledVoices < 12) {
         _loggedScheduledVoices++;
-        _logAudio('scheduled voice #$_loggedScheduledVoices track=${track.id} midi=${note.midi} vel=${note.velocity} at=$atTime dur=$voiceDuration sourceValid=${_engine.isValidAudioSource(layer.source)} busActive=${bus.isActive} handle=${handle.id} handleError=${handle.isError}');
+        _logAudio('scheduled voice #$_loggedScheduledVoices track=${track.id} midi=${note.midi} vel=${note.velocity} at=$atTime dur=$voiceDuration gain=$targetVolume sourceValid=${_engine.isValidAudioSource(layer.source)} busActive=${bus.isActive} handle=${handle.id} handleError=${handle.isError}');
       }
-      _scheduleEnvelope(
-        handle: handle,
-        atTime: atTime,
-        duration: voiceDuration,
-        targetVolume: targetVolume,
-        percussion: track.kind == ArrangementTrackKind.percussion,
-      );
+      if (isPercussion) {
+        _scheduleEnvelope(
+          handle: handle,
+          atTime: atTime,
+          duration: voiceDuration,
+          targetVolume: targetVolume,
+          percussion: true,
+        );
+      }
       _handles.add(handle);
     }
   }
@@ -735,31 +743,18 @@ class ArrangementAudioBackend {
     if (bus == null || !bus.isActive) {
       throw StateError('Мікшерну шину мелодії не ініціалізовано.');
     }
-    final attackAt = _engine.getEngineTime();
-    final releaseAt = attackAt + const Duration(milliseconds: 580);
     for (final layer in layers) {
       final targetVolume = (volume * layer.gain).clamp(0.0, 1.0).toDouble();
-      // A fretboard audition is an immediate interaction, not a sequenced
-      // arrangement event. Start the voice directly so it is audible at once,
-      // then schedule only its short release against the engine clock.
-      // Start from silence and ramp in over a few milliseconds. Starting a
-      // waveform at full gain can expose its non-zero phase as an audible click.
-      final handle = bus.play(layer.source, volume: 0, looping: false);
+      // Match Music Studio: play the already-shaped WAV directly through the
+      // melody bus. strum() starts at silence and contains its own decay.
+      final handle = bus.play(
+        layer.source,
+        volume: targetVolume,
+        looping: false,
+      );
       _logAudio('fretboard voice started: midi=$midi handle=${handle.id} error=${handle.isError} valid=${_engine.getIsValidVoiceHandle(handle)} volume=${_engine.getVolume(handle)} busActive=${bus.isActive}');
-      _engine.fadeScheduled(
-        handle,
-        attackAt,
-        targetVolume,
-        const Duration(milliseconds: 12),
-      );
-      _engine.fadeScheduled(
-        handle,
-        releaseAt,
-        0,
-        const Duration(milliseconds: 85),
-        thenStop: true,
-      );
       _auditionHandles.add(handle);
+    }
     }
   }
 
@@ -850,7 +845,7 @@ class ArrangementAudioBackend {
       scheduledHandle = activeBus.playScheduled(
         source,
         scheduledAt,
-        duration: const Duration(milliseconds: 600),
+        duration: engine.getLength(source),
         volume: .8,
         looping: false,
       );
@@ -861,7 +856,7 @@ class ArrangementAudioBackend {
         'error=${scheduledHandle.isError}, valid=$scheduledValid, '
         'volume=${scheduledValid ? engine.getVolume(scheduledHandle) : 'n/a'}',
       );
-      await Future<void>.delayed(const Duration(milliseconds: 950));
+      await Future<void>.delayed(const Duration(milliseconds: 2200));
       _logAudio(
         'SCHEDULED probe finished; '
         'valid=${engine.getIsValidVoiceHandle(scheduledHandle)}, '
