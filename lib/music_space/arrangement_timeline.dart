@@ -16,6 +16,7 @@ class ArrangementTimeline extends StatelessWidget {
     required this.chordsConfirmed,
     required this.arrangementDirty,
     required this.playheadPosition,
+    required this.onSeek,
     required this.defaultTracks,
     required this.trackColor,
   });
@@ -29,6 +30,7 @@ class ArrangementTimeline extends StatelessWidget {
   final bool chordsConfirmed;
   final bool arrangementDirty;
   final ValueListenable<int> playheadPosition;
+  final ValueChanged<int> onSeek;
   final List<ArrangementTrack> defaultTracks;
   final Color Function(ArrangementTrackKind kind) trackColor;
 
@@ -330,10 +332,24 @@ class ArrangementTimeline extends StatelessWidget {
                               ],
                             ),
                           ),
-                          SizedBox(
-                            height: current.tracks.length * 34.0,
-                            child: Stack(
-                              children: [
+                          GestureDetector(
+                            behavior: HitTestBehavior.translucent,
+                            onTapDown: (details) {
+                              final fraction = (details.localPosition.dx /
+                                      timelineWidth)
+                                  .clamp(0.0, 1.0);
+                              onSeek(
+                                current.loopStartTick +
+                                    (fraction *
+                                            (current.loopEndTick -
+                                                current.loopStartTick))
+                                        .round(),
+                              );
+                            },
+                            child: SizedBox(
+                              height: current.tracks.length * 34.0,
+                              child: Stack(
+                                children: [
                                 Column(
                                   children: [
                                     for (final track in current.tracks)
@@ -380,7 +396,8 @@ class ArrangementTimeline extends StatelessWidget {
                                         ),
                                   ),
                                 ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ],
