@@ -1652,26 +1652,61 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       appBar: AppBar(
         title: const Text('Backing Studio'),
         actions: [
-          IconButton(
-            tooltip: 'Таймлайн сегментів',
-            onPressed: () => setState(() => _workspaceView = 0),
-            icon: Icon(Icons.view_timeline, color: _workspaceView == 0 ? Theme.of(context).colorScheme.primary : null),
-          ),
-          IconButton(
-            tooltip: 'Повна звукова доріжка',
-            onPressed: () => setState(() => _workspaceView = 1),
-            icon: Icon(Icons.graphic_eq, color: _workspaceView == 1 ? Theme.of(context).colorScheme.primary : null),
-          ),
-          IconButton(
-            tooltip: 'Інструменти',
-            onPressed: () => setState(() => _workspaceView = 2),
-            icon: Icon(Icons.tune, color: _workspaceView == 2 ? Theme.of(context).colorScheme.primary : null),
-          ),
-          const SizedBox(width: 8),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: VerticalDivider(width: 1),
-          ),
+          if (MediaQuery.sizeOf(context).width < 600)
+            PopupMenuButton<int>(
+              tooltip: 'Розділи робочого простору',
+              initialValue: _workspaceView,
+              onSelected: (value) => setState(() => _workspaceView = value),
+              itemBuilder: (context) => const [
+                PopupMenuItem(
+                  value: 0,
+                  child: ListTile(
+                    dense: true,
+                    leading: Icon(Icons.view_timeline),
+                    title: Text('Таймлайн сегментів'),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 1,
+                  child: ListTile(
+                    dense: true,
+                    leading: Icon(Icons.graphic_eq),
+                    title: Text('Повна звукова доріжка'),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 2,
+                  child: ListTile(
+                    dense: true,
+                    leading: Icon(Icons.tune),
+                    title: Text('Інструменти'),
+                  ),
+                ),
+              ],
+              icon: const Icon(Icons.more_horiz),
+            )
+          else ...[
+            IconButton(
+              tooltip: 'Таймлайн сегментів',
+              onPressed: () => setState(() => _workspaceView = 0),
+              icon: Icon(Icons.view_timeline, color: _workspaceView == 0 ? Theme.of(context).colorScheme.primary : null),
+            ),
+            IconButton(
+              tooltip: 'Повна звукова доріжка',
+              onPressed: () => setState(() => _workspaceView = 1),
+              icon: Icon(Icons.graphic_eq, color: _workspaceView == 1 ? Theme.of(context).colorScheme.primary : null),
+            ),
+            IconButton(
+              tooltip: 'Інструменти',
+              onPressed: () => setState(() => _workspaceView = 2),
+              icon: Icon(Icons.tune, color: _workspaceView == 2 ? Theme.of(context).colorScheme.primary : null),
+            ),
+            const SizedBox(width: 8),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: VerticalDivider(width: 1),
+            ),
+          ],
           IconButton(
             key: const ValueKey('toggle-fretboard-visibility'),
             tooltip: _showFretboard ? 'Приховати гриф' : 'Показати гриф',
@@ -1696,11 +1731,22 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           final overlayWidth = (baseOverlayWidth * fretboardZoom)
               .clamp(minOverlayWidth, maxOverlayWidth)
               .toDouble();
+          final maxNoteCellWidth = 48.0 * fretboardZoom;
           final noteCellWidth = ((overlayWidth - 12 - 42) / 13)
-              .clamp(12.0, 48.0 * fretboardZoom).toDouble();
+              .clamp(
+                maxNoteCellWidth < 12.0 ? maxNoteCellWidth : 12.0,
+                maxNoteCellWidth < 12.0 ? 12.0 : maxNoteCellWidth,
+              )
+              .toDouble();
           final noteCellHeight = (noteCellWidth * .92).clamp(22.0, 42.0);
-          final overlayHeight = (109 + noteCellHeight * 6)
-              .clamp(1.0, constraints.maxHeight).toDouble();
+          // The fretboard itself uses 45 * zoom logical pixels per string.
+          // Keep its real content height instead of estimating it from the
+          // narrower note-cell width; the scroll view below handles short
+          // viewports without a RenderFlex overflow.
+          final desiredOverlayHeight = 124 + 45 * fretboardZoom * 6;
+          final overlayHeight = desiredOverlayHeight
+              .clamp(1.0, constraints.maxHeight)
+              .toDouble();
           final maxLeft = (constraints.maxWidth - overlayWidth)
               .clamp(0.0, double.infinity).toDouble();
           final maxTop = (constraints.maxHeight - overlayHeight)
@@ -1753,7 +1799,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                         child: SizedBox(
                           width: overlayWidth,
                           height: overlayHeight,
-                          child: child,
+                          child: SingleChildScrollView(
+                            child: child,
+                          ),
                         ),
                       ),
                     ),
