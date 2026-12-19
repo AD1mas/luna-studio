@@ -79,8 +79,8 @@ class MelodyPianoRoll extends StatelessWidget {
     MusicArrangement arrangement,
     List<ArrangementNote> notes,
   ) {
-    final lowest = notes.map((note) => note.midi).reduce(math.min);
-    final highest = notes.map((note) => note.midi).reduce(math.max);
+    final lowest = notes.map((note) => note.midi).reduce((a, b) => a < b ? a : b);
+    final highest = notes.map((note) => note.midi).reduce((a, b) => a > b ? a : b);
     var minPitch = (lowest - 2).clamp(48, 95).toInt();
     var maxPitch = (highest + 2).clamp(60, 96).toInt();
     if (maxPitch - minPitch < 12) {
