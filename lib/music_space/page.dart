@@ -1695,7 +1695,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           final overlayWidth = (baseOverlayWidth * fretboardZoom)
               .clamp(minOverlayWidth, maxOverlayWidth)
               .toDouble();
-          final overlayHeight = (overlayWidth * .78)
+          final overlayHeight = (overlayWidth * .9)
               .clamp(260.0, 480.0)
               .clamp(1.0, constraints.maxHeight)
               .toDouble();
