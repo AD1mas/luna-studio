@@ -70,15 +70,22 @@ void main() {
       );
       final fretboardDragHandle = find.text('Гриф');
       final initialFretboardPosition = tester.getTopLeft(fretboardDragHandle);
-      await tester.drag(fretboardDragHandle, const Offset(48, 36));
+      final drag = await tester.startGesture(
+        tester.getCenter(fretboardDragHandle),
+      );
+      for (var i = 0; i < 40; i++) {
+        await drag.moveBy(const Offset(2, 1));
+      }
+      await tester.pump();
+      await drag.up();
       await tester.pumpAndSettle();
       expect(
         tester.getTopLeft(fretboardDragHandle).dx,
-        greaterThan(initialFretboardPosition.dx),
+        greaterThan(initialFretboardPosition.dx + 40),
       );
       expect(
         tester.getTopLeft(fretboardDragHandle).dy,
-        greaterThan(initialFretboardPosition.dy),
+        greaterThan(initialFretboardPosition.dy + 20),
       );
 
       final zoomButton = tester.widget<IconButton>(
