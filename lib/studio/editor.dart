@@ -55,6 +55,7 @@ class _EditorState extends State<Editor> {
   bool dirty = false, failed = false, leaving = false;
   int? selectedKeyRoot;
   MusicalMode? selectedKeyMode;
+  String? selectedGenre;
   Map<String, dynamic>? _segments;
   List<KeyCandidate> get keySuggestions =>
       MusicalKeyDetector.detectChords(value.chords);
@@ -69,6 +70,7 @@ class _EditorState extends State<Editor> {
     rhythmType: widget.song.rhythmType,
     keyRoot: selectedKeyRoot,
     keyMode: selectedKeyMode,
+    genre: selectedGenre,
     rhythmPattern: [...widget.song.rhythmPattern],
     sectionRhythms: Map<String, dynamic>.from(widget.song.sectionRhythms),
     segments: _segments,
@@ -84,6 +86,7 @@ class _EditorState extends State<Editor> {
     super.initState();
     selectedKeyRoot = widget.song.keyRoot;
     selectedKeyMode = widget.song.keyMode;
+    selectedGenre = widget.song.genre;
     _segments = widget.song.segments == null
         ? null
         : cloneSegments(widget.song.segments!);
@@ -864,6 +867,34 @@ class _EditorState extends State<Editor> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          const Text('Жанр пісні'),
+                          const SizedBox(height: 6),
+                          DropdownButtonFormField<String?>(
+                            key: ValueKey('song-genre-$selectedGenre'),
+                            initialValue: selectedGenre,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              isDense: true,
+                              labelText: 'Жанр',
+                            ),
+                            hint: const Text('Не задано'),
+                            items: [
+                              const DropdownMenuItem<String?>(
+                                value: null,
+                                child: Text('Не задано'),
+                              ),
+                              for (final entry in songGenreLabels.entries)
+                                DropdownMenuItem<String?>(
+                                  value: entry.key,
+                                  child: Text(entry.value),
+                                ),
+                            ],
+                            onChanged: (value) {
+                              setState(() => selectedGenre = value);
+                              change();
+                            },
+                          ),
+                          const SizedBox(height: 14),
                           const Text('Тональність пісні'),
                           const SizedBox(height: 4),
                           Text(
