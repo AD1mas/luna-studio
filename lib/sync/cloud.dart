@@ -65,7 +65,7 @@ Future<void> connect() async {
   await Firebase.initializeApp(
     options: optionsFor(
       decoded,
-      hostingAuthDomain: isLocal ? null : host,
+      hostingAuthDomain: kIsWeb && !isLocal ? host : null,
     ),
   );
 }
