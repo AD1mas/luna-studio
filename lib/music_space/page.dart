@@ -34,6 +34,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   final progression = TextEditingController(text: 'Am F C G');
   final workspaceFretboardScroll = ScrollController();
   late final ArrangementAudioBackend audio;
+  StreamSubscription<String>? _audioFailureSubscription;
   final ArrangementStore arrangementStore = ArrangementStore();
   List<MusicArrangement> savedArrangements = [];
   bool loadingSavedArrangements = false;
@@ -159,8 +160,25 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     super.initState();
     audio = ArrangementAudioBackend();
     songSections = _defaultSongSections();
+    _audioFailureSubscription = audio.deviceStartFailures.listen((failure) {
+      if (!mounted) return;
+      setState(() => error = 'Не вдалося запустити аудіовихід: $failure');
+    });
+    // Prepare WASM/SoLoud before the user presses Play or a fretboard note.
+    // Actual device startup remains tied to that user interaction.
+    unawaited(_prepareAudioEngine());
     unawaited(_loadSavedArrangements());
     unawaited(audio.setMasterVolume(volume));
+  }
+
+  Future<void> _prepareAudioEngine() async {
+    try {
+      await audio.prepare();
+    } catch (exception) {
+      if (mounted) {
+        setState(() => error = 'Не вдалося підготувати аудіорушій: $exception');
+      }
+    }
   }
 
   void _startPositionUpdates() {
@@ -192,6 +210,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   @override
   void dispose() {
     _stopPositionUpdates();
+    final failureSubscription = _audioFailureSubscription;
+    if (failureSubscription != null) {
+      unawaited(failureSubscription.cancel());
+    }
     unawaited(audio.dispose());
     progression.dispose();
     workspaceFretboardScroll.dispose();

@@ -99,22 +99,68 @@ class ArrangementAudioBackend {
     return absolute.clamp(arrangement.loopStartTick, arrangement.loopEndTick);
   }
 
-  Future<void> _ensureInitialized() async {
+  Future<void>? _initialization;
+
+  /// Initializes the engine ahead of the first musical interaction.
+  ///
+  /// WebAssembly initialization can take long enough to outlive the browser's
+  /// transient user activation. Preparing the engine while the workspace is
+  /// opening lets the first fretboard/play tap start the output device directly
+  /// from the user gesture instead of awaiting WASM initialization first.
+  Future<void> prepare() {
+    final pending = _initialization;
+    if (pending != null) return pending;
+
     final engine = _engine;
+    if (engine.isInitialized) {
+      _configureEngine(engine);
+      return Future<void>.value();
+    }
+
+    final initialization = _initializeEngine(engine);
+    _initialization = initialization;
+    return initialization.whenComplete(() {
+      if (identical(_initialization, initialization)) {
+        _initialization = null;
+      }
+    });
+  }
+
+  Future<void> _initializeEngine(SoLoud engine) async {
+    engine.setAudioDeviceIdleTimeout(const Duration(seconds: 10));
     if (!engine.isInitialized) {
       await engine.init(bufferSize: 512, lowLatency: true);
     }
+    _configureEngine(engine);
+  }
+
+  void _configureEngine(SoLoud engine) {
     // Keep the device alive while sources are prepared. The default idle
     // timeout is only 500 ms; loading the first WebAudio/WASM sources can
     // exceed it, leaving the device stopped before the first voice is sent.
-    // A short grace period still lets the device close shortly after playback.
     engine.setAudioDeviceIdleTimeout(const Duration(seconds: 10));
-    // Start inside the initiating tap/play action, before any source loading
-    // awaits can outlive the browser's transient user activation.
-    await engine.startAudioDevice();
     engine.setMaxActiveVoiceCount(256);
     engine.setGlobalVolume(_masterVolume);
   }
+
+  /// Starts the output device. When [prepare] has completed, this method
+  /// reaches startAudioDevice synchronously before its first await, preserving
+  /// the browser's user-activation window for the initiating tap.
+  Future<void> _ensureInitialized() async {
+    final engine = _engine;
+    final pending = _initialization;
+    if (pending != null) {
+      await pending;
+    } else if (!engine.isInitialized) {
+      await prepare();
+    }
+    _configureEngine(engine);
+    await engine.startAudioDevice();
+  }
+
+  /// Exposes automatic output-device startup failures for visible diagnostics.
+  Stream<String> get deviceStartFailures =>
+      _engine.audioDeviceStartFailures.map((failure) => failure.toString());
 
   Map<String, ArrangementTrack> _audibleTracks(MusicArrangement arrangement) {
     final hasSolo = arrangement.hasSoloTracks;
@@ -217,9 +263,12 @@ class ArrangementAudioBackend {
     if (!masterVolume.isFinite || masterVolume < 0 || masterVolume > 1) {
       throw ArgumentError.value(masterVolume, 'masterVolume');
     }
+    // Request device startup immediately from the play-button gesture,
+    // before stop() or source preparation can yield to the event loop.
+    final deviceReady = _ensureInitialized();
     await stop();
     final request = ++_requestId;
-    await _ensureInitialized();
+    await deviceReady;
     if (request != _requestId) return;
     await _prepareSources(arrangement);
     if (request != _requestId) return;
