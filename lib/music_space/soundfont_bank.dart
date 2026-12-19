@@ -23,7 +23,7 @@ class SoundFontBank {
 
   static Future<SoundFontBank> load(Uint8List bytes) async {
     if (!SoLoud.instance.isInitialized) {
-      await SoLoud.instance.init(bufferSize: 512, lowLatency: true);
+      await SoLoud.instance.init(bufferSize: 2048, lowLatency: true);
     }
 
     final file = await SoundFontFile.fromBytes(bytes);
