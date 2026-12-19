@@ -108,6 +108,96 @@ void main() {
       expect(firstBass.midi, 36);
     });
 
+    test('voice-leads chord voicings across a progression', () {
+      final arrangement = GenrePatternGenerator.generate(
+        id: 'voice-led',
+        songId: 'song',
+        name: 'Voice-led chords',
+        chords: [
+          Chord.parse('C')!,
+          Chord.parse('F')!,
+          Chord.parse('G')!,
+          Chord.parse('C')!,
+        ],
+        bpm: 100,
+        beatsPerBar: 4,
+        style: BackingStyle.rock,
+        barsPerChord: 1,
+      );
+      List<int> voicingAt(int tick) => arrangement.notes
+          .where((note) => note.trackId == 'harmony' && note.startTick == tick)
+          .map((note) => note.midi)
+          .toList()
+        ..sort();
+      final voicings = [0, 1920, 3840, 5760].map(voicingAt).toList();
+
+      expect(voicings.every((voicing) => voicing.length == 3), isTrue);
+      for (var chord = 1; chord < voicings.length; chord++) {
+        for (var voice = 0; voice < 3; voice++) {
+          expect(
+            (voicings[chord][voice] - voicings[chord - 1][voice]).abs(),
+            lessThan(12),
+          );
+        }
+      }
+    });
+
+    test('adds a bass approach note into the next chord on selected grooves', () {
+      final arrangement = GenrePatternGenerator.generate(
+        id: 'bass-pickup',
+        songId: 'song',
+        name: 'Bass pickup',
+        chords: [Chord.parse('Am')!, Chord.parse('F')!],
+        bpm: 100,
+        beatsPerBar: 4,
+        style: BackingStyle.acoustic,
+        barsPerChord: 1,
+        seed: 2,
+      );
+      final pickup = arrangement.notes.firstWhere(
+        (note) => note.trackId == 'bass' && note.startTick == 1440,
+      );
+
+      expect(pickup.midi, 42);
+    });
+
+    test('keeps generated melodic phrases in key and a playable register', () {
+      final arrangement = GenrePatternGenerator.generate(
+        id: 'melodic-phrase',
+        songId: 'song',
+        name: 'Melodic phrase',
+        chords: [
+          Chord.parse('C')!,
+          Chord.parse('Am')!,
+          Chord.parse('F')!,
+          Chord.parse('G')!,
+        ],
+        bpm: 96,
+        beatsPerBar: 4,
+        style: BackingStyle.acoustic,
+        barsPerChord: 1,
+        keyRoot: 0,
+        keyMode: MusicalMode.major,
+      );
+      final melody = arrangement.notes
+          .where((note) => note.trackId == 'melody')
+          .toList();
+      const cMajor = {0, 2, 4, 5, 7, 9, 11};
+
+      expect(melody, isNotEmpty);
+      expect(
+        melody.every((note) => note.midi >= 60 && note.midi <= 84),
+        isTrue,
+      );
+      expect(melody.every((note) => cMajor.contains(note.midi % 12)), isTrue);
+      for (var index = 1; index < melody.length; index++) {
+        expect(
+          (melody[index].midi - melody[index - 1].midi).abs(),
+          lessThanOrEqualTo(12),
+        );
+      }
+    });
+
     test('supports compound 6/8 meter on the same quarter-note clock', () {
       final arrangement = GenrePatternGenerator.generate(
         id: 'compound',
