@@ -20,6 +20,7 @@ import 'mixer_workspace.dart';
 import 'arrangement_library.dart';
 import 'song_project.dart';
 import 'song_structure_timeline.dart';
+import 'song_structure_generator.dart';
 
 class MusicWorkspacePage extends StatefulWidget {
   const MusicWorkspacePage({super.key});
@@ -1584,6 +1585,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   }
 
   int _workspaceView = 0;
+  int _structureSeed = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -2289,6 +2291,30 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     ],
   );
 
+  void _generateSongStructure() {
+    final progressionChords = chordTokens
+        .map(Chord.parse)
+        .whereType<Chord>()
+        .map((chord) => chord.label)
+        .toList(growable: false);
+    if (progressionChords.isEmpty) {
+      setState(() => error = 'Спочатку додай хоча б один коректний акорд.');
+      return;
+    }
+    final nextSeed = ++_structureSeed;
+    final generated = SongStructureGenerator.generate(
+      chords: progressionChords,
+      seed: nextSeed,
+    );
+    unawaited(stopPlayback());
+    setState(() {
+      songSections = generated;
+      backingProject = null;
+      if (arrangement != null) arrangementDirty = true;
+      error = null;
+    });
+  }
+
   Widget _songStructureOverview() => SongStructureTimeline(
     sections: songSections,
     bpm: bpm,
@@ -2296,6 +2322,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     playing: playing,
     ticksPerBar: defaultTicksPerQuarter * 4 * meter ~/ meterDenominator,
     onAdd: _addSongSection,
+    onGenerate: _generateSongStructure,
     onEdit: _editSongSection,
     onRemove: _removeSongSection,
     onMove: _moveSongSection,
