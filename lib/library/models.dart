@@ -16,6 +16,11 @@ Song decodeSong(Json data) => Song(
   meterNumerator: data['meterNumerator'] ?? 4,
   meterDenominator: data['meterDenominator'] ?? 4,
   rhythmType: data['rhythmType'] ?? 'strum',
+  genre: data['genre'] as String?,
+  keyRoot: data['keyRoot'] as int?,
+  keyMode: data['keyMode'] == null
+      ? null
+      : MusicalMode.values.byName(data['keyMode'] as String),
   rhythmPattern: List<String>.from(data['rhythmPattern'] ?? const []),
   sectionRhythms: Map<String, dynamic>.from(data['sectionRhythms'] ?? const {}),
   segments: data['segments'] == null
