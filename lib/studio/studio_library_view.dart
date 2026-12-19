@@ -114,6 +114,12 @@ extension _StudioLibraryView on _StudioState {
                     itemCount: rows.length,
                     itemBuilder: (_, index) {
                       final track = rows[index];
+                      final openedAt = DateTime.fromMillisecondsSinceEpoch(
+                        track.lastOpened,
+                      );
+                      final status = track.lastOpened == 0
+                          ? stateOf(track)
+                          : 'Відкрито ${openedAt.hour.toString().padLeft(2, '0')}:${openedAt.minute.toString().padLeft(2, '0')} (${openedAt.day.toString().padLeft(2, '0')}.${openedAt.month.toString().padLeft(2, '0')}.${openedAt.year})';
                       return ListTile(
                         dense: true,
                         selected: identical(selected, track),
@@ -147,15 +153,19 @@ extension _StudioLibraryView on _StudioState {
                               'Тональність · ${_librarySongKeyLabel(track.song)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: context.soft, fontSize: 11),
+                              style: TextStyle(
+                                color: context.soft,
+                                fontSize: 11,
+                              ),
                             ),
                             Text(
-                              track.lastOpened == 0
-                                  ? stateOf(track)
-                                  : 'Відкрито ${DateTime.fromMillisecondsSinceEpoch(track.lastOpened).hour.toString().padLeft(2, '0')}:${DateTime.fromMillisecondsSinceEpoch(track.lastOpened).minute.toString().padLeft(2, '0')} (${DateTime.fromMillisecondsSinceEpoch(track.lastOpened).day.toString().padLeft(2, '0')}.${DateTime.fromMillisecondsSinceEpoch(track.lastOpened).month.toString().padLeft(2, '0')}.${DateTime.fromMillisecondsSinceEpoch(track.lastOpened).year})',
+                              status,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: context.soft, fontSize: 10),
+                              style: TextStyle(
+                                color: context.soft,
+                                fontSize: 10,
+                              ),
                             ),
                           ],
                         ),
