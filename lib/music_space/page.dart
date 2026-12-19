@@ -2073,8 +2073,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           children: [
             Row(
               children: [
-                Icon(Icons.warning_amber_rounded,
-                    color: Theme.of(context).colorScheme.onErrorContainer),
+                Icon(
+                  Icons.warning_amber_rounded,
+                  color: Theme.of(context).colorScheme.onErrorContainer,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -2767,7 +2769,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(failure == null ? 'Діагностика аудіо' : 'Помилка діагностики'),
+        title: Text(
+          failure == null ? 'Діагностика аудіо' : 'Помилка діагностики',
+        ),
         content: SizedBox(
           width: 640,
           child: SingleChildScrollView(
@@ -2780,7 +2784,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           TextButton(
             onPressed: () async {
               await Clipboard.setData(
-                ClipboardData(text: failure == null ? report : '$failure\n\n$report'),
+                ClipboardData(
+                  text: failure == null ? report : '$failure\n\n$report',
+                ),
               );
               if (dialogContext.mounted) Navigator.pop(dialogContext);
               if (mounted) {
@@ -2799,6 +2805,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       ),
     );
   }
+
   Widget _mixerModule() => MixerWorkspace(
     tracks: arrangement?.tracks ?? defaultTracks,
     masterVolume: _masterVolume,
