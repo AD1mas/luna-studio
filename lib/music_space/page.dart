@@ -2696,6 +2696,16 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     ),
   );
 
+  Future<void> _runAudioDiagnostics() async {
+    try {
+      await audio.runAudioDiagnostics();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Діагностику завершено. Перевір консоль браузера: [LumaAudio].')));
+    } catch (exception) {
+      if (!mounted) return;
+      setState(() => error = 'Діагностика аудіо: $exception');
+    }
+  }
   Widget _mixerModule() => MixerWorkspace(
     tracks: arrangement?.tracks ?? defaultTracks,
     masterVolume: _masterVolume,
@@ -2706,6 +2716,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     onTrackVolumeChanged: updateTrackVolume,
     onTrackVolumeChangeEnd: commitTrackVolumeChange,
     onTrackMixChanged: updateTrackMix,
+    onAudioDiagnostic: () => unawaited(_runAudioDiagnostics()),
     soundFontModule: _soundFontModule(),
   );
 

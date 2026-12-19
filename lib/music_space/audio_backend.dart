@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_soloud/flutter_soloud.dart';
 
 import '../music/music.dart' show strum;
@@ -52,6 +53,10 @@ class ArrangementAudioBackend {
   int _requestId = 0;
   double _masterVolume = 1;
   List<ArrangementNote> _orderedNotes = const [];
+  int _loggedScheduledVoices = 0;
+  static int _diagnosticRun = 0;
+
+  void _logAudio(String message) => debugPrint('[LumaAudio] $message');
 
   static const _lookAhead = Duration(milliseconds: 500);
   static const _scheduleInterval = Duration(milliseconds: 40);
@@ -134,6 +139,7 @@ class ArrangementAudioBackend {
   }
 
   Future<void> _initializeEngine(SoLoud engine) async {
+    _logAudio('initializing SoLoud');
     engine.setAudioDeviceIdleTimeout(const Duration(seconds: 10));
     if (!engine.isInitialized) {
       await engine.init(bufferSize: 512, lowLatency: true);
@@ -162,8 +168,10 @@ class ArrangementAudioBackend {
       await prepare();
     }
     _configureEngine(engine);
+    _logAudio('starting audio device; initialized=${engine.isInitialized}, master=$_masterVolume');
     await engine.startAudioDevice();
     _ensureTrackBuses();
+    _logAudio('audio device start completed; buses=${_trackBuses.keys.join(',')}');
   }
 
   void _ensureTrackBuses() {
@@ -175,6 +183,8 @@ class ArrangementAudioBackend {
       if (!bus.isActive) bus.playOnEngine();
       _trackVolumes.putIfAbsent(id, () => 1);
       _trackAudible.putIfAbsent(id, () => true);
+      final handle = bus.soundHandle;
+      _logAudio('bus $id active=${bus.isActive}, handle=${handle?.id}, handleValid=${handle == null ? false : _engine.getIsValidVoiceHandle(handle)}');
     }
   }
 
@@ -266,6 +276,7 @@ class ArrangementAudioBackend {
       layers = [_VoiceLayer(source, 1)];
     }
     _sources[key] = layers;
+    _logAudio('source loaded key=$key, valid=${_engine.isValidAudioSource(layers.first.source)}, length=${_engine.getLength(layers.first.source)}, layers=${layers.length}');
     return layers;
   }
 
@@ -317,6 +328,8 @@ class ArrangementAudioBackend {
     if (request != _requestId) return;
 
     _arrangement = arrangement;
+    _loggedScheduledVoices = 0;
+    _logAudio('starting arrangement: notes=${arrangement.notes.length}, tracks=${arrangement.tracks.map((t) => '${t.id}(mute=${t.muted},solo=${t.solo},vol=${t.volume})').join(',')}, bpm=${arrangement.bpm}');
     _applyArrangementMix(arrangement);
     _looping = looping;
     _startTick = (fromTick ?? arrangement.loopStartTick).clamp(
@@ -338,7 +351,12 @@ class ArrangementAudioBackend {
     _resetNoteCursor(_nextLocalTick);
     await _scheduleAhead();
     _scheduler = Timer.periodic(_scheduleInterval, (_) {
-      unawaited(_scheduleAhead());
+      unawaited(_scheduleAhead().catchError((Object error, StackTrace stackTrace) {
+        _logAudio('periodic scheduler failed: $error\n$stackTrace');
+        _scheduler?.cancel();
+        _scheduler = null;
+        _playing = false;
+      }));
     });
   }
 
@@ -376,6 +394,9 @@ class ArrangementAudioBackend {
           (handle) => !_engine.getIsValidVoiceHandle(handle),
         );
       }
+    } catch (error, stackTrace) {
+      _logAudio('SCHEDULER ERROR: $error\n$stackTrace');
+      rethrow;
     } finally {
       _scheduling = false;
       if (identical(_schedulingDone, completion)) _schedulingDone = null;
@@ -411,7 +432,10 @@ class ArrangementAudioBackend {
         final note = _orderedNotes[_noteCursor++];
         if (note.startTick < chunkStart || note.velocity <= 0) continue;
         final track = audibleTracks[note.trackId];
-        if (track == null) continue;
+        if (track == null) {
+          _logAudio('skipping note ${note.id}: unknown trackId=${note.trackId}');
+          continue;
+        }
         final noteOffset = offsetStart + note.startTick - chunkStart;
         final atTime =
             _baseTime + _durationForTicks(noteOffset, arrangement.bpm);
@@ -483,8 +507,8 @@ class ArrangementAudioBackend {
           }
           return;
         }
-      } catch (_) {
-        // Keep the procedural instrument as a fallback for this note.
+      } catch (error, stackTrace) {
+        _logAudio('SoundFont note failed; falling back to WAV: $error\n$stackTrace');
       }
     }
 
@@ -506,6 +530,10 @@ class ArrangementAudioBackend {
         volume: 0,
         looping: false,
       );
+      if (_loggedScheduledVoices < 12) {
+        _loggedScheduledVoices++;
+        _logAudio('scheduled voice #$_loggedScheduledVoices track=${track.id} midi=${note.midi} vel=${note.velocity} at=$atTime dur=$voiceDuration sourceValid=${_engine.isValidAudioSource(layer.source)} busActive=${bus.isActive} handle=${handle.id} handleError=${handle.isError}');
+      }
       _scheduleEnvelope(
         handle: handle,
         atTime: atTime,
@@ -630,6 +658,7 @@ class ArrangementAudioBackend {
   }
 
   Future<void> auditionNote(int midi, {double volume = .75}) async {
+    _logAudio('fretboard audition requested midi=$midi volume=$volume');
     await _ensureInitialized();
     // Fretboard taps are monophonic previews. Fade the previous preview
     // before starting another so rapid taps cannot stack noisy voices.
@@ -696,8 +725,8 @@ class ArrangementAudioBackend {
           _auditionHandles.addAll(voice.handles);
           return;
         }
-      } catch (_) {
-        // Fall back to the procedural audition voice.
+      } catch (error, stackTrace) {
+        _logAudio('SoundFont fretboard audition failed; falling back to WAV: $error\n$stackTrace');
       }
     }
 
@@ -716,6 +745,7 @@ class ArrangementAudioBackend {
       // Start from silence and ramp in over a few milliseconds. Starting a
       // waveform at full gain can expose its non-zero phase as an audible click.
       final handle = bus.play(layer.source, volume: 0, looping: false);
+      _logAudio('fretboard voice started: midi=$midi handle=${handle.id} error=${handle.isError} valid=${_engine.getIsValidVoiceHandle(handle)} volume=${_engine.getVolume(handle)} busActive=${bus.isActive}');
       _engine.fadeScheduled(
         handle,
         attackAt,
@@ -733,6 +763,141 @@ class ArrangementAudioBackend {
     }
   }
 
+  /// Runs three short playback probes from a user gesture and logs each layer.
+  /// The probes bypass the arrangement envelope to localize source decoding,
+  /// bus routing, and scheduled playback independently.
+  Future<void> runAudioDiagnostics() async {
+    _logAudio('========== AUDIO DIAGNOSTICS START ==========');
+    AudioSource? source;
+    SoundHandle? directHandle;
+    SoundHandle? busHandle;
+    SoundHandle? scheduledHandle;
+    final engine = _engine;
+    final run = ++_diagnosticRun;
+    double? previousBusVolume;
+    try {
+      await _ensureInitialized();
+      _logAudio(
+        'engine initialized=${engine.isInitialized}, '
+        'masterVolume=$_masterVolume, '
+        'activeVoices=${engine.getActiveVoiceCount()}, '
+        'voiceCount=${engine.getVoiceCount()}',
+      );
+      source = await engine.loadMem(
+        'luma_diagnostic_c4_$run.wav',
+        strum([60]),
+        mode: LoadMode.memory,
+      );
+      _logAudio(
+        'probe source valid=${engine.isValidAudioSource(source)}, '
+        'length=${engine.getLength(source)}',
+      );
+
+      directHandle = engine.play(source, volume: .8, looping: false);
+      final directValid = !directHandle.isError &&
+          engine.getIsValidVoiceHandle(directHandle);
+      _logAudio(
+        'DIRECT play: handle=${directHandle.id}, '
+        'error=${directHandle.isError}, valid=$directValid, '
+        'volume=${directValid ? engine.getVolume(directHandle) : 'n/a'}',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      if (engine.getIsValidVoiceHandle(directHandle)) {
+        await engine.stop(
+          directHandle,
+          fadeOut: const Duration(milliseconds: 10),
+        );
+      }
+      _logAudio(
+        'DIRECT probe finished; activeVoices=${engine.getActiveVoiceCount()}',
+      );
+
+      final activeBus = _trackBuses['melody'];
+      if (activeBus == null || !activeBus.isActive) {
+        throw StateError('Melody bus is missing or inactive during diagnostics.');
+      }
+      final busMaster = activeBus.soundHandle;
+      if (busMaster != null && engine.getIsValidVoiceHandle(busMaster)) {
+        previousBusVolume = engine.getVolume(busMaster);
+        engine.setVolume(busMaster, 1);
+      }
+      busHandle = activeBus.play(source, volume: .8, looping: false);
+      final busVoiceValid = !busHandle.isError &&
+          engine.getIsValidVoiceHandle(busHandle);
+      _logAudio(
+        'BUS play: busActive=${activeBus.isActive}, '
+        'busHandle=${busMaster?.id}, busVolumeBefore=$previousBusVolume, '
+        'voice=${busHandle.id}, error=${busHandle.isError}, '
+        'valid=$busVoiceValid, '
+        'voiceVolume=${busVoiceValid ? engine.getVolume(busHandle) : 'n/a'}',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      if (engine.getIsValidVoiceHandle(busHandle)) {
+        await engine.stop(
+          busHandle,
+          fadeOut: const Duration(milliseconds: 10),
+        );
+      }
+      _logAudio(
+        'BUS probe finished; activeVoices=${engine.getActiveVoiceCount()}',
+      );
+
+      final scheduledAt =
+          engine.getEngineTime() + const Duration(milliseconds: 250);
+      scheduledHandle = activeBus.playScheduled(
+        source,
+        scheduledAt,
+        duration: const Duration(milliseconds: 600),
+        volume: .8,
+        looping: false,
+      );
+      final scheduledValid = !scheduledHandle.isError &&
+          engine.getIsValidVoiceHandle(scheduledHandle);
+      _logAudio(
+        'SCHEDULED play: at=$scheduledAt, voice=${scheduledHandle.id}, '
+        'error=${scheduledHandle.isError}, valid=$scheduledValid, '
+        'volume=${scheduledValid ? engine.getVolume(scheduledHandle) : 'n/a'}',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 950));
+      _logAudio(
+        'SCHEDULED probe finished; '
+        'valid=${engine.getIsValidVoiceHandle(scheduledHandle)}, '
+        'activeVoices=${engine.getActiveVoiceCount()}',
+      );
+    } catch (error, stackTrace) {
+      _logAudio('DIAGNOSTIC FAILED: $error\n$stackTrace');
+      rethrow;
+    } finally {
+      if (previousBusVolume != null) {
+        final busMaster = _trackBuses['melody']?.soundHandle;
+        if (busMaster != null && engine.getIsValidVoiceHandle(busMaster)) {
+          engine.setVolume(busMaster, previousBusVolume);
+        }
+      }
+      for (final handle in [directHandle, busHandle, scheduledHandle]) {
+        if (handle != null && engine.isInitialized) {
+          try {
+            if (engine.getIsValidVoiceHandle(handle)) {
+              await engine.stop(
+                handle,
+                fadeOut: const Duration(milliseconds: 10),
+              );
+            }
+          } catch (error) {
+            _logAudio('probe cleanup warning: $error');
+          }
+        }
+      }
+      if (source != null && engine.isInitialized) {
+        try {
+          await engine.disposeSource(source);
+        } catch (error) {
+          _logAudio('source cleanup warning: $error');
+        }
+      }
+      _logAudio('========== AUDIO DIAGNOSTICS END ==========');
+    }
+  }
   Future<void> dispose() async {
     await stop();
     final bank = _soundFontBank;

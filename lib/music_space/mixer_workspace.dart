@@ -16,6 +16,7 @@ class MixerWorkspace extends StatelessWidget {
     required this.onTrackVolumeChangeEnd,
     required this.onTrackMixChanged,
     required this.soundFontModule,
+    required this.onAudioDiagnostic,
   });
 
   final List<ArrangementTrack> tracks;
@@ -29,6 +30,7 @@ class MixerWorkspace extends StatelessWidget {
   final void Function(String trackId, {bool? mute, bool? isSolo})
   onTrackMixChanged;
   final Widget soundFontModule;
+  final VoidCallback onAudioDiagnostic;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -50,7 +52,16 @@ class MixerWorkspace extends StatelessWidget {
             'Кожна доріжка регулюється окремо. MASTER — фінальний рівень усього міксу після всіх доріжок.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: onAudioDiagnostic,
+              icon: const Icon(Icons.graphic_eq, size: 18),
+              label: const Text('Діагностика звуку'),
+            ),
+          ),
+          const SizedBox(height: 8),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
