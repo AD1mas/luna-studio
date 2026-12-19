@@ -820,8 +820,11 @@ class ArrangementAudioBackend {
     required int harmonic,
   }) {
     const sampleRate = 22050;
-    const cycles = 8;
+    const loopDurationSeconds = .25;
     final targetFrequency = _frequency(midi) * harmonic;
+    // Keep pitched PCM loops long enough for reliable browser decoding while
+    // preserving an exact integer number of cycles at the loop boundary.
+    final cycles = max(8, (targetFrequency * loopDurationSeconds).round());
     final frames = max(2, (sampleRate * cycles / targetFrequency).round());
     final exactFrequency = sampleRate * cycles / frames;
     final bytes = Uint8List(44 + frames * 2);
