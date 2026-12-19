@@ -231,7 +231,7 @@ class ArrangementAudioBackend {
   void _setTrackBusVolume(String trackId) {
     final bus = _trackBuses[trackId];
     final handle = bus?.soundHandle;
-    if (handle == null || !bus!.isActive || !_engine.isInitialized) return;
+    if (bus == null || handle == null || !bus.isActive || !_engine.isInitialized) return;
     final target = (_trackAudible[trackId] ?? true)
         ? (_trackVolumes[trackId] ?? 1)
         : 0.0;
