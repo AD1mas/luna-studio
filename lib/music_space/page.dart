@@ -1747,7 +1747,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                           child: _fretboardModule(
                             maxLeft: maxLeft,
                             maxTop: maxTop,
-                            availableWidth: overlayWidth - 20,
                           ),
                         ),
                       );
@@ -1921,7 +1920,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     return Chord.parse(tokens[index]);
   }
 
-  Widget _workspaceFretboard({required bool expanded, double? availableWidth}) {
+  Widget _workspaceFretboard({required bool expanded}) {
     final chord = selectedChord;
     final fingering = showChordShape && chord != null
         ? chord.shapes.first
@@ -2091,7 +2090,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   Widget _fretboardModule({
     required double maxLeft,
     required double maxTop,
-    required double availableWidth,
   }) => FretboardWorkspace(
     chordTokens: chordTokens,
     scaleLabel: ScaleDefinition.labels[scale] ?? scale.name,
@@ -2108,7 +2106,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     onFullscreen: openFretboardFullscreen,
     onChordChanged: (value) => setState(() => selectedChordIndex = value),
     scrollController: workspaceFretboardScroll,
-    fretboard: _workspaceFretboard(expanded: false, availableWidth: availableWidth),
+    fretboard: _workspaceFretboard(expanded: false),
     onDragUpdate: (delta) => _moveFretboardOverlay(
       delta,
       maxLeft: maxLeft,
