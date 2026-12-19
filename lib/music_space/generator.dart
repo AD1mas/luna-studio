@@ -376,10 +376,10 @@ class GenrePatternGenerator {
               final targetDistance = (candidate - registerTarget).abs();
               final previousDistance = previousMelodyMidi == null
                   ? 0
-                  : (candidate - previousMelodyMidi!).abs();
+                  : (candidate - previousMelodyMidi).abs();
               final directionPenalty = previousMelodyMidi == null ||
                       direction == 0 ||
-                      (candidate - previousMelodyMidi!) * direction >= 0
+                      (candidate - previousMelodyMidi) * direction >= 0
                   ? 0
                   : 2.5;
               final leapPenalty = previousMelodyMidi != null &&
@@ -399,11 +399,11 @@ class GenrePatternGenerator {
             final melodyTick = at + (beatTicks * .08).round();
             if (previousMelodyMidi != null &&
                 density > .68 &&
-                (pitch - previousMelodyMidi!).abs() >= 3 &&
+                (pitch - previousMelodyMidi).abs() >= 3 &&
                 (style == BackingStyle.acoustic ||
                     style == BackingStyle.ballad)) {
               final passing = fitMelodyToKey(
-                ((pitch + previousMelodyMidi!) / 2).round(),
+                ((pitch + previousMelodyMidi) / 2).round(),
               );
               add(
                 trackId: 'melody',
