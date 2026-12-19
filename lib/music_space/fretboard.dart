@@ -11,6 +11,7 @@ class FretboardView extends StatelessWidget {
   final bool mutedMarkers;
   final bool darkBoard;
   final double cellWidth, cellHeight;
+  final bool fitToWidth;
   final ScrollController? controller;
   final ValueChanged<int>? onNoteTap;
 
@@ -26,6 +27,7 @@ class FretboardView extends StatelessWidget {
     this.darkBoard = true,
     this.cellWidth = 49,
     this.cellHeight = 37,
+    this.fitToWidth = false,
     this.controller,
     this.onNoteTap,
   });
@@ -43,10 +45,19 @@ class FretboardView extends StatelessWidget {
         : Theme.of(context).colorScheme.onSurfaceVariant;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final desiredWidth = 42 + (frets + 1) * cellWidth;
-        final boardWidth = desiredWidth < constraints.maxWidth
+        final availableWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : 42 + (frets + 1) * cellWidth;
+        final fittedCellWidth = fitToWidth
+            ? ((availableWidth - 42) / (frets + 1)).clamp(12.0, cellWidth).toDouble()
+            : cellWidth;
+        final fittedCellHeight = fitToWidth
+            ? (fittedCellWidth * .92).clamp(22.0, 42.0).toDouble()
+            : cellHeight;
+        final desiredWidth = 42 + (frets + 1) * fittedCellWidth;
+        final boardWidth = desiredWidth < availableWidth
             ? desiredWidth
-            : constraints.maxWidth;
+            : availableWidth;
         return Container(
           width: boardWidth,
           padding: const EdgeInsets.all(8),
@@ -61,7 +72,7 @@ class FretboardView extends StatelessWidget {
                   const SizedBox(height: 24, width: 26),
                   for (var s = 5; s >= 0; s--)
                     SizedBox(
-                      height: cellHeight,
+                      height: fittedCellHeight,
                       width: 26,
                       child: Center(
                         child: Text(
@@ -85,7 +96,7 @@ class FretboardView extends StatelessWidget {
                           children: [
                             for (var fret = 0; fret <= frets; fret++)
                               SizedBox(
-                                width: cellWidth,
+                                width: fittedCellWidth,
                                 height: 24,
                                 child: Center(
                                   child: Text(
@@ -100,7 +111,7 @@ class FretboardView extends StatelessWidget {
                           Row(
                             children: [
                               for (var fret = 0; fret <= frets; fret++)
-                                _cell(context, s, fret, cell, muted),
+                                _cell(context, s, fret, cell, muted, fittedCellWidth, fittedCellHeight),
                             ],
                           ),
                       ],
@@ -121,6 +132,8 @@ class FretboardView extends StatelessWidget {
     int fret,
     Color cell,
     Color muted,
+    double cellWidth,
+    double cellHeight,
   ) {
     final midi = tuning[stringIndex] + fret;
     final pitch = midi % 12;
@@ -156,7 +169,9 @@ class FretboardView extends StatelessWidget {
             ),
             if (selected)
               CircleAvatar(
-                radius: cellHeight < 40 ? 14 : 15,
+                radius: (cellHeight < 40 ? 14.0 : 15.0)
+                    .clamp(1.0, (cellWidth - 2) / 2)
+                    .clamp(1.0, (cellHeight - 2) / 2),
                 backgroundColor: isRoot
                     ? const Color(0xffa6d6bd)
                     : const Color(0xffe5c18d),
@@ -164,14 +179,16 @@ class FretboardView extends StatelessWidget {
                   notes[pitch],
                   style: TextStyle(
                     color: const Color(0xff25212b),
-                    fontSize: cellHeight < 40 ? 11 : 12,
+                    fontSize: (cellHeight < 40 ? 11.0 : 12.0).clamp(7.0, cellWidth * .52),
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               )
             else if (showMutedNotes && highlightPitchClasses != null)
               CircleAvatar(
-                radius: cellHeight < 40 ? 14 : 15,
+                radius: (cellHeight < 40 ? 14.0 : 15.0)
+                    .clamp(1.0, (cellWidth - 2) / 2)
+                    .clamp(1.0, (cellHeight - 2) / 2),
                 backgroundColor: const Color(0xff77727d).withValues(alpha: .42),
                 child: Text(
                   notes[pitch],
