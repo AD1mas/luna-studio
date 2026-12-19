@@ -46,6 +46,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   int playheadTick = 0;
   final ValueNotifier<int> _playheadPosition = ValueNotifier<int>(0);
   bool playing = false;
+  bool _seeking = false;
   bool looping = true;
   bool minorMode = true;
   bool automaticKey = false;
@@ -167,7 +168,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     if (_positionTimer != null) return;
     _positionTimer = Timer.periodic(const Duration(milliseconds: 100), (_) {
       final current = arrangement;
-      if (!mounted || !playing || current == null) return;
+      if (!mounted || !playing || current == null || _seeking) return;
       final position = audio.positionTick;
       if (!audio.isPlaying) {
         _stopPositionUpdates();
@@ -1386,6 +1387,36 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     }
   }
 
+  int _tickFromProgress(MusicArrangement current, double progress) {
+    final fraction = progress.clamp(0.0, 1.0);
+    return (current.loopStartTick +
+            fraction * (current.loopEndTick - current.loopStartTick))
+        .round()
+        .clamp(current.loopStartTick, current.loopEndTick - 1);
+  }
+
+  Future<void> _seekToTick(int requestedTick) async {
+    final current = arrangement;
+    if (current == null || arrangementDirty) return;
+    final target = requestedTick
+        .clamp(current.loopStartTick, current.loopEndTick - 1)
+        .toInt();
+    _seeking = false;
+    if (playing) {
+      await _restartPlayback(
+        updated: current,
+        fromTick: target,
+        useLoop: looping,
+      );
+    } else {
+      setState(() {
+        resumeTick = target;
+        playheadTick = target;
+        _playheadPosition.value = target;
+      });
+    }
+  }
+
   Future<void> _restartPlayback({
     required MusicArrangement updated,
     required int fromTick,
@@ -2382,6 +2413,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     chordsConfirmed: chordsConfirmed,
     arrangementDirty: arrangementDirty,
     playheadPosition: _playheadPosition,
+    onSeek: _seekToTick,
     defaultTracks: defaultTracks,
     trackColor: _trackColor,
   );
@@ -2440,8 +2472,61 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             style: Theme.of(context).textTheme.labelMedium,
           ),
           const SizedBox(height: 4),
-          LinearProgressIndicator(value: canPlay ? progress : 0),
-          const SizedBox(height: 2),
+          if (songSections.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 5, bottom: 1),
+              child: Row(
+                children: [
+                  for (final section in songSections)
+                    Expanded(
+                      flex: section.segments.fold<int>(
+                        0,
+                        (sum, segment) => sum + segment.durationBars,
+                      ).clamp(1, 128).toInt(),
+                      child: Tooltip(
+                        message: section.name,
+                        child: Container(
+                          height: 5,
+                          margin: const EdgeInsets.symmetric(horizontal: 1),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.primary
+                                .withValues(alpha: .62),
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              trackHeight: 2,
+              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
+              overlayShape: const RoundSliderOverlayShape(overlayRadius: 9),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Slider(
+              value: canPlay ? progress : 0,
+              min: 0,
+              max: 1,
+              onChanged: canPlay
+                  ? (value) {
+                      final target = _tickFromProgress(current, value);
+                      _seeking = true;
+                      resumeTick = target;
+                      playheadTick = target;
+                      _playheadPosition.value = target;
+                    }
+                  : null,
+              onChangeEnd: canPlay
+                  ? (value) => unawaited(
+                      _seekToTick(_tickFromProgress(current, value)),
+                    )
+                  : null,
+            ),
+          ),
+          const SizedBox(height: 1),
           Text(
             '${_formatDuration((tick - current.loopStartTick) * 60 / (current.ticksPerQuarter * current.bpm))} · ${current.bpm} BPM · ${current.meterNumerator}/${current.meterDenominator}',
             style: Theme.of(context).textTheme.labelSmall,
