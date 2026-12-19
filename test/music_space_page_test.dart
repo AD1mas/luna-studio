@@ -101,12 +101,10 @@ void main() {
       );
       expect(find.text('ТАЙМЛАЙН КОМПОЗИЦІЇ'), findsOneWidget);
       expect(find.text('Фінальний приспів'), findsWidgets);
-      await tester.scrollUntilVisible(
-        find.text('Сегменти · 1').first,
-        180,
-        scrollable: mainScrollable,
-      );
-      await tester.tap(find.text('Сегменти · 1').first);
+      final segmentsTile = find.text('Сегменти · 1').first;
+      await tester.ensureVisible(segmentsTile);
+      await tester.pumpAndSettle();
+      await tester.tap(segmentsTile);
       await tester.pumpAndSettle();
       expect(find.text('ГАРМОНІЯ'), findsWidgets);
 
