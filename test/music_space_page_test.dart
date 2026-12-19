@@ -35,11 +35,17 @@ void main() {
       final mainScrollable = find.byType(Scrollable).first;
       expect(find.text('120'), findsOneWidget);
       expect(find.text('Гармонію не обрано'), findsOneWidget);
+      // The fretboard is available as a floating window even before it is
+      // pinned or opened manually. Hide it here so the workspace test can
+      // exercise the underlying controls without an overlay intercepting taps.
+      expect(find.text('Гітарний гриф'), findsOneWidget);
+      await tester.tap(find.byTooltip('Приховати гриф'));
+      await tester.pumpAndSettle();
       expect(find.text('Гітарний гриф'), findsNothing);
       await tester.tap(find.byTooltip('Показати гриф'));
       await tester.pumpAndSettle();
       expect(find.text('Гітарний гриф'), findsOneWidget);
-      final fretboardDragHandle = find.text('Перетягни');
+      final fretboardDragHandle = find.text('Гітарний гриф');
       final initialFretboardPosition = tester.getTopLeft(fretboardDragHandle);
       await tester.drag(fretboardDragHandle, const Offset(48, 36));
       await tester.pumpAndSettle();
