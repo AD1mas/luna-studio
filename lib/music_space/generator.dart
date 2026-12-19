@@ -253,14 +253,6 @@ class GenrePatternGenerator {
                 bar == barsPerChord - 1 &&
                 beat == beatsPerBar - 1 &&
                 chordIndex < chords.length - 1;
-            final nextBassRoot = chordIndex < chords.length - 1
-                ? 36 +
-                    (chords[chordIndex + 1].bass ??
-                        chords[chordIndex + 1].root)
-                : bassRoot;
-            final approach = nextBassRoot > bassRoot
-                ? nextBassRoot - 1
-                : nextBassRoot + 1;
             add(
               trackId: 'bass',
               startTick: at,
@@ -284,6 +276,11 @@ class GenrePatternGenerator {
 
           // A dedicated pickup note leads chromatically into the next chord.
           if (bassPickup) {
+            final nextBassRoot = 36 +
+                (chords[chordIndex + 1].bass ?? chords[chordIndex + 1].root);
+            final approach = nextBassRoot > bassRoot
+                ? nextBassRoot - 1
+                : nextBassRoot + 1;
             add(
               trackId: 'bass',
               startTick: at,
