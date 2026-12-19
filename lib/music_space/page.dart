@@ -56,7 +56,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   bool showLikelyKey = true;
   bool arrangementDirty = true;
   double fretboardZoom = 1;
-  final ValueNotifier<bool> _showFretboard = ValueNotifier<bool>(true);
+  final ValueNotifier<bool> _showFretboard = ValueNotifier<bool>(false);
   List<KeyCandidate> keyCandidates = [];
   bool showScaleOnly = true;
   bool showChordShape = false;
@@ -1676,7 +1676,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           ValueListenableBuilder<bool>(
             valueListenable: _showFretboard,
             builder: (context, visible, _) => IconButton(
-              tooltip: visible ? 'Приховати гриф' : 'Показати гриф',
+              tooltip: visible ? 'Вимкнути гриф' : 'Увімкнути гриф',
               onPressed: () => _showFretboard.value = !visible,
               icon: Icon(visible ? Icons.visibility : Icons.visibility_off,
                 color: visible ? Theme.of(context).colorScheme.primary : null),
@@ -1695,10 +1695,11 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           final overlayWidth = (baseOverlayWidth * fretboardZoom)
               .clamp(minOverlayWidth, maxOverlayWidth)
               .toDouble();
-          final overlayHeight = (overlayWidth * .9)
-              .clamp(260.0, 480.0)
-              .clamp(1.0, constraints.maxHeight)
-              .toDouble();
+          final noteCellWidth = ((overlayWidth - 20 - 42) / 13)
+              .clamp(12.0, 48.0 * fretboardZoom).toDouble();
+          final noteCellHeight = (noteCellWidth * .92).clamp(22.0, 42.0);
+          final overlayHeight = (126 + noteCellHeight * 6)
+              .clamp(1.0, constraints.maxHeight).toDouble();
           final maxLeft = (constraints.maxWidth - overlayWidth)
               .clamp(0.0, double.infinity).toDouble();
           final maxTop = (constraints.maxHeight - overlayHeight)
@@ -2091,7 +2092,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     required double maxTop,
   }) => FretboardWorkspace(
     chordTokens: chordTokens,
-    scaleLabel: '${roots[root]} ${minorMode ? 'мінор' : 'мажор'}',
+    keyLabel: '${roots[root]} ${minorMode ? 'мінор' : 'мажор'}',
+    scale: scale,
+    onScaleChanged: (value) => setState(() => scale = value),
     selectedChordIndex: selectedChordIndex,
     fretboardZoom: fretboardZoom,
     canZoomOut: fretboardZoom > .8,
