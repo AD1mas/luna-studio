@@ -25,7 +25,6 @@ class SongStructureGenerator {
       throw ArgumentError.value(chords, 'chords', 'At least one valid chord is required.');
     }
 
-    final random = math.Random(seed);
     final variation = seed.abs() % 3;
     final specs = <_SectionSpec>[
       const _SectionSpec('intro', 'Інтро', SongSectionRole.intro, .28, .18, .28, 4, MelodicMotion.sparse),
@@ -67,7 +66,7 @@ class SongStructureGenerator {
   ) {
     final bars = spec.bars == 4 ? barsPerSection : spec.bars;
     final totalTicks = bars * ticksPerBar;
-    final chordCount = math.min(progression.length, math.min(4, bars));
+    final chordCount = math.min(progression.length, math.min(4, bars)).toInt();
     final harmony = <HarmonyEvent>[
       for (var index = 0; index < chordCount; index++)
         HarmonyEvent(
