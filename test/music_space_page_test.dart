@@ -48,6 +48,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Гітарний гриф'), findsOneWidget);
       expect(find.text('Налаштування'), findsNothing);
+      expect(find.text('A мінор'), findsOneWidget);
       final fretboardWindow = find.byType(FretboardWorkspace);
       final windowWidthBeforeZoom = tester.getSize(fretboardWindow).width;
       final fretboardScroll = find.descendant(
