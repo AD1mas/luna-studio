@@ -1,6 +1,6 @@
-# Архітектура Luna Studio · підготовка 0.5.0
+# Архітектура Luna Studio · 0.5.3
 
-Документ описує архітектуру робочої гілки підготовки 0.5.0; відмінності від стабільної `main` позначено в розділах про музичну майстерню. Погоджені майбутні напрямки позначені окремо. Розділи з позначкою **План** не є реалізованим кодом.
+Документ описує архітектуру робочої гілки PR #23 відносно стабільної `main` (0.5.2). Реалізований стан і плани розділено явно; розділи з позначкою **План** не є реалізованим кодом. Hosting-експеримент AudioWorklet у цій гілці ще очікує CI та production-перевірки.
 
 ## 1. Загальна структура
 
@@ -452,7 +452,7 @@ The music workspace is now a modular backing-track workbench rather than a DAW a
 
 ### Realtime audio backend
 - `ArrangementAudioBackend` uses the upgraded `flutter_soloud` 5.6.x stack. It initializes a shared SoLoud engine, caches additive sine-harmonic sources per instrument/pitch, and schedules voices with `playScheduled` against the engine clock. Bass uses a fundamental plus a quiet second harmonic; harmony and melody use three harmonic layers with different gains. Kick/snare/hat are generated one-shots using the legacy generator's synthesis formulas.
-- A 500 ms look-ahead window is replenished by a lightweight 40 ms scheduler. The timer does not determine the sound's actual onset; the audio engine clock does.
+- A 1.4 s engine-clock look-ahead is replenished by a self-rescheduling 100 ms scheduler. Each scheduler pass advances at most 250 ms of arrangement time and yields between synchronous batches; asynchronous SoundFont loads are awaited only when needed. The timer does not determine the sound's actual onset; the audio engine clock does.
 - Stop/restart invalidates the current scheduling generation and waits for any in-flight look-ahead batch before fading its voices. This prevents late async voice creation from an old track mix after mute/solo or restart.
 - The Flutter playhead uses a notifier instead of rebuilding the complete workspace at every 100 ms position update.
 - Waveform sources are shared by MIDI pitch and harmonic index across track kinds. The scheduler caches the audible-track map at start and advances a sorted event cursor, avoiding repeated source creation and track-filter scans.
@@ -462,9 +462,11 @@ The music workspace is now a modular backing-track workbench rather than a DAW a
 - The old `BackingTrackEngine.render` and `ArrangementPcmRenderer` remain for legacy compatibility and offline rendering tests; neither is used for normal generator playback.
 
 ### Web and platform constraints
-- `web/index.html` loads the SoLoud Web scripts required by the current `flutter_soloud` 5.6.x package before deferred Flutter bootstrap, preserving script execution order.
-- SoLoud 4.1.7 uses its single-threaded Web WASM path and does not require COOP/COEP. AudioWorklet rendering is not part of this pinned version; a later upgrade can evaluate it separately.
-- CI can verify Web compilation, but actual output quality, latency, browser/device behavior and Android audio routing still require manual tests on real devices.
+- `web/index.html` loads the single `flutter_soloud 5.6.0` bootstrap script, `assets/packages/flutter_soloud/web/init_soloud.js`, before deferred Flutter bootstrap. The package detects cross-origin isolation and selects its multi-threaded WASM AudioWorklet renderer when available; it falls back to the single-threaded renderer otherwise.
+- Firebase Hosting sends `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`. The browser diagnostic in `index.html` reports `crossOriginIsolated` and `SharedArrayBuffer` availability. These headers are a hosting/runtime requirement, not a Dart audio-engine switch.
+- AudioWorklet moves SoLoud's realtime audio rendering/mixing away from the browser UI thread. It does not move the Dart arrangement scheduler, Flutter widget work, or timeline painting to a worker. UI timeline jank remains a separate profiling/optimization task.
+- COOP can sever the cross-origin popup/opener relationship used by Firebase `signInWithPopup`. The current popup flow is intentionally unchanged for the first deployed experiment; Google login is an explicit production regression test. Cross-origin no-CORS resources may also be blocked by COEP unless they opt in with CORS/CORP.
+- CI can verify the hosting configuration and Web compilation, but actual AudioWorklet selection, output quality, latency, login, resource loading, browser/device behavior and Android audio routing still require manual tests.
 
 
 ---
@@ -672,3 +674,25 @@ Backing Studio залишається інтегрованим у Music Space, �
 9. Провести ручну перевірку звучання й продуктивності на цільових платформах.
 
 Критерій завершення першого етапу: користувач може створити один музичний сегмент із заданою гармонією, отримати музично переконливі незалежні партії, вручну скоригувати їх розміщення, прослухати весь сегмент або його частину та зберегти/відкрити точну копію без втрати налаштувань і подій.
+
+
+# 12. Song-level Backing Generator · погоджена цільова архітектура
+
+Актуальна деталізована модель наступного етапу винесена в `MUSIC_SPACE_ARCHITECTURE.md`. Вона уточнює попередню сегментну концепцію: цільовий продукт генерує повноцінну структуру пісні з секціями й вкладеними сегментами, а не лише один незалежний loop.
+
+Ключові рішення:
+- три робочі режими: **Таймлайн сегментів**, **Повна звукова доріжка**, **Інструменти**;
+- ієрархія `BackingProject → SongSection → MusicalSegment → HarmonyEvent`;
+- тональність є джерелом істини для автоматичної гармонії, мелодії та майбутнього грифа;
+- жанровий профіль і роль секції визначають поведінку, щільність, регістр і розвиток партій;
+- генерація/регенерація доступна на рівні композиції, секції, сегмента й окремої партії;
+- lock/freeze захищає вдалі партії; snapshot зберігає фактичні події, а не лише seed;
+- старий sequence codec v1 має відкриватися через явну міграцію без втрати даних;
+- генерація не належить нижньому transport dock; кнопки розташовуються біля відповідних об'єктів;
+- drag-sort та вільне x/y-позиціювання модулів відхилені.
+
+Цей розділ і `MUSIC_SPACE_ARCHITECTURE.md` є актуальним design contract для наступної реалізації. Старі розділи 10–11 описують попередні етапи й залишаються історичним контекстом.
+
+
+### Workspace navigation (0.5.3)
+The backing workspace uses three explicit page-level views: section timeline, full arrangement timeline, and instruments/settings. Panels are no longer user-reorderable or width-resizable; each view owns a predictable responsive vertical layout. Generation is a contextual workspace action and is intentionally excluded from the persistent transport dock.

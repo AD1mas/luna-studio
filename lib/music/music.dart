@@ -287,8 +287,13 @@ Uint8List clickSample(int midi) {
   return data.buffer.asUint8List();
 }
 
-Uint8List strum(List<int> midi) {
-  const rate = 22050, n = rate * 2;
+Uint8List strum(
+  List<int> midi, {
+  Duration duration = const Duration(seconds: 2),
+}) {
+  const rate = 22050;
+  final n = rate * duration.inMicroseconds ~/ Duration.microsecondsPerSecond;
+  if (n < 1) throw ArgumentError.value(duration, 'duration');
   final data = ByteData(44 + 2 * n);
   void word(int i, int x) => data.setUint32(i, x, Endian.little);
   void half(int i, int x) => data.setUint16(i, x, Endian.little);
@@ -305,6 +310,27 @@ Uint8List strum(List<int> midi) {
   half(34, 16);
   word(36, 0x61746164);
   word(40, 2 * n);
+  // One-note backing voices are the hot path. Render directly into the
+  // WAV buffer instead of allocating a Float64 mix and making a second pass
+  // for peak normalization. The harmonic sum is bounded below the 16-bit
+  // clipping threshold at the existing single-note gain.
+  if (midi.length == 1) {
+    final w = 2 * pi * 440 * pow(2, (midi.single - 69) / 12) / rate;
+    for (var i = 0; i < n; i++) {
+      final t = i / rate;
+      final x = w * i;
+      final wave = sin(x) + .34 * sin(2 * x) + .14 * sin(3 * x);
+      final envelope = min(1, t * 200) * exp(-3 * t);
+      final fadeOut = min(1.0, (n - i) / (rate * .08));
+      final sample = (wave * envelope * 13000 * fadeOut)
+          .round()
+          .clamp(-32768, 32767)
+          .toInt();
+      half(44 + i * 2, sample & 65535);
+    }
+    return data.buffer.asUint8List();
+  }
+
   final mix = Float64List(n);
   for (var j = 0; j < midi.length; j++) {
     final w = 2 * pi * 440 * pow(2, (midi[j] - 69) / 12) / rate;

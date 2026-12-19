@@ -33,3 +33,41 @@
 4. Only after platform testing, consider SoundFont presets, optional export capture and a native AudioWorklet upgrade.
 
 **Status update (2026-12-17):** `flutter_soloud: ^4.1.7` is now added and `ArrangementAudioBackend` schedules per-note voices against the SoLoud engine clock. The generator UI uses this realtime path; `ArrangementPcmRenderer` remains for offline preview/export tests. Current voices are procedural waveforms plus generated drum one-shots, not SoundFont presets. SoundFont Kit is not yet integrated.
+
+
+## 2026-12-18 — Song-level backing generation
+
+**Decision:** The primary goal of Music Space is a generated backing arrangement that develops across a complete song, not a static four-chord loop.
+
+- Use three primary views: Segment Timeline, Full Sound Track, and Tools.
+- Model song sections (intro, verse, pre-chorus, chorus, bridge, transitions, outro, etc.) containing one or more independently sized musical segments.
+- Key/tonality is the source of truth for automatic chord generation and melodic constraints. Chords may also be entered/edited manually. Key detection remains an explicit suggestion, never a silent overwrite of a manual key.
+- Genre/style and section role jointly shape harmony, groove, bass, voicing, melody, density, register, tension and transitions.
+- Support regeneration at project, section, segment and individual-part scope. Locked/frozen parts survive unrelated regeneration.
+- Distinguish generation templates from exact backing snapshots; snapshots store actual events as well as seeds and settings.
+- Keep generation controls out of the bottom transport dock. Place them with the project/section/segment/part they affect.
+- Remove drag sorting; do not replace it with free x/y module positioning. Keep the fretboard in its current context for this phase; later it should consume the shared tonal context.
+- Update architecture and project documentation before changing domain code or UI.
+
+
+### 0.5.3 workspace interaction
+- Remove drag-sort and free positioning from the backing workspace; navigation between the three primary views is explicit and stable.
+- Keep generation controls with the song/segment editing context, not in the always-visible transport.
+- Keep transport limited to playback, stop, progress, loop and save controls; adapt it to narrow screens without horizontal overflow.
+
+
+## 2026-12-18 — Backing Studio UX та продуктивність
+
+**Decision:** Після поточного song-level етапу стабілізувати робочий простір за окремою погодженою специфікацією `MUSIC_SPACE_UX_PLAN.md`. Документування вимог передує реалізації.
+
+- 120 BPM є початковим значенням лише для нової генерації пісень і нових backing-проєктів. Існуючі пісні та збережені snapshots не переписуються.
+- Гриф закритий за замовчуванням, бере гаму зі спільного тонального контексту проєкту, має компактніше компонування та більший мінімальний розмір. Налаштування розташовуються праворуч і розгортаються вертикально, не зсуваючи гриф.
+- Перед оптимізацією грифа вимірюються затримки workspace та rebuild/frame behavior; оптимізація спрямована на підтверджені гарячі місця.
+- Сегменти показуються inline всередині карток частин композиції. Наявне меню редагування сегментів залишається без змін.
+- Повна звукова доріжка показує маркери частин композиції. Її playhead використовує спільний стан transport із нижнім програвачем.
+- Картка проєкту має фіксований порядок: тональність, кількість акордів, акорди, BPM, розмір, структура частин.
+- Підтвердження гармонії має три окремі стани: не обрано, не підтверджено після змін, підтверджено.
+- «Ймовірна тональність» належить до контексту налаштувань «Гармонія», поруч із категорією та тональністю. Вимкнення програмної підказки лише приглушує її відображення й не змінює музичні дані.
+- Підсвічування активної частини/сегмента під час відтворення додається лише якщо воно не створює зайвих глобальних rebuild-ів або відчутного навантаження.
+- Генераційні параметри не видаляються без перевірки їхнього реального впливу на музичний результат; складніші налаштування можна згрупувати окремо.
+- Реалізація ведеться в поточній feature-гілці PR #23; `main` та merge залишаються під контролем автора.

@@ -114,6 +114,12 @@ extension _StudioLibraryView on _StudioState {
                     itemCount: rows.length,
                     itemBuilder: (_, index) {
                       final track = rows[index];
+                      final openedAt = DateTime.fromMillisecondsSinceEpoch(
+                        track.lastOpened,
+                      );
+                      final status = track.lastOpened == 0
+                          ? stateOf(track)
+                          : 'Відкрито ${openedAt.hour.toString().padLeft(2, '0')}:${openedAt.minute.toString().padLeft(2, '0')} (${openedAt.day.toString().padLeft(2, '0')}.${openedAt.month.toString().padLeft(2, '0')}.${openedAt.year})';
                       return ListTile(
                         dense: true,
                         selected: identical(selected, track),
@@ -129,13 +135,39 @@ extension _StudioLibraryView on _StudioState {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        subtitle: Text(
-                          track.lastOpened == 0
-                              ? stateOf(track)
-                              : 'Відкрито ${DateTime.fromMillisecondsSinceEpoch(track.lastOpened).hour.toString().padLeft(2, '0')}:${DateTime.fromMillisecondsSinceEpoch(track.lastOpened).minute.toString().padLeft(2, '0')} (${DateTime.fromMillisecondsSinceEpoch(track.lastOpened).day.toString().padLeft(2, '0')}.${DateTime.fromMillisecondsSinceEpoch(track.lastOpened).month.toString().padLeft(2, '0')}.${DateTime.fromMillisecondsSinceEpoch(track.lastOpened).year})',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: context.soft, fontSize: 11),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Жанр · ${songGenreLabel(track.song.genre)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: context.violet,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              'Тональність · ${_librarySongKeyLabel(track.song)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: context.soft,
+                                fontSize: 11,
+                              ),
+                            ),
+                            Text(
+                              status,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: context.soft,
+                                fontSize: 10,
+                              ),
+                            ),
+                          ],
                         ),
                         onTap: () {
                           closeDrawer();
@@ -494,4 +526,27 @@ extension _StudioLibraryView on _StudioState {
       ],
     ),
   );
+}
+
+String _librarySongKeyLabel(Song song) {
+  const roots = [
+    'C',
+    'C♯',
+    'D',
+    'D♯',
+    'E',
+    'F',
+    'F♯',
+    'G',
+    'G♯',
+    'A',
+    'A♯',
+    'B',
+  ];
+  final root = song.keyRoot;
+  final mode = song.keyMode;
+  if (root == null || mode == null || root < 0 || root > 11) {
+    return 'Не задана';
+  }
+  return '${roots[root]} ${mode == MusicalMode.major ? 'мажор' : 'мінор'}';
 }

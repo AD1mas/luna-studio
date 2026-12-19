@@ -2,28 +2,35 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import 'arrangement.dart';
+import 'song_project.dart';
 
 class ArrangementTimeline extends StatelessWidget {
   const ArrangementTimeline({
     super.key,
+    this.title = 'ТАЙМЛАЙН КОМПОЗИЦІЇ',
     required this.arrangement,
+    required this.sections,
     required this.chordTokens,
     required this.meter,
     required this.meterDenominator,
     required this.chordsConfirmed,
     required this.arrangementDirty,
     required this.playheadPosition,
+    required this.onSeek,
     required this.defaultTracks,
     required this.trackColor,
   });
 
+  final String title;
   final MusicArrangement? arrangement;
+  final List<SongSection> sections;
   final List<String> chordTokens;
   final int meter;
   final int meterDenominator;
   final bool chordsConfirmed;
   final bool arrangementDirty;
   final ValueListenable<int> playheadPosition;
+  final ValueChanged<int> onSeek;
   final List<ArrangementTrack> defaultTracks;
   final Color Function(ArrangementTrackKind kind) trackColor;
 
@@ -47,7 +54,7 @@ class ArrangementTimeline extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'ТАЙМЛАЙН СЕГМЕНТА',
+                      title,
                       style: Theme.of(context).textTheme.labelLarge?.copyWith(
                         letterSpacing: .8,
                         fontWeight: FontWeight.w800,
@@ -65,7 +72,32 @@ class ArrangementTimeline extends StatelessWidget {
                 'Тут ти зможеш бачити й змінювати розміщення кожної партії.',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
+              if (sections.isNotEmpty)
+                _sectionMarkerStrip(
+                  context,
+                  sections,
+                  sections.fold<int>(
+                    0,
+                    (sum, section) =>
+                        sum +
+                        section.segments.fold<int>(
+                          0,
+                          (s, segment) => s + segment.durationBars,
+                        ),
+                  ),
+                  sections.fold<int>(
+                        0,
+                        (sum, section) =>
+                            sum +
+                            section.segments.fold<int>(
+                              0,
+                              (s, segment) => s + segment.durationBars,
+                            ),
+                      ) *
+                      96.0,
+                ),
+              const SizedBox(height: 10),
               if (chordTokens.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -79,34 +111,26 @@ class ArrangementTimeline extends StatelessWidget {
                         ),
                       ),
                       Expanded(
-                        child: Row(
+                        child: Wrap(
+                          spacing: 4,
+                          runSpacing: 4,
                           children: [
                             for (final chord in chordTokens)
-                              Expanded(
-                                child: Container(
-                                  margin: const EdgeInsets.symmetric(
-                                    horizontal: 2,
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 5,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primaryContainer,
-                                    borderRadius: BorderRadius.circular(5),
-                                  ),
-                                  child: Center(
-                                    child: Text(
-                                      chord,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelSmall
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                    ),
-                                  ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.primaryContainer,
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
+                                child: Text(
+                                  chord,
+                                  style: Theme.of(context).textTheme.labelSmall
+                                      ?.copyWith(fontWeight: FontWeight.w700),
                                 ),
                               ),
                           ],
@@ -217,8 +241,8 @@ class ArrangementTimeline extends StatelessWidget {
                   Expanded(
                     child: Text(
                       chordsConfirmed
-                          ? 'Сегмент готовий до створення.'
-                          : 'Підтверди гармонію, щоб підготувати сегмент.',
+                          ? 'Композиція готова до генерації.'
+                          : 'Підтверди гармонію та створи повну композицію.',
                       style: Theme.of(context).textTheme.labelMedium,
                     ),
                   ),
@@ -259,7 +283,7 @@ class ArrangementTimeline extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'ТАЙМЛАЙН СЕГМЕНТА',
+                    title,
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
                       letterSpacing: .8,
                       fontWeight: FontWeight.w800,
@@ -275,7 +299,7 @@ class ArrangementTimeline extends StatelessWidget {
             const SizedBox(height: 5),
             Text(
               arrangementDirty
-                  ? 'Параметри змінилися. Створи оновлений сегмент, щоб застосувати їх.'
+                  ? 'Параметри змінилися. Створи композицію повторно, щоб застосувати їх.'
                   : 'Горизонтальна сітка: такти → долі → шістнадцяті. Прокручуй, щоб оглянути весь сегмент.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
@@ -287,7 +311,7 @@ class ArrangementTimeline extends StatelessWidget {
                   width: 76,
                   child: Column(
                     children: [
-                      const SizedBox(height: 22),
+                      SizedBox(height: sections.isEmpty ? 22 : 56),
                       for (final track in current.tracks)
                         SizedBox(
                           height: 34,
@@ -311,6 +335,21 @@ class ArrangementTimeline extends StatelessWidget {
                       width: timelineWidth,
                       child: Column(
                         children: [
+                          if (sections.isNotEmpty)
+                            _sectionMarkerStrip(
+                              context,
+                              sections,
+                              sections.fold<int>(
+                                0,
+                                (sum, section) =>
+                                    sum +
+                                    section.segments.fold<int>(
+                                      0,
+                                      (s, segment) => s + segment.durationBars,
+                                    ),
+                              ),
+                              timelineWidth,
+                            ),
                           SizedBox(
                             height: 22,
                             child: Row(
@@ -333,57 +372,73 @@ class ArrangementTimeline extends StatelessWidget {
                               ],
                             ),
                           ),
-                          SizedBox(
-                            height: current.tracks.length * 34.0,
-                            child: Stack(
-                              children: [
-                                Column(
-                                  children: [
-                                    for (final track in current.tracks)
-                                      Padding(
-                                        padding: const EdgeInsets.only(
-                                          bottom: 2,
-                                        ),
-                                        child: SizedBox(
-                                          height: 32,
-                                          child: RepaintBoundary(
-                                            child: CustomPaint(
-                                              size: Size(timelineWidth, 32),
-                                              painter: _TrackLanePainter(
-                                                notes:
-                                                    notesByTrack[track.id] ??
-                                                    const <ArrangementNote>[],
-                                                loopStart:
-                                                    current.loopStartTick,
-                                                loopEnd: current.loopEndTick,
-                                                ticksPerBar:
-                                                    current.ticksPerBar,
-                                                stepsPerBar: stepsPerBar,
-                                                stepsPerBeat: stepsPerBeat,
-                                                color: trackColor(track.kind),
+                          GestureDetector(
+                            behavior: HitTestBehavior.translucent,
+                            onTapUp: (details) {
+                              final fraction =
+                                  (details.localPosition.dx / timelineWidth)
+                                      .clamp(0.0, 1.0);
+                              onSeek(
+                                current.loopStartTick +
+                                    (fraction *
+                                            (current.loopEndTick -
+                                                current.loopStartTick))
+                                        .round(),
+                              );
+                            },
+                            child: SizedBox(
+                              height: current.tracks.length * 34.0,
+                              child: Stack(
+                                children: [
+                                  Column(
+                                    children: [
+                                      for (final track in current.tracks)
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            bottom: 2,
+                                          ),
+                                          child: SizedBox(
+                                            height: 32,
+                                            child: RepaintBoundary(
+                                              child: CustomPaint(
+                                                size: Size(timelineWidth, 32),
+                                                painter: _TrackLanePainter(
+                                                  notes:
+                                                      notesByTrack[track.id] ??
+                                                      const <ArrangementNote>[],
+                                                  loopStart:
+                                                      current.loopStartTick,
+                                                  loopEnd: current.loopEndTick,
+                                                  ticksPerBar:
+                                                      current.ticksPerBar,
+                                                  stepsPerBar: stepsPerBar,
+                                                  stepsPerBeat: stepsPerBeat,
+                                                  color: trackColor(track.kind),
+                                                ),
                                               ),
                                             ),
                                           ),
                                         ),
-                                      ),
-                                  ],
-                                ),
-                                Positioned.fill(
-                                  child: ValueListenableBuilder<int>(
-                                    valueListenable: playheadPosition,
-                                    builder: (context, tick, _) =>
-                                        RepaintBoundary(
-                                          child: CustomPaint(
-                                            painter: _PlayheadPainter(
-                                              loopStart: current.loopStartTick,
-                                              loopEnd: current.loopEndTick,
-                                              playheadTick: tick,
+                                    ],
+                                  ),
+                                  Positioned.fill(
+                                    child: ValueListenableBuilder<int>(
+                                      valueListenable: playheadPosition,
+                                      builder: (context, tick, _) =>
+                                          RepaintBoundary(
+                                            child: CustomPaint(
+                                              painter: _PlayheadPainter(
+                                                loopStart:
+                                                    current.loopStartTick,
+                                                loopEnd: current.loopEndTick,
+                                                playheadTick: tick,
+                                              ),
                                             ),
                                           ),
-                                        ),
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ],
@@ -415,6 +470,59 @@ class ArrangementTimeline extends StatelessWidget {
       ),
     );
   }
+}
+
+Widget _sectionMarkerStrip(
+  BuildContext context,
+  List<SongSection> sections,
+  int totalBars,
+  double timelineWidth,
+) {
+  if (sections.isEmpty || totalBars <= 0) return const SizedBox.shrink();
+  final colors = Theme.of(context).colorScheme;
+  return SizedBox(
+    height: 34,
+    child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: SizedBox(
+        width: timelineWidth,
+        child: Row(
+          children: [
+            for (final section in sections)
+              Expanded(
+                flex: section.segments
+                    .fold<int>(0, (sum, segment) => sum + segment.durationBars)
+                    .clamp(1, 128)
+                    .toInt(),
+                child: Container(
+                  height: 29,
+                  margin: const EdgeInsets.only(right: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.primaryContainer,
+                    borderRadius: BorderRadius.circular(5),
+                    border: Border.all(color: colors.outlineVariant),
+                  ),
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    section.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: colors.onPrimaryContainer,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _TrackLanePainter extends CustomPainter {

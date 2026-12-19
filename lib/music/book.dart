@@ -1,10 +1,20 @@
 import 'dart:convert';
 import 'music.dart';
 
+const songGenreLabels = <String, String>{
+  'acoustic': 'Акустика',
+  'rock': 'Рок',
+  'ballad': 'Балада',
+  'blues': 'Блюз',
+};
+
+String songGenreLabel(String? genre) => songGenreLabels[genre] ?? 'Не задано';
+
 class Song {
   String title, body, memo;
   int shift, bpm, meterNumerator, meterDenominator;
   String rhythmType;
+  String? genre;
   int? keyRoot;
   MusicalMode? keyMode;
   List<String> rhythmPattern;
@@ -16,10 +26,11 @@ class Song {
     this.body,
     this.memo, {
     this.shift = 0,
-    this.bpm = 84,
+    this.bpm = 120,
     this.meterNumerator = 4,
     this.meterDenominator = 4,
     this.rhythmType = 'strum',
+    this.genre,
     this.keyRoot,
     this.keyMode,
     List<String>? rhythmPattern,
@@ -113,6 +124,7 @@ class Song {
     'meterNumerator': meterNumerator,
     'meterDenominator': meterDenominator,
     'rhythmType': rhythmType,
+    if (genre != null && genre!.isNotEmpty) 'genre': genre,
     if (keyRoot != null) 'keyRoot': keyRoot,
     if (keyMode != null) 'keyMode': keyMode!.name,
     'rhythmPattern': rhythmPattern,
@@ -226,6 +238,7 @@ List<Song> unpack(String raw) {
         meterNumerator: s['meterNumerator'] ?? 4,
         meterDenominator: s['meterDenominator'] ?? 4,
         rhythmType: s['rhythmType'] ?? 'strum',
+        genre: s['genre'] as String?,
         keyRoot: s['keyRoot'] as int?,
         keyMode: s['keyMode'] == null
             ? null
@@ -282,6 +295,7 @@ String shareScore(Song song) => pack([
     meterNumerator: song.meterNumerator,
     meterDenominator: song.meterDenominator,
     rhythmType: song.rhythmType,
+    genre: song.genre,
     keyRoot: song.keyRoot,
     keyMode: song.keyMode,
     rhythmPattern: [...song.rhythmPattern],

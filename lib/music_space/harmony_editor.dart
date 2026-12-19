@@ -5,6 +5,7 @@ class HarmonyEditor extends StatelessWidget {
     super.key,
     required this.progression,
     required this.chordsConfirmed,
+    required this.chordsEverConfirmed,
     required this.chordTokens,
     required this.selectedChordIndex,
     required this.onChanged,
@@ -15,11 +16,11 @@ class HarmonyEditor extends StatelessWidget {
     required this.onEditChord,
     required this.onConfirm,
     required this.error,
-    required this.detectedKeyLabel,
   });
 
   final TextEditingController progression;
   final bool chordsConfirmed;
+  final bool chordsEverConfirmed;
   final List<String> chordTokens;
   final int selectedChordIndex;
   final ValueChanged<String> onChanged;
@@ -30,9 +31,7 @@ class HarmonyEditor extends StatelessWidget {
   final VoidCallback onEditChord;
   final VoidCallback onConfirm;
   final String? error;
-  final String? detectedKeyLabel;
 
-  @override
   @override
   Widget build(BuildContext context) => Card(
     margin: const EdgeInsets.only(bottom: 12),
@@ -50,10 +49,16 @@ class HarmonyEditor extends StatelessWidget {
               Text('Гармонія', style: Theme.of(context).textTheme.titleLarge),
               Chip(
                 avatar: Icon(
-                  chordsConfirmed ? Icons.check_circle : Icons.edit,
+                  chordsConfirmed ? Icons.check_circle : Icons.error_outline,
                   size: 16,
                 ),
-                label: Text(chordsConfirmed ? 'Підтверджено' : 'Чернетка'),
+                label: Text(
+                  chordsConfirmed
+                      ? 'Підтверджено'
+                      : chordsEverConfirmed
+                      ? 'Не підтверджено'
+                      : 'Не обрано',
+                ),
                 visualDensity: VisualDensity.compact,
               ),
             ],
@@ -145,15 +150,6 @@ class HarmonyEditor extends StatelessWidget {
                 icon: const Icon(Icons.verified_outlined),
                 label: const Text('Підтвердити акорди'),
               ),
-              if (detectedKeyLabel != null && chordsConfirmed)
-                SizedBox(
-                  width: 220,
-                  child: Text(
-                    detectedKeyLabel!,
-                    style: Theme.of(context).textTheme.bodySmall,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
             ],
           ),
         ],

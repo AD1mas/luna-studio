@@ -55,6 +55,7 @@ class _EditorState extends State<Editor> {
   bool dirty = false, failed = false, leaving = false;
   int? selectedKeyRoot;
   MusicalMode? selectedKeyMode;
+  String? selectedGenre;
   Map<String, dynamic>? _segments;
   List<KeyCandidate> get keySuggestions =>
       MusicalKeyDetector.detectChords(value.chords);
@@ -69,6 +70,7 @@ class _EditorState extends State<Editor> {
     rhythmType: widget.song.rhythmType,
     keyRoot: selectedKeyRoot,
     keyMode: selectedKeyMode,
+    genre: selectedGenre,
     rhythmPattern: [...widget.song.rhythmPattern],
     sectionRhythms: Map<String, dynamic>.from(widget.song.sectionRhythms),
     segments: _segments,
@@ -84,6 +86,7 @@ class _EditorState extends State<Editor> {
     super.initState();
     selectedKeyRoot = widget.song.keyRoot;
     selectedKeyMode = widget.song.keyMode;
+    selectedGenre = widget.song.genre;
     _segments = widget.song.segments == null
         ? null
         : cloneSegments(widget.song.segments!);
@@ -518,9 +521,9 @@ class _EditorState extends State<Editor> {
     timer = Timer(const Duration(milliseconds: 350), draft);
   }
 
-  Future<bool> draft() async {
-    libraryData.drafts[widget.id] = value;
+  Future<bool> draft([Song? snapshot]) async {
     try {
+      libraryData.drafts[widget.id] = snapshot ?? value;
       await commit();
       return true;
     } catch (_) {
@@ -531,109 +534,114 @@ class _EditorState extends State<Editor> {
 
   Future<void> leave(bool save) async {
     if (leaving) return;
-    if (save && !key.currentState!.validate()) return;
-    leaving = true;
-    if (save) {
-      final candidate = value..title = title.text.trim();
-      final same = libraryData.match(candidate, except: widget.original);
-      if (same != null) {
-        leaving = false;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              same.trash
-                  ? 'Точна копія в кошику. Її можна відновити.'
-                  : 'Така пісня вже є. Зміни назву або текст.',
+    try {
+      if (save && !(key.currentState?.validate() ?? false)) return;
+      leaving = true;
+      Song? result;
+      if (save) {
+        final candidate = value..title = title.text.trim();
+        result = candidate;
+        final same = libraryData.match(candidate, except: widget.original);
+        if (same != null) {
+          leaving = false;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                same.trash
+                    ? 'Точна копія в кошику. Її можна відновити.'
+                    : 'Така пісня вже є. Зміни назву або текст.',
+              ),
             ),
-          ),
-        );
-        return;
+          );
+          return;
+        }
+        if (libraryData.tracks.any(
+              (track) =>
+                  track != widget.original &&
+                  track.song.title.trim().toLowerCase() ==
+                      candidate.title.toLowerCase(),
+            ) &&
+            widget.original?.song.title != candidate.title) {
+          final ok = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => LunaDialog(
+              title: const Text('Назва вже існує'),
+              content: const Text(
+                'Вміст відрізняється. Зберегти як окрему версію?',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Назад'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Зберегти окремо'),
+                ),
+              ],
+            ),
+          );
+          if (ok != true || !mounted) {
+            leaving = false;
+            return;
+          }
+        }
       }
-      if (libraryData.tracks.any(
-            (t) =>
-                t != widget.original &&
-                t.song.title.trim().toLowerCase() ==
-                    candidate.title.toLowerCase(),
-          ) &&
-          widget.original?.song.title != candidate.title) {
+      if (!save && dirty) {
         final ok = await showDialog<bool>(
           context: context,
           builder: (ctx) => LunaDialog(
-            title: const Text('Назва вже існує'),
+            title: const Text('Залишити чернетку?'),
             content: const Text(
-              'Вміст відрізняється. Зберегти як окрему версію?',
+              'Текст залишиться на пристрої до наступного відкриття.',
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
                 child: const Text('Назад'),
               ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Відхилити'),
+              ),
               FilledButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Зберегти окремо'),
+                child: const Text('Залишити'),
               ),
             ],
           ),
         );
-        if (ok != true || !mounted) {
+        if (!mounted) return;
+        if (ok == null) {
           leaving = false;
           return;
         }
+        timer?.cancel();
+        if (ok) {
+          if (!await draft()) {
+            leaving = false;
+            return;
+          }
+        } else {
+          libraryData.drafts.remove(widget.id);
+          await commit();
+        }
       }
-    }
-    if (!save && dirty) {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => LunaDialog(
-          title: const Text('Залишити чернетку?'),
-          content: const Text(
-            'Текст залишиться на пристрої до наступного відкриття.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Назад'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Відхилити'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Залишити'),
-            ),
-          ],
-        ),
-      );
-      if (!mounted) return;
-      if (ok == null) {
+      timer?.cancel();
+      if (save && !await draft(result)) {
         leaving = false;
         return;
       }
-      timer?.cancel();
-      if (ok) {
-        if (!await draft()) {
-          leaving = false;
-          return;
-        }
-      } else {
-        libraryData.drafts.remove(widget.id);
-        try {
-          await commit();
-        } catch (_) {
-          if (mounted) setState(() => failed = true);
-          leaving = false;
-          return;
-        }
+      if (mounted) Navigator.pop(context, result);
+    } catch (exception) {
+      leaving = false;
+      if (mounted) {
+        setState(() => failed = true);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Не вдалося зберегти пісню: $exception')),
+        );
       }
     }
-    timer?.cancel();
-    if (save && !await draft()) {
-      leaving = false;
-      return;
-    }
-    if (mounted)
-      Navigator.pop(context, save ? (value..title = title.text.trim()) : null);
   }
 
   @override
@@ -859,6 +867,34 @@ class _EditorState extends State<Editor> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          const Text('Жанр пісні'),
+                          const SizedBox(height: 6),
+                          DropdownButtonFormField<String?>(
+                            key: ValueKey('song-genre-$selectedGenre'),
+                            initialValue: selectedGenre,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              isDense: true,
+                              labelText: 'Жанр',
+                            ),
+                            hint: const Text('Не задано'),
+                            items: [
+                              const DropdownMenuItem<String?>(
+                                value: null,
+                                child: Text('Не задано'),
+                              ),
+                              for (final entry in songGenreLabels.entries)
+                                DropdownMenuItem<String?>(
+                                  value: entry.key,
+                                  child: Text(entry.value),
+                                ),
+                            ],
+                            onChanged: (value) {
+                              setState(() => selectedGenre = value);
+                              change();
+                            },
+                          ),
+                          const SizedBox(height: 14),
                           const Text('Тональність пісні'),
                           const SizedBox(height: 4),
                           Text(

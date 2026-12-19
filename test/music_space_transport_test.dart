@@ -258,5 +258,78 @@ void main() {
       expect(() => transport.seek(1920), throwsRangeError);
       expect(() => transport.seek(-1), throwsRangeError);
     });
+    test('dispatches percussion, bass, harmony and melody in parallel', () {
+      const arrangement = MusicArrangement(
+        id: 'parallel-parts',
+        songId: 'song',
+        name: 'Parallel parts',
+        loopEndTick: 960,
+        tracks: [
+          ArrangementTrack(
+            id: 'percussion',
+            name: 'Drums',
+            kind: ArrangementTrackKind.percussion,
+          ),
+          ArrangementTrack(
+            id: 'bass',
+            name: 'Bass',
+            kind: ArrangementTrackKind.bass,
+          ),
+          ArrangementTrack(
+            id: 'harmony',
+            name: 'Harmony',
+            kind: ArrangementTrackKind.chords,
+          ),
+          ArrangementTrack(
+            id: 'melody',
+            name: 'Melody',
+            kind: ArrangementTrackKind.melody,
+          ),
+        ],
+        notes: [
+          ArrangementNote(
+            id: 'drum_hit',
+            trackId: 'percussion',
+            startTick: 0,
+            durationTicks: 120,
+            midi: 36,
+          ),
+          ArrangementNote(
+            id: 'bass_note',
+            trackId: 'bass',
+            startTick: 0,
+            durationTicks: 480,
+            midi: 36,
+          ),
+          ArrangementNote(
+            id: 'chord_tone',
+            trackId: 'harmony',
+            startTick: 0,
+            durationTicks: 480,
+            midi: 60,
+          ),
+          ArrangementNote(
+            id: 'lead_note',
+            trackId: 'melody',
+            startTick: 0,
+            durationTicks: 240,
+            midi: 72,
+          ),
+        ],
+      );
+      final transport = ArrangementTransport(arrangement);
+      transport.start();
+
+      final events = transport.advanceByTicks(1);
+
+      expect(events.map((event) => event.note.trackId).toSet(), {
+        'percussion',
+        'bass',
+        'harmony',
+        'melody',
+      });
+      expect(events, hasLength(4));
+      expect(events.every((event) => event.absoluteTick == 0), isTrue);
+    });
   });
 }

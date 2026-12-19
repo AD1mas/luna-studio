@@ -110,7 +110,7 @@ class MusicArrangement {
     required this.id,
     required this.songId,
     required this.name,
-    this.bpm = 92,
+    this.bpm = 120,
     this.meterNumerator = 4,
     this.meterDenominator = 4,
     this.ticksPerQuarter = defaultTicksPerQuarter,
@@ -268,11 +268,11 @@ class MusicArrangement {
         loopEndTick > ticksPerBar * 1024 ||
         (keyRoot != null && (keyRoot! < 0 || keyRoot! > 11)) ||
         tracks.length > 32 ||
-        sourceChords.length > 64 ||
+        sourceChords.length > 1024 ||
         sourceChords.any((chord) => chord.trim().isEmpty) ||
         barsPerChord < 1 ||
         barsPerChord > 64 ||
-        notes.length > 20000) {
+        notes.length > 100000) {
       return false;
     }
     final trackIds = tracks.map((track) => track.id).toSet();

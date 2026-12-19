@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart' hide Fake;
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:luna_studio/shared/appearance.dart';
 import 'package:luna_studio/music/book.dart';
 import 'package:luna_studio/studio/editor.dart';
@@ -76,6 +78,52 @@ void main() {
     expect(l.match(sample('Other')), isNull);
     expect(pack([t.song]), isNot(contains('fingers')));
   });
+  testWidgets('saving a newly titled song persists and returns cleanly', (
+    tester,
+  ) async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    addTearDown(() => SharedPreferencesAsyncPlatform.instance = null);
+    vault = Vault();
+    await loadVault();
+    Song? savedSong;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async {
+                final result = await Navigator.push<Song>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        Editor(Song('', '', ''), 'new-song', 'Нова пісня'),
+                  ),
+                );
+                if (result == null) return;
+                savedSong = result;
+                libraryData.tracks.add(Track(result));
+                libraryData.drafts.remove('new-song');
+                await commit();
+              },
+              child: const Text('Створити пісню'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Створити пісню'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, 'Нова композиція');
+    await tester.tap(find.text('Зберегти').last);
+    await tester.pumpAndSettle();
+
+    expect(savedSong?.title, 'Нова композиція');
+    expect(libraryData.active.single.song.title, 'Нова композиція');
+    expect(libraryData.drafts, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final w in [320.0, 1360.0]) {
     testWidgets('edit by word and choose bass at $w', (tester) async {
       tester.view.devicePixelRatio = 1;

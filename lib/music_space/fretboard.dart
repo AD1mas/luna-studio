@@ -11,6 +11,7 @@ class FretboardView extends StatelessWidget {
   final bool mutedMarkers;
   final bool darkBoard;
   final double cellWidth, cellHeight;
+  final bool fitToWidth;
   final ScrollController? controller;
   final ValueChanged<int>? onNoteTap;
 
@@ -26,6 +27,7 @@ class FretboardView extends StatelessWidget {
     this.darkBoard = true,
     this.cellWidth = 49,
     this.cellHeight = 37,
+    this.fitToWidth = false,
     this.controller,
     this.onNoteTap,
   });
@@ -41,68 +43,99 @@ class FretboardView extends StatelessWidget {
     final muted = darkBoard
         ? Colors.white70
         : Theme.of(context).colorScheme.onSurfaceVariant;
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: board,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          Column(
-            children: [
-              const SizedBox(height: 24, width: 26),
-              for (var s = 5; s >= 0; s--)
-                SizedBox(
-                  height: cellHeight,
-                  width: 26,
-                  child: Center(
-                    child: Text(
-                      '${6 - s}',
-                      style: TextStyle(color: muted, fontSize: 12),
-                    ),
-                  ),
-                ),
-            ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final availableWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : 42 + (frets + 1) * cellWidth;
+        final fittedCellWidth = fitToWidth
+            ? ((availableWidth - 42) / (frets + 1))
+                  .clamp(12.0, cellWidth)
+                  .toDouble()
+            : cellWidth;
+        final fittedCellHeight = fitToWidth
+            ? (fittedCellWidth * .92).clamp(22.0, 42.0).toDouble()
+            : cellHeight;
+        final desiredWidth = 42 + (frets + 1) * fittedCellWidth;
+        final boardWidth = desiredWidth < availableWidth
+            ? desiredWidth
+            : availableWidth;
+        return Container(
+          width: boardWidth,
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: board,
+            borderRadius: BorderRadius.circular(14),
           ),
-          Expanded(
-            child: Scrollbar(
-              controller: controller,
-              thumbVisibility: controller != null,
-              child: SingleChildScrollView(
-                controller: controller,
-                scrollDirection: Axis.horizontal,
-                child: Column(
-                  children: [
-                    Row(
+          child: Row(
+            children: [
+              Column(
+                children: [
+                  const SizedBox(height: 24, width: 26),
+                  for (var s = 5; s >= 0; s--)
+                    SizedBox(
+                      height: fittedCellHeight,
+                      width: 26,
+                      child: Center(
+                        child: Text(
+                          '${6 - s}',
+                          style: TextStyle(color: muted, fontSize: 12),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              Expanded(
+                child: Scrollbar(
+                  controller: controller,
+                  thumbVisibility: controller != null,
+                  child: SingleChildScrollView(
+                    controller: controller,
+                    scrollDirection: Axis.horizontal,
+                    child: Column(
                       children: [
-                        for (var fret = 0; fret <= frets; fret++)
-                          SizedBox(
-                            width: cellWidth,
-                            height: 24,
-                            child: Center(
-                              child: Text(
-                                '$fret',
-                                style: TextStyle(color: muted, fontSize: 11),
+                        Row(
+                          children: [
+                            for (var fret = 0; fret <= frets; fret++)
+                              SizedBox(
+                                width: fittedCellWidth,
+                                height: 24,
+                                child: Center(
+                                  child: Text(
+                                    '$fret',
+                                    style: TextStyle(
+                                      color: muted,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
+                          ],
+                        ),
+                        for (var s = 5; s >= 0; s--)
+                          Row(
+                            children: [
+                              for (var fret = 0; fret <= frets; fret++)
+                                _cell(
+                                  context,
+                                  s,
+                                  fret,
+                                  cell,
+                                  muted,
+                                  fittedCellWidth,
+                                  fittedCellHeight,
+                                ),
+                            ],
                           ),
                       ],
                     ),
-                    for (var s = 5; s >= 0; s--)
-                      Row(
-                        children: [
-                          for (var fret = 0; fret <= frets; fret++)
-                            _cell(context, s, fret, cell, muted),
-                        ],
-                      ),
-                  ],
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -112,6 +145,8 @@ class FretboardView extends StatelessWidget {
     int fret,
     Color cell,
     Color muted,
+    double cellWidth,
+    double cellHeight,
   ) {
     final midi = tuning[stringIndex] + fret;
     final pitch = midi % 12;
@@ -147,7 +182,10 @@ class FretboardView extends StatelessWidget {
             ),
             if (selected)
               CircleAvatar(
-                radius: cellHeight < 40 ? 14 : 15,
+                radius: (cellHeight < 40 ? 14.0 : 15.0)
+                    .clamp(1.0, (cellWidth - 2) / 2)
+                    .clamp(1.0, (cellHeight - 2) / 2)
+                    .toDouble(),
                 backgroundColor: isRoot
                     ? const Color(0xffa6d6bd)
                     : const Color(0xffe5c18d),
@@ -155,20 +193,27 @@ class FretboardView extends StatelessWidget {
                   notes[pitch],
                   style: TextStyle(
                     color: const Color(0xff25212b),
-                    fontSize: cellHeight < 40 ? 11 : 12,
+                    fontSize: (cellHeight < 40 ? 11.0 : 12.0)
+                        .clamp(7.0, cellWidth * .52)
+                        .toDouble(),
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               )
             else if (showMutedNotes && highlightPitchClasses != null)
               CircleAvatar(
-                radius: cellHeight < 40 ? 14 : 15,
+                radius: (cellHeight < 40 ? 14.0 : 15.0)
+                    .clamp(1.0, (cellWidth - 2) / 2)
+                    .clamp(1.0, (cellHeight - 2) / 2)
+                    .toDouble(),
                 backgroundColor: const Color(0xff77727d).withValues(alpha: .42),
                 child: Text(
                   notes[pitch],
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: .62),
-                    fontSize: cellHeight < 40 ? 11 : 12,
+                    fontSize: (cellHeight < 40 ? 11.0 : 12.0)
+                        .clamp(7.0, cellWidth * .52)
+                        .toDouble(),
                   ),
                 ),
               )
