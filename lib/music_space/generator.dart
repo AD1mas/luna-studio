@@ -540,13 +540,22 @@ class GenrePatternGenerator {
         final approach = nextBassRoot > bassRoot
             ? nextBassRoot - 1
             : nextBassRoot + 1;
-        add(
-          trackId: 'bass',
-          startTick: chordStart + barsPerChord * barTicks - beatTicks,
-          durationTicks: (beatTicks * .42).round(),
-          midi: approach,
-          velocity: .58,
-          force: true,
+        final pickupTick =
+            chordStart + barsPerChord * barTicks - beatTicks;
+        final pickupDuration = (beatTicks * .42).round();
+        // A pickup is a deliberate phrase event: it must survive sparse
+        // density pruning just like a downbeat, so insert it explicitly.
+        notes.add(
+          ArrangementNote(
+            id: 'event_${eventNumber++}',
+            trackId: 'bass',
+            startTick: pickupTick,
+            durationTicks: pickupDuration,
+            midi: approach.clamp(0, 127),
+            velocity: (.58 * (.48 + energy * .52) * (1 + tension * .12))
+                .clamp(0.0, 1.0)
+                .toDouble(),
+          ),
         );
       }
     }
