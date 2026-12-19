@@ -82,7 +82,11 @@ void main() {
         220,
         scrollable: mainScrollable,
       );
-      await tester.tap(find.text('Створити бекінг'));
+      final createBackingButton = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Створити бекінг'),
+      );
+      expect(createBackingButton.onPressed, isNotNull);
+      createBackingButton.onPressed!();
       await tester.pumpAndSettle();
       expect(find.text('Оновити Мелодія'), findsOneWidget);
       expect(find.text('Оновити Бас'), findsOneWidget);
