@@ -1728,7 +1728,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 ),
               ),
               if (_showFretboard)
-                ValueListenableBuilder<Offset>(
+                Positioned.fill(
+                  child: ValueListenableBuilder<Offset>(
                     valueListenable: _fretboardOffset,
                     child: RepaintBoundary(
                       child: Material(
@@ -1742,14 +1743,22 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                         ),
                       ),
                     ),
-                    builder: (context, offset, child) => Positioned(
-                      left: offset.dx.clamp(0.0, maxLeft).toDouble(),
-                      top: offset.dy.clamp(0.0, maxTop).toDouble(),
-                      width: overlayWidth,
-                      height: overlayHeight,
-                      child: child!,
+                    builder: (context, offset, child) => Transform.translate(
+                      offset: Offset(
+                        offset.dx.clamp(0.0, maxLeft).toDouble(),
+                        offset.dy.clamp(0.0, maxTop).toDouble(),
+                      ),
+                      child: Align(
+                        alignment: Alignment.topLeft,
+                        child: SizedBox(
+                          width: overlayWidth,
+                          height: overlayHeight,
+                          child: child,
+                        ),
+                      ),
                     ),
                   ),
+                ),
             ],
           );
         },
