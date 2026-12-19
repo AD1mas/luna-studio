@@ -1586,6 +1586,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
 
   int _workspaceView = 0;
   int _structureSeed = 0;
+  Offset _fretboardOffset = const Offset(12, 12);
 
   @override
   Widget build(BuildContext context) {
@@ -1642,34 +1643,64 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           const SizedBox(width: 8),
         ],
       ),
-      body: ValueListenableBuilder<bool>(
-        valueListenable: _showFretboard,
-        builder: (context, fretboardVisible, _) => CustomScrollView(
-          slivers: [
-            if (fretboardVisible)
-              SliverPersistentHeader(
-                pinned: true,
-                delegate: _PinnedFretboardDelegate(
-                  minHeight: MediaQuery.sizeOf(context).width < 700 ? 440 : 420,
-                  maxHeight: MediaQuery.sizeOf(context).width < 700 ? 520 : 460,
-                  child: _fretboardModule(),
-                ),
-              ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _workspaceIntro(),
-                    if (_workspaceView == 0) _generationPanel(),
-                    ModularWorkspace(panels: panels),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final overlayWidth = (constraints.maxWidth - 24)
+              .clamp(280.0, 640.0)
+              .toDouble();
+          final overlayHeight = (constraints.maxHeight - 24)
+              .clamp(220.0, 500.0)
+              .toDouble();
+          final maxLeft = (constraints.maxWidth - overlayWidth).clamp(0.0, double.infinity).toDouble();
+          final maxTop = (constraints.maxHeight - overlayHeight).clamp(0.0, double.infinity).toDouble();
+          final left = _fretboardOffset.dx.clamp(0.0, maxLeft).toDouble();
+          final top = _fretboardOffset.dy.clamp(0.0, maxTop).toDouble();
+          return Stack(
+            clipBehavior: Clip.hardEdge,
+            children: [
+              Positioned.fill(
+                child: CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _workspaceIntro(),
+                            if (_workspaceView == 0) _generationPanel(),
+                            ModularWorkspace(panels: panels),
+                          ],
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
-            ),
-          ],
-        ),
+              ValueListenableBuilder<bool>(
+                valueListenable: _showFretboard,
+                builder: (context, visible, _) {
+                  if (!visible) return const SizedBox.shrink();
+                  return Positioned(
+                    left: left,
+                    top: top,
+                    width: overlayWidth,
+                    height: overlayHeight,
+                    child: Material(
+                      elevation: 18,
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.circular(14),
+                      clipBehavior: Clip.antiAlias,
+                      child: SingleChildScrollView(
+                        child: _fretboardModule(),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          );
+        },
       ),
       bottomNavigationBar: _transportDock(),
     );
@@ -1985,6 +2016,15 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     error: error,
   );
 
+  void _moveFretboardOverlay(Offset delta) {
+    setState(() {
+      _fretboardOffset = Offset(
+        (_fretboardOffset.dx + delta.dx).clamp(0.0, 100000.0).toDouble(),
+        (_fretboardOffset.dy + delta.dy).clamp(0.0, 100000.0).toDouble(),
+      );
+    });
+  }
+
   Widget _fretboardModule() => FretboardWorkspace(
     chordTokens: chordTokens,
     settingsExpanded: fretboardSettingsExpanded,
@@ -2014,6 +2054,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     }),
     scrollController: workspaceFretboardScroll,
     fretboard: _workspaceFretboard(expanded: false),
+    onDragUpdate: _moveFretboardOverlay,
   );
 
   Widget _rhythmModule({bool expanded = false}) => Card(
