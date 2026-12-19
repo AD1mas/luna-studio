@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../music/music.dart';
+import 'arrangement.dart';
 import 'song_project.dart';
 
 /// Builds a complete, coherent song form. The seed changes the arrangement
