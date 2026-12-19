@@ -52,7 +52,7 @@ class FretboardWorkspace extends StatelessWidget {
                   children: [
                     Icon(Icons.drag_indicator, size: 19),
                     SizedBox(width: 3),
-                    Text('Гриф', style: TextStyle(fontWeight: FontWeight.w700)),
+                    Text('Гітарний гриф', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
                   ],
                 ),
               ),
