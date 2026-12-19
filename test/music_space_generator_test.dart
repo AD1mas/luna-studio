@@ -142,7 +142,9 @@ void main() {
       }
     });
 
-    test('adds a bass approach note into the next chord on selected grooves', () {
+    test(
+      'adds a bass approach note into the next chord on selected grooves',
+      () {
       final arrangement = GenrePatternGenerator.generate(
         id: 'bass-pickup',
         songId: 'song',
@@ -380,7 +382,9 @@ void main() {
       );
     });
 
-    test('generation seed creates repeatable but distinct melodic and bass variations', () {
+    test(
+      'generation seed creates repeatable but distinct melodic and bass variations',
+      () {
       MusicArrangement create(int seed) => GenrePatternGenerator.generate(
         id: 'seeded',
         songId: 'song',
@@ -407,7 +411,10 @@ void main() {
       expect(pitches(first, 'melody'), isNot(pitches(variation, 'melody')));
       expect(pitches(first, 'bass'), isNot(pitches(variation, 'bass')));
       expect(pitches(first, 'harmony'), isNot(pitches(variation, 'harmony')));
-      expect(pitches(first, 'percussion'), isNot(pitches(variation, 'percussion')));
+      expect(
+        pitches(first, 'percussion'),
+        isNot(pitches(variation, 'percussion')),
+      );
     });
   });
 }
