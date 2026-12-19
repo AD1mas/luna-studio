@@ -217,8 +217,7 @@ void main() {
       expect(find.text('ПОВНА ЗВУКОВА ДОРІЖКА'), findsOneWidget);
       expect(find.text('Інтро'), findsWidgets);
 
-      await tester.tap(find.byTooltip('Інструменти'));
-      await tester.pumpAndSettle();
+      await openWorkspaceView(tester, width, 'Інструменти');
 
       await tester.scrollUntilVisible(
         find.text('MASTER'),
