@@ -565,6 +565,7 @@ class ArrangementAudioBackend {
     final preset = _trackPresets['melody'];
     if (bank != null && preset != null) {
       try {
+        await engine.startAudioDevice();
         final voice = await bank.play(
           preset: preset,
           midi: midi,
