@@ -579,8 +579,14 @@ class ArrangementAudioBackend {
       // fades from zero, which proved unreliable in WebAudio.
       // Percussion keeps its short sample-specific duration and envelope.
       final isPercussion = track.kind == ArrangementTrackKind.percussion;
-      final voiceDuration =
-          layer.duration ?? _engine.getLength(layer.source);
+      final sourceDuration = _engine.getLength(layer.source);
+      // Procedural pitched WAVs contain a two-second decay, but arrangement
+      // notes often end much earlier. Respect the written MIDI duration and
+      // use a short release below instead of keeping every voice alive for
+      // the entire WAV tail. Percussion retains its sample-specific duration.
+      final voiceDuration = isPercussion
+          ? (layer.duration ?? sourceDuration)
+          : (noteDuration < sourceDuration ? noteDuration : sourceDuration);
       final baseGain = isPercussion ? .5 : .42;
       final targetVolume = note.velocity * baseGain * layer.gain;
       final bus = _trackBuses[track.id];
@@ -605,6 +611,20 @@ class ArrangementAudioBackend {
           duration: voiceDuration,
           targetVolume: targetVolume,
           percussion: true,
+        );
+      } else if (voiceDuration < sourceDuration &&
+          voiceDuration > Duration.zero) {
+        // End shortened pitched voices with a tiny fade to avoid a hard cut.
+        final release = Duration(
+          microseconds: min(18000, max(1000, voiceDuration.inMicroseconds ~/ 5)),
+        );
+        final fadeAt = atTime + voiceDuration - release;
+        _engine.fadeScheduled(
+          handle,
+          fadeAt,
+          0,
+          release,
+          thenStop: true,
         );
       }
       _handles.add(handle);
