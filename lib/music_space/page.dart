@@ -1393,7 +1393,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     return (current.loopStartTick +
             fraction * (current.loopEndTick - current.loopStartTick))
         .round()
-        .clamp(current.loopStartTick, current.loopEndTick - 1);
+        .clamp(current.loopStartTick, current.loopEndTick - 1)
+        .toInt();
   }
 
   Future<void> _seekToTick(int requestedTick) async {
