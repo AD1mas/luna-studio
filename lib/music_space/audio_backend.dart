@@ -801,7 +801,10 @@ class ArrangementAudioBackend {
         'error=${directHandle.isError}, valid=$directValid, '
         'volume=${directValid ? engine.getVolume(directHandle) : 'n/a'}',
       );
-      await Future<void>.delayed(const Duration(milliseconds: 700));
+      // strum() produces a two-second WAV. Let each immediate probe finish
+      // before starting the next one, otherwise identical notes overlap and
+      // make the routing/scheduling comparison misleading.
+      await Future<void>.delayed(const Duration(milliseconds: 2200));
       if (engine.getIsValidVoiceHandle(directHandle)) {
         await engine.stop(
           directHandle,
@@ -831,7 +834,7 @@ class ArrangementAudioBackend {
         'valid=$busVoiceValid, '
         'voiceVolume=${busVoiceValid ? engine.getVolume(busHandle) : 'n/a'}',
       );
-      await Future<void>.delayed(const Duration(milliseconds: 700));
+      await Future<void>.delayed(const Duration(milliseconds: 2200));
       if (engine.getIsValidVoiceHandle(busHandle)) {
         await engine.stop(
           busHandle,
