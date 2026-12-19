@@ -93,11 +93,8 @@ void main() {
                 final result = await Navigator.push<Song>(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => Editor(
-                      Song('', '', ''),
-                      'new-song',
-                      'Нова пісня',
-                    ),
+                    builder: (_) =>
+                        Editor(Song('', '', ''), 'new-song', 'Нова пісня'),
                   ),
                 );
                 if (result == null) return;
