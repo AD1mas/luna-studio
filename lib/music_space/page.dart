@@ -2533,6 +2533,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               overlayShape: const RoundSliderOverlayShape(overlayRadius: 9),
             ),
             child: Slider(
+              key: const ValueKey('transport-seek-slider'),
               value: canPlay ? progress : 0,
               min: 0,
               max: 1,
