@@ -115,10 +115,30 @@ class BackingLibraryPanel extends StatelessWidget {
                   : null,
             ),
             title: Text(saved.name),
-            subtitle: Text(
-              '${saved.sourceChords.join(' · ')} · ${saved.bpm} BPM · ${saved.notes.length} подій',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Жанр · ${_backingGenreLabel(saved.generatorStyle)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  'Тональність · ${_backingKeyLabel(saved)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+                Text(
+                  '${saved.sourceChords.join(' · ')} · ${saved.bpm} BPM · ${saved.notes.length} подій',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
             onTap: () => onRestore(saved),
             trailing: IconButton(
@@ -149,4 +169,26 @@ class BackingLibraryPanel extends StatelessWidget {
       ],
     ),
   );
+}
+
+String _backingGenreLabel(String? genre) => switch (genre) {
+  'acoustic' => 'Акустика',
+  'rock' => 'Рок',
+  'ballad' => 'Балада',
+  'blues' => 'Блюз',
+  null || '' => 'Не задано',
+  _ => genre,
+};
+
+String _backingKeyLabel(MusicArrangement arrangement) {
+  const roots = [
+    'C', 'C♯', 'D', 'D♯', 'E', 'F',
+    'F♯', 'G', 'G♯', 'A', 'A♯', 'B',
+  ];
+  final root = arrangement.keyRoot;
+  final mode = arrangement.keyMode;
+  if (root == null || mode == null || root < 0 || root > 11) {
+    return 'Не задана';
+  }
+  return '${roots[root]} ${mode == MusicalMode.major ? 'мажор' : 'мінор'}';
 }
