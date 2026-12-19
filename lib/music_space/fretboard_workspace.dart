@@ -22,6 +22,7 @@ class FretboardWorkspace extends StatelessWidget {
     required this.settingsExpanded,
     required this.onSettingsChanged,
     required this.scaleLabel,
+    required this.onDragUpdate,
   });
 
   final List<String> chordTokens;
@@ -42,6 +43,7 @@ class FretboardWorkspace extends StatelessWidget {
   final bool settingsExpanded;
   final ValueChanged<bool> onSettingsChanged;
   final String scaleLabel;
+  final ValueChanged<Offset> onDragUpdate;
 
   Widget _settings(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -127,14 +129,21 @@ class FretboardWorkspace extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     mainAxisSize: MainAxisSize.min,
     children: [
-      Row(
-        children: [
-          const Icon(Icons.piano, size: 19),
-          const SizedBox(width: 7),
-          const Expanded(
-            child: Text('Гітарний гриф', style: TextStyle(fontWeight: FontWeight.w700)),
-          ),
-        ],
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onPanUpdate: (details) => onDragUpdate(details.delta),
+        child: Row(
+          children: [
+            const Icon(Icons.drag_indicator, size: 20),
+            const SizedBox(width: 5),
+            const Icon(Icons.piano, size: 19),
+            const SizedBox(width: 7),
+            const Expanded(
+              child: Text('Гітарний гриф', style: TextStyle(fontWeight: FontWeight.w700)),
+            ),
+            const Text('Перетягни', style: TextStyle(fontSize: 11)),
+          ],
+        ),
       ),
       Wrap(
         alignment: WrapAlignment.end,
