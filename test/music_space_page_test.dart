@@ -162,6 +162,25 @@ void main() {
       expect(find.text('Згенерувати акомпанемент'), findsNothing);
       expect(find.text('ГЕНЕРАЦІЯ БЕКІНГУ'), findsOneWidget);
       expect(find.byKey(const ValueKey('transport-seek-slider')), findsOneWidget);
+      expect(find.byTooltip('Інтро'), findsWidgets);
+      final seekSlider = tester.widget<Slider>(
+        find.byKey(const ValueKey('transport-seek-slider')),
+      );
+      expect(seekSlider.onChanged, isNotNull);
+      seekSlider.onChanged!(.5);
+      await tester.pump();
+      expect(
+        tester.widget<Slider>(
+          find.byKey(const ValueKey('transport-seek-slider')),
+        ).value,
+        closeTo(.5, .01),
+      );
+      final updatedSeekSlider = tester.widget<Slider>(
+        find.byKey(const ValueKey('transport-seek-slider')),
+      );
+      updatedSeekSlider.onChangeEnd!(.5);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
       await tester.scrollUntilVisible(
         find.text('ТАЙМЛАЙН КОМПОЗИЦІЇ'),
         220,
