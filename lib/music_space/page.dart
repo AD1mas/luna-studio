@@ -63,6 +63,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   bool showLikelyKey = true;
   bool arrangementDirty = true;
   double fretboardZoom = 1;
+  bool _fretboardSoundEnabled = true;
   bool _showFretboard = false;
   List<KeyCandidate> keyCandidates = [];
   bool showScaleOnly = true;
@@ -2336,6 +2337,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   }
 
   Future<void> _auditionFretboardNote(int midi) async {
+    if (!_fretboardSoundEnabled) return;
     try {
       await audio.auditionNote(midi);
     } catch (exception) {
@@ -2481,6 +2483,11 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         fretboardZoom: fretboardZoom,
         canZoomOut: fretboardZoom > .8,
         canZoomIn: fretboardZoom < 1.6,
+        soundEnabled: _fretboardSoundEnabled,
+        onSoundChanged: (enabled) {
+          setState(() => _fretboardSoundEnabled = enabled);
+          unawaited(audio.setFretboardAudible(enabled));
+        },
         onZoomOut: () => setState(
           () => fretboardZoom = (fretboardZoom - .1).clamp(.8, 1.6).toDouble(),
         ),
