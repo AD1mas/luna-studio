@@ -21,6 +21,7 @@ import 'arrangement_library.dart';
 import 'song_project.dart';
 import 'song_structure_timeline.dart';
 import 'song_structure_generator.dart';
+import 'piano_roll.dart';
 
 class MusicWorkspacePage extends StatefulWidget {
   const MusicWorkspacePage({super.key});
@@ -1627,8 +1628,17 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       ],
       1 => <WorkspacePanelSpec>[
         WorkspacePanelSpec(id: 'timeline', title: 'Повна звукова доріжка', child: _arrangementOverview(title: 'ПОВНА ЗВУКОВА ДОРІЖКА')),
-        if (arrangement != null)
+        if (arrangement != null) ...[
+          WorkspacePanelSpec(
+            id: 'melody',
+            title: 'Мелодія · Piano roll',
+            child: MelodyPianoRoll(
+              arrangement: arrangement,
+              onEdit: (note) => _editArrangementNote(note),
+            ),
+          ),
           WorkspacePanelSpec(id: 'events', title: 'Музичні події', child: _eventEditorModule()),
+        ],
       ],
       _ => <WorkspacePanelSpec>[
         WorkspacePanelSpec(id: 'harmony', title: 'Гармонія', child: _harmonyModule()),
