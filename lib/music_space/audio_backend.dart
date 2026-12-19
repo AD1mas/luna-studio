@@ -109,7 +109,10 @@ class ArrangementAudioBackend {
     // timeout is only 500 ms; loading the first WebAudio/WASM sources can
     // exceed it, leaving the device stopped before the first voice is sent.
     // A short grace period still lets the device close shortly after playback.
-    engine.setAudioDeviceIdleTimeout(const Duration(seconds: 5));
+    engine.setAudioDeviceIdleTimeout(const Duration(seconds: 10));
+    // Start inside the initiating tap/play action, before any source loading
+    // awaits can outlive the browser's transient user activation.
+    await engine.startAudioDevice();
     engine.setMaxActiveVoiceCount(256);
     engine.setGlobalVolume(_masterVolume);
   }
@@ -223,9 +226,6 @@ class ArrangementAudioBackend {
     await _prepareSources(arrangement);
     if (request != _requestId) return;
 
-    // Start output only after potentially slow source preparation, as close
-    // as possible to the first scheduled voice.
-    await _engine.startAudioDevice();
     if (request != _requestId) return;
 
     _arrangement = arrangement;
@@ -565,7 +565,6 @@ class ArrangementAudioBackend {
     final preset = _trackPresets['melody'];
     if (bank != null && preset != null) {
       try {
-        await engine.startAudioDevice();
         final voice = await bank.play(
           preset: preset,
           midi: midi,
@@ -600,10 +599,6 @@ class ArrangementAudioBackend {
     }
 
     final layers = await _sourceFor(track, note);
-    // Loading the first waveform can take long enough for the browser's
-    // default idle timeout to stop the output device. Start it immediately
-    // before the direct (user-gesture initiated) preview.
-    await engine.startAudioDevice();
     final attackAt = _engine.getEngineTime();
     final releaseAt = attackAt + const Duration(milliseconds: 580);
     for (final layer in layers) {
