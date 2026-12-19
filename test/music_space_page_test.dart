@@ -37,18 +37,15 @@ void main() {
       final mainScrollable = find.byType(Scrollable).first;
       expect(find.text('120'), findsOneWidget);
       expect(find.text('Гармонію не обрано'), findsOneWidget);
-      // The fretboard is available as a floating window even before it is
-      // pinned or opened manually. Hide it here so the workspace test can
-      // exercise the underlying controls without an overlay intercepting taps.
-      expect(find.text('Гітарний гриф'), findsOneWidget);
-      await tester.tap(find.byTooltip('Приховати гриф'));
+      // The floating fretboard is opt-in and the top-right toggle controls
+      // only its visibility; the workspace itself remains mounted.
+      expect(find.text('Гриф'), findsNothing);
+      await tester.tap(find.byTooltip('Увімкнути гриф'));
       await tester.pumpAndSettle();
-      expect(find.text('Гітарний гриф'), findsNothing);
-      await tester.tap(find.byTooltip('Показати гриф'));
-      await tester.pumpAndSettle();
-      expect(find.text('Гітарний гриф'), findsOneWidget);
+      expect(find.text('Гриф'), findsOneWidget);
       expect(find.text('Налаштування'), findsNothing);
       expect(find.text('A мінор'), findsOneWidget);
+      expect(find.text('Мінорна пентатоніка'), findsOneWidget);
       final fretboardWindow = find.byType(FretboardWorkspace);
       final windowWidthBeforeZoom = tester.getSize(fretboardWindow).width;
       final fretboardScroll = find.descendant(
@@ -59,7 +56,7 @@ void main() {
         tester.state<ScrollableState>(fretboardScroll).position.maxScrollExtent,
         closeTo(0, .1),
       );
-      final fretboardDragHandle = find.text('Гітарний гриф');
+      final fretboardDragHandle = find.text('Гриф');
       final initialFretboardPosition = tester.getTopLeft(fretboardDragHandle);
       await tester.drag(fretboardDragHandle, const Offset(48, 36));
       await tester.pumpAndSettle();
@@ -91,12 +88,17 @@ void main() {
       expect(find.text('100%'), findsOneWidget);
 
       final movedFretboardPosition = tester.getTopLeft(fretboardDragHandle);
-      await tester.tap(find.byTooltip('Приховати гриф'));
+      final minusCenter = tester.getCenter(find.byTooltip('Зменшити гриф'));
+      final plusCenter = tester.getCenter(find.byTooltip('Збільшити гриф'));
+      final fullscreenCenter = tester.getCenter(find.byTooltip('Відкрити гриф на весь екран'));
+      expect(minusCenter.dy, closeTo(plusCenter.dy, 1));
+      expect(plusCenter.dy, closeTo(fullscreenCenter.dy, 1));
+      await tester.tap(find.byTooltip('Вимкнути гриф'));
       await tester.pumpAndSettle();
       expect(find.text('Гітарний гриф'), findsNothing);
       await tester.drag(mainScrollable, const Offset(0, -600));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Показати гриф'));
+      await tester.tap(find.byTooltip('Увімкнути гриф'));
       await tester.pumpAndSettle();
       expect(find.text('Гітарний гриф'), findsOneWidget);
       expect(tester.getTopLeft(fretboardDragHandle), movedFretboardPosition);
