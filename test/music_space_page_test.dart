@@ -107,7 +107,7 @@ void main() {
       expect(find.text('Оновити Ударні'), findsOneWidget);
       expect(find.text('Згенерувати акомпанемент'), findsNothing);
       expect(find.text('ГЕНЕРАЦІЯ БЕКІНГУ'), findsOneWidget);
-      expect(find.byType(Slider), findsOneWidget);
+      expect(find.byKey(const ValueKey('transport-seek-slider')), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('ТАЙМЛАЙН КОМПОЗИЦІЇ'),
         220,
