@@ -107,7 +107,7 @@ void main() {
       expect(find.text('ТАЙМЛАЙН КОМПОЗИЦІЇ'), findsOneWidget);
       await tester.drag(mainScrollable, const Offset(0, -600));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Увімкнути гриф'));
+      await tester.tap(find.byTooltip('Показати гриф'));
       await tester.pumpAndSettle();
       expect(find.text('Гриф'), findsOneWidget);
       expect(find.byType(Scaffold), findsOneWidget);
