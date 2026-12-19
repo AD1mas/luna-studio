@@ -109,10 +109,12 @@ class FretboardWorkspace extends StatelessWidget {
                 ),
               ],
             ),
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 const Text('Тональність:', style: TextStyle(fontSize: 11)),
-                const SizedBox(width: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 7,
@@ -131,11 +133,9 @@ class FretboardWorkspace extends StatelessWidget {
                     style: Theme.of(context).textTheme.labelSmall,
                   ),
                 ),
-
-                const SizedBox(width: 32),
                 const Text('Гама:', style: TextStyle(fontSize: 11)),
-                const SizedBox(width: 4),
-                Flexible(
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 160),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 7,
