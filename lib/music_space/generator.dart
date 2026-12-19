@@ -274,22 +274,6 @@ class GenrePatternGenerator {
             );
           }
 
-          // A dedicated pickup note leads chromatically into the next chord.
-          if (bassPickup) {
-            final nextBassRoot = 36 +
-                (chords[chordIndex + 1].bass ?? chords[chordIndex + 1].root);
-            final approach = nextBassRoot > bassRoot
-                ? nextBassRoot - 1
-                : nextBassRoot + 1;
-            add(
-              trackId: 'bass',
-              startTick: at,
-              durationTicks: (beatTicks * .42).round(),
-              midi: approach,
-              velocity: .58,
-            );
-          }
-
           // Harmony voicings use different attack density per genre.
           final harmonyOn = switch (style) {
             BackingStyle.acoustic => true,
@@ -550,6 +534,24 @@ class GenrePatternGenerator {
             }
           }
         }
+      }
+
+      // Place the chromatic pickup explicitly before the next chord boundary.
+      if (grooveVariant == 2 &&
+          meterDenominator == 4 &&
+          chordIndex < chords.length - 1) {
+        final nextBassRoot = 36 +
+            (chords[chordIndex + 1].bass ?? chords[chordIndex + 1].root);
+        final approach = nextBassRoot > bassRoot
+            ? nextBassRoot - 1
+            : nextBassRoot + 1;
+        add(
+          trackId: 'bass',
+          startTick: chordStart + barsPerChord * barTicks - beatTicks,
+          durationTicks: (beatTicks * .42).round(),
+          midi: approach,
+          velocity: .58,
+        );
       }
     }
 
