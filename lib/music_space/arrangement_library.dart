@@ -177,7 +177,7 @@ String _backingGenreLabel(String? genre) => switch (genre) {
   'ballad' => 'Балада',
   'blues' => 'Блюз',
   null || '' => 'Не задано',
-  _ => genre ?? 'Інший стиль',
+  _ => genre,
 };
 
 String _backingKeyLabel(MusicArrangement arrangement) {
