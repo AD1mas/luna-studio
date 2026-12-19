@@ -9,6 +9,7 @@ import '../session_native.dart'
 
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -20,6 +21,7 @@ const project = 'luna-studio-22a1d';
 FirebaseOptions optionsFor(
   Map<String, dynamic> m, {
   String fallback = const String.fromEnvironment('LUNA_WEB_APP_ID'),
+  String? hostingAuthDomain,
 }) {
   final id = m['appId'] == null || m['appId'] == '' ? fallback : m['appId'];
   if (m['projectId'] != project ||
@@ -35,7 +37,7 @@ FirebaseOptions optionsFor(
     appId: id,
     messagingSenderId: '132608602194',
     projectId: project,
-    authDomain: m['authDomain'],
+    authDomain: hostingAuthDomain ?? m['authDomain'],
   );
 }
 
@@ -60,7 +62,12 @@ Future<void> connect() async {
   if (decoded is! Map<String, dynamic>) {
     throw const FormatException('Invalid Firebase config response');
   }
-  await Firebase.initializeApp(options: optionsFor(decoded));
+  await Firebase.initializeApp(
+    options: optionsFor(
+      decoded,
+      hostingAuthDomain: kIsWeb && !isLocal ? host : null,
+    ),
+  );
 }
 
 String problem(Object? error) {
@@ -74,6 +81,12 @@ String problem(Object? error) {
         return 'Вибери складніший пароль.';
       case 'popup-closed-by-user':
         return 'Вікно входу закрито.';
+      case 'unauthorized-domain':
+        return 'Цей домен не дозволений у налаштуваннях Firebase Authentication.';
+      case 'auth-domain-config-required':
+        return 'Не налаштовано домен авторизації Firebase.';
+      case 'web-storage-unsupported':
+        return 'Браузер заблокував сховище, потрібне для входу. Спробуй звичайну вкладку браузера.';
       case 'popup-blocked':
         return 'Дозволь спливне вікно для входу.';
       case 'network-request-failed':
@@ -117,7 +130,20 @@ class _LoginState extends State<Login> {
       final auth = FirebaseAuth.instance;
       final mail = email.text.trim();
       if (action == 'google') {
-        await auth.signInWithPopup(GoogleAuthProvider());
+        if (kIsWeb) {
+          final host = Uri.base.host;
+          final isLocal =
+              host == 'localhost' || host == '127.0.0.1' || host == '::1';
+          if (isLocal) {
+            // Keep the local development flow convenient. Production uses a
+            // same-origin redirect because COOP intentionally isolates popups.
+            await auth.signInWithPopup(GoogleAuthProvider());
+          } else {
+            await auth.signInWithRedirect(GoogleAuthProvider());
+          }
+        } else {
+          await auth.signInWithProvider(GoogleAuthProvider());
+        }
       } else if (action == 'reset') {
         await auth.sendPasswordResetEmail(email: mail);
         message = 'Якщо акаунт існує, перевір пошту.';
@@ -532,8 +558,15 @@ class _CloudState extends State<CloudPage> {
   // Entering the guest login screen must never reuse a signed-out credential.
   Future<void> freshLogin() async {
     await connect().timeout(const Duration(seconds: 15));
-    if (await FirebaseAuth.instance.authStateChanges().first != null)
-      await FirebaseAuth.instance.signOut();
+    final auth = FirebaseAuth.instance;
+    if (kIsWeb) {
+      // Complete a pending full-page OAuth redirect before deciding whether
+      // this is a fresh guest login. Otherwise the returned user would be
+      // immediately signed out by the guest-screen initialization.
+      final redirect = await auth.getRedirectResult();
+      if (redirect.user != null) return;
+    }
+    if (await auth.authStateChanges().first != null) await auth.signOut();
   }
 
   late Future<void> start = freshLogin();
