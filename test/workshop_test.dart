@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart' hide Fake;
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:luna_studio/shared/appearance.dart';
 import 'package:luna_studio/music/book.dart';
 import 'package:luna_studio/studio/editor.dart';
@@ -80,7 +81,9 @@ void main() {
   testWidgets('saving a newly titled song persists and returns cleanly', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    addTearDown(() => SharedPreferencesAsyncPlatform.instance = null);
     vault = Vault();
     await loadVault();
     Song? savedSong;
