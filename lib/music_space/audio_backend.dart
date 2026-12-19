@@ -25,6 +25,7 @@ class ArrangementAudioBackend {
   SoLoud? _engineInstance;
   SoLoud get _engine => _engineInstance ??= SoLoud.instance;
   final Map<String, List<_VoiceLayer>> _sources = {};
+  final Map<String, Future<List<_VoiceLayer>>> _sourceLoads = {};
   final Set<AudioSource> _ownedSources = {};
   final List<SoundHandle> _handles = [];
   final List<SoundHandle> _auditionHandles = [];
@@ -56,6 +57,7 @@ class ArrangementAudioBackend {
   double _masterVolume = 1;
   List<ArrangementNote> _orderedNotes = const [];
   int _loggedScheduledVoices = 0;
+  Duration _lastVoiceCleanupAt = Duration.zero;
   static int _diagnosticRun = 0;
 
   void _logAudio(String message) => debugPrint('[LumaAudio] $message');
@@ -63,6 +65,7 @@ class ArrangementAudioBackend {
   static const _lookAhead = Duration(milliseconds: 500);
   static const _scheduleInterval = Duration(milliseconds: 40);
   static const _startLead = Duration(milliseconds: 180);
+  static const _voiceCleanupInterval = Duration(milliseconds: 250);
 
   bool get isPlaying => _playing;
 
@@ -251,16 +254,36 @@ class ArrangementAudioBackend {
   String _sourceKey(ArrangementTrack track, ArrangementNote note) =>
       track.kind == ArrangementTrackKind.percussion
       ? 'drum_${note.midi}'
-      : '${track.kind.name}_${note.midi}';
+      : 'pitched_${note.midi}';
 
   Future<List<_VoiceLayer>> _sourceFor(
     ArrangementTrack track,
     ArrangementNote note,
-  ) async {
+  ) {
     final key = _sourceKey(track, note);
     final existing = _sources[key];
-    if (existing != null) return existing;
+    if (existing != null) return Future.value(existing);
 
+    // Arrangement preparation and fretboard audition can request the same
+    // pitch concurrently. Share one decode/load operation instead of creating
+    // duplicate SoLoud sources for the same PCM data.
+    final pending = _sourceLoads[key];
+    if (pending != null) return pending;
+
+    final loading = _loadSource(track, note, key);
+    _sourceLoads[key] = loading;
+    return loading.whenComplete(() {
+      if (identical(_sourceLoads[key], loading)) {
+        _sourceLoads.remove(key);
+      }
+    });
+  }
+
+  Future<List<_VoiceLayer>> _loadSource(
+    ArrangementTrack track,
+    ArrangementNote note,
+    String key,
+  ) async {
     late final List<_VoiceLayer> layers;
     if (track.kind == ArrangementTrackKind.percussion) {
       final duration = _drumDuration(note.midi);
@@ -271,17 +294,18 @@ class ArrangementAudioBackend {
       );
       layers = [_VoiceLayer(source, 1, duration: duration)];
     } else {
-      // Reuse Music Studio's proven WAV synthesizer for every pitched part.
-      // SoLoud plays the normalized two-second plucked note as a one-shot;
-      // no browser-side looping or repeating PCM buffers are involved.
+      // Bass, harmony and melody currently use the same one-note PCM render.
+      // Share a single decoded source for each MIDI pitch across all tracks.
       final source = await _engine.loadMem(
         'luna_${key}.wav',
         strum([note.midi]),
         mode: LoadMode.memory,
       );
-      _ownedSources.add(source);
       layers = [_VoiceLayer(source, 1)];
     }
+    // Every source loaded by this backend must be released by dispose(),
+    // including percussion samples.
+    _ownedSources.add(layers.first.source);
     _sources[key] = layers;
     _logAudio('source loaded key=$key, valid=${_engine.isValidAudioSource(layers.first.source)}, length=${_engine.getLength(layers.first.source)}, layers=${layers.length}');
     return layers;
@@ -396,11 +420,7 @@ class ArrangementAudioBackend {
         _scheduler?.cancel();
         _scheduler = null;
       }
-      if (_handles.length > 256) {
-        _handles.removeWhere(
-          (handle) => !_engine.getIsValidVoiceHandle(handle),
-        );
-      }
+      _cleanupFinishedVoices();
     } catch (error, stackTrace) {
       _logAudio('SCHEDULER ERROR: $error\n$stackTrace');
       rethrow;
@@ -408,6 +428,37 @@ class ArrangementAudioBackend {
       _scheduling = false;
       if (identical(_schedulingDone, completion)) _schedulingDone = null;
       completion.complete();
+    }
+  }
+
+  void _cleanupFinishedVoices() {
+    final now = _engine.getEngineTime();
+    if (_lastVoiceCleanupAt != Duration.zero &&
+        now - _lastVoiceCleanupAt < _voiceCleanupInterval) {
+      return;
+    }
+    _lastVoiceCleanupAt = now;
+
+    bool isActive(SoundHandle handle) {
+      try {
+        return _engine.getIsValidVoiceHandle(handle);
+      } catch (_) {
+        return false;
+      }
+    }
+
+    _handles.removeWhere((handle) => !isActive(handle));
+    _auditionHandles.removeWhere((handle) => !isActive(handle));
+
+    // SoundFont voices were previously retained in these maps until Stop,
+    // even after SoLoud had finished them. Prune them with the same bounded
+    // maintenance pass so live mixer updates do not walk dead voices forever.
+    final completed = _soundFontVoiceGains.keys
+        .where((handle) => !isActive(handle))
+        .toList(growable: false);
+    for (final handle in completed) {
+      _soundFontVoiceGains.remove(handle);
+      _soundFontVoiceTracks.remove(handle);
     }
   }
 
@@ -657,6 +708,7 @@ class ArrangementAudioBackend {
     }
     _soundFontVoiceGains.clear();
     _soundFontVoiceTracks.clear();
+    _lastVoiceCleanupAt = Duration.zero;
     final arrangement = _arrangement;
     _lastPositionTick = arrangement?.loopStartTick ?? 0;
   }
@@ -942,7 +994,10 @@ class ArrangementAudioBackend {
       }
     }
     _sources.clear();
+    _sourceLoads.clear();
     _ownedSources.clear();
+    _soundFontVoiceGains.clear();
+    _soundFontVoiceTracks.clear();
     for (final bus in _trackBuses.values.toList()) {
       try {
         await bus.dispose(fadeOut: const Duration(milliseconds: 25));
