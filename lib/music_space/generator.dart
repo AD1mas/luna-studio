@@ -13,18 +13,60 @@ class GenrePatternGenerator {
 
   /// Builds a compact ascending chord voicing instead of stacking pitch
   /// classes in unrelated octaves (e.g. A3-C3-E3).
-  static List<int> _chordVoicing(Chord chord) {
-    final result = <int>[];
-    var previous = 47;
-    for (final pitchClass in chord.tones) {
-      var midi = 48 + pitchClass;
-      while (midi <= previous) {
-        midi += 12;
+  static List<int> _chordVoicing(
+    Chord chord, [
+    List<int>? previousVoicing,
+  ]) {
+    final tones = chord.tones;
+    if (tones.length < 2 || previousVoicing == null) {
+      final result = <int>[];
+      var previous = 47;
+      for (final pitchClass in tones) {
+        var midi = 48 + pitchClass;
+        while (midi <= previous) {
+          midi += 12;
+        }
+        result.add(midi);
+        previous = midi;
       }
-      result.add(midi);
-      previous = midi;
+      return result;
     }
-    return result;
+
+    List<int>? best;
+    var bestScore = double.infinity;
+    for (var inversion = 0; inversion < tones.length; inversion++) {
+      final rotated = [
+        ...tones.skip(inversion),
+        ...tones.take(inversion),
+      ];
+      final base = <int>[];
+      var previous = 47;
+      for (final pitchClass in rotated) {
+        var midi = 48 + pitchClass;
+        while (midi <= previous) {
+          midi += 12;
+        }
+        base.add(midi);
+        previous = midi;
+      }
+      for (final octaveShift in [-12, 0, 12]) {
+        final candidate = base.map((note) => note + octaveShift).toList();
+        if (candidate.first < 48 || candidate.last > 84) continue;
+        var score = 0.0;
+        final sharedVoices = candidate.length < previousVoicing.length
+            ? candidate.length
+            : previousVoicing.length;
+        for (var voice = 0; voice < sharedVoices; voice++) {
+          score += (candidate[voice] - previousVoicing[voice]).abs();
+        }
+        score += (candidate.length - sharedVoices) * 5;
+        if (score < bestScore) {
+          bestScore = score;
+          best = candidate;
+        }
+      }
+    }
+    return best ?? _chordVoicing(chord);
   }
 
   static MusicArrangement generate({
@@ -117,6 +159,7 @@ class GenrePatternGenerator {
     final tension = (profile?.tension ?? 0.35).clamp(0.0, 1.0);
     final registerShift = profile?.registerShift ?? 0;
     int? previousMelodyMidi;
+    List<int>? previousChordVoicing;
 
     void add({
       required String trackId,
@@ -174,7 +217,8 @@ class GenrePatternGenerator {
       final chord = chords[chordIndex];
       final chordStart = chordIndex * barsPerChord * barTicks;
       final chordPitchClasses = chord.tones;
-      final chordTones = _chordVoicing(chord);
+      final chordTones = _chordVoicing(chord, previousChordVoicing);
+      previousChordVoicing = chordTones;
       final bassRoot = 36 + (chord.bass ?? chord.root);
       final bassFifth = 36 + (chord.root + 7) % 12;
 
@@ -189,11 +233,19 @@ class GenrePatternGenerator {
               (compoundSixEight && beat == midpoint);
 
           // Bass movement follows the groove, not just a repeated root note.
+          final bassPickup =
+              grooveVariant == 2 &&
+              meterDenominator == 4 &&
+              bar == barsPerChord - 1 &&
+              beat == beatsPerBar - 1 &&
+              chordIndex < chords.length - 1;
           final bassOn = switch (style) {
-            BackingStyle.ballad => beat == 0 || beat == midpoint,
+            BackingStyle.ballad =>
+              beat == 0 || beat == midpoint || bassPickup,
             BackingStyle.blues => true,
-            BackingStyle.rock => strong,
-            BackingStyle.acoustic => beat == 0 || beat == midpoint,
+            BackingStyle.rock => strong || bassPickup,
+            BackingStyle.acoustic =>
+              beat == 0 || beat == midpoint || bassPickup,
           };
           if (bassOn) {
             final isRoot = beat == 0;
@@ -203,13 +255,23 @@ class GenrePatternGenerator {
                 bar == barsPerChord - 1 &&
                 beat == beatsPerBar - 1 &&
                 chordIndex < chords.length - 1;
+            final nextBassRoot = chordIndex < chords.length - 1
+                ? 36 +
+                    (chords[chordIndex + 1].bass ??
+                        chords[chordIndex + 1].root)
+                : bassRoot;
+            final approach = nextBassRoot > bassRoot
+                ? nextBassRoot - 1
+                : nextBassRoot + 1;
             add(
               trackId: 'bass',
               startTick: at,
               durationTicks:
                   (beatTicks * (style == BackingStyle.ballad ? 1.65 : .78))
                       .round(),
-              midi: passing
+              midi: bassPickup
+                  ? approach
+                  : passing
                   ? bassRoot - 1
                   : style == BackingStyle.blues
                   ? bassRoot + const [0, 7, 9, 10, 7, 10, 9][beat % 7]
