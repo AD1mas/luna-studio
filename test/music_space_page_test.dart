@@ -134,7 +134,10 @@ void main() {
         220,
         scrollable: mainScrollable,
       );
-      await tester.tap(find.text('Мої бекінги'));
+      final savedBackingsHeading = find.text('Мої бекінги');
+      await tester.ensureVisible(savedBackingsHeading);
+      await tester.pumpAndSettle();
+      await tester.tap(savedBackingsHeading);
       await tester.pumpAndSettle();
       expect(find.text('Test backing'), findsOneWidget);
       expect(tester.takeException(), isNull);
