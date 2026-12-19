@@ -5,6 +5,21 @@ import 'package:luna_studio/music_space/page.dart';
 import 'package:luna_studio/music_space/fretboard.dart';
 import 'package:luna_studio/music_space/fretboard_workspace.dart';
 
+Future<void> openWorkspaceView(
+  WidgetTester tester,
+  double width,
+  String tooltip,
+) async {
+  if (width < 600) {
+    await tester.tap(find.byTooltip('Розділи робочого простору'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(tooltip).last);
+  } else {
+    await tester.tap(find.byTooltip(tooltip));
+  }
+  await tester.pumpAndSettle();
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -27,9 +42,13 @@ void main() {
       expect(find.text('Куплет 1'), findsWidgets);
       expect(find.text('Приспів 1'), findsWidgets);
       expect(find.byType(NavigationBar), findsNothing);
-      expect(find.byTooltip('Таймлайн сегментів'), findsOneWidget);
-      expect(find.byTooltip('Повна звукова доріжка'), findsOneWidget);
-      expect(find.byTooltip('Інструменти'), findsOneWidget);
+      if (width < 600) {
+        expect(find.byTooltip('Розділи робочого простору'), findsOneWidget);
+      } else {
+        expect(find.byTooltip('Таймлайн сегментів'), findsOneWidget);
+        expect(find.byTooltip('Повна звукова доріжка'), findsOneWidget);
+        expect(find.byTooltip('Інструменти'), findsOneWidget);
+      }
       expect(find.byTooltip('Згорнути панель'), findsNothing);
       expect(find.byTooltip('Змінити ширину панелі'), findsNothing);
       expect(find.text('Генератор backing track'), findsNothing);
@@ -48,6 +67,7 @@ void main() {
       expect(find.text('Гриф'), findsNothing);
       await tester.tap(find.byTooltip('Показати гриф'));
       await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
       expect(find.text('Гриф'), findsOneWidget);
       expect(find.text('Налаштування'), findsNothing);
       expect(find.text('A мінор'), findsOneWidget);
@@ -127,8 +147,7 @@ void main() {
       expect(find.text('Backing Studio'), findsOneWidget);
       expect(tester.getTopLeft(fretboardDragHandle), movedFretboardPosition);
 
-      await tester.tap(find.byTooltip('Інструменти'));
-      await tester.pumpAndSettle();
+      await openWorkspaceView(tester, width, 'Інструменти');
       expect(find.text('Не обрано'), findsOneWidget);
       final confirmButton = tester.widget<OutlinedButton>(
         find.widgetWithText(OutlinedButton, 'Підтвердити акорди'),
@@ -141,8 +160,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('MASTER'), findsOneWidget);
       expect(find.text('Backing Studio'), findsOneWidget);
-      await tester.tap(find.byTooltip('Таймлайн сегментів'));
-      await tester.pumpAndSettle();
+      await openWorkspaceView(tester, width, 'Таймлайн сегментів');
 
       await tester.scrollUntilVisible(
         find.text('Створити бекінг'),
@@ -195,8 +213,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('ГАРМОНІЯ'), findsWidgets);
 
-      await tester.tap(find.byTooltip('Повна звукова доріжка'));
-      await tester.pumpAndSettle();
+      await openWorkspaceView(tester, width, 'Повна звукова доріжка');
       expect(find.text('ПОВНА ЗВУКОВА ДОРІЖКА'), findsOneWidget);
       expect(find.text('Інтро'), findsWidgets);
 
