@@ -56,8 +56,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   bool showLikelyKey = true;
   bool arrangementDirty = true;
   double fretboardZoom = 1;
-  final ValueNotifier<bool> _showFretboard = ValueNotifier<bool>(false);
-  bool fretboardSettingsExpanded = false;
+  final ValueNotifier<bool> _showFretboard = ValueNotifier<bool>(true);
   List<KeyCandidate> keyCandidates = [];
   bool showScaleOnly = true;
   bool showChordShape = false;
@@ -199,6 +198,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     workspaceFretboardScroll.dispose();
     _playheadPosition.dispose();
     _showFretboard.dispose();
+    _fretboardOffset.dispose();
     _masterVolume.dispose();
     super.dispose();
   }
@@ -1619,7 +1619,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
 
   int _workspaceView = 0;
   int _structureSeed = 0;
-  Offset _fretboardOffset = const Offset(12, 12);
+  final ValueNotifier<Offset> _fretboardOffset = ValueNotifier<Offset>(const Offset(12, 12));
 
   @override
   Widget build(BuildContext context) {
@@ -1687,16 +1687,22 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final overlayWidth = constraints.maxWidth < 304
-              ? constraints.maxWidth
-              : (constraints.maxWidth - 24).clamp(280.0, 640.0).toDouble();
-          final overlayHeight = (constraints.maxHeight - 24)
-              .clamp(1.0, 500.0)
+          final maxOverlayWidth = constraints.maxWidth.clamp(1.0, 640.0).toDouble();
+          final minOverlayWidth = maxOverlayWidth < 280 ? maxOverlayWidth : 280.0;
+          final baseOverlayWidth = (constraints.maxWidth * .82)
+              .clamp(minOverlayWidth, maxOverlayWidth < 560 ? maxOverlayWidth : 560.0)
               .toDouble();
-          final maxLeft = (constraints.maxWidth - overlayWidth).clamp(0.0, double.infinity).toDouble();
-          final maxTop = (constraints.maxHeight - overlayHeight).clamp(0.0, double.infinity).toDouble();
-          final left = _fretboardOffset.dx.clamp(0.0, maxLeft).toDouble();
-          final top = _fretboardOffset.dy.clamp(0.0, maxTop).toDouble();
+          final overlayWidth = (baseOverlayWidth * fretboardZoom)
+              .clamp(minOverlayWidth, maxOverlayWidth)
+              .toDouble();
+          final overlayHeight = (overlayWidth * .78)
+              .clamp(260.0, 480.0)
+              .clamp(1.0, constraints.maxHeight)
+              .toDouble();
+          final maxLeft = (constraints.maxWidth - overlayWidth)
+              .clamp(0.0, double.infinity).toDouble();
+          final maxTop = (constraints.maxHeight - overlayHeight)
+              .clamp(0.0, double.infinity).toDouble();
           return Stack(
             clipBehavior: Clip.hardEdge,
             children: [
@@ -1723,23 +1729,29 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 valueListenable: _showFretboard,
                 builder: (context, visible, _) {
                   if (!visible) return const SizedBox.shrink();
-                  return Positioned(
-                    left: left,
-                    top: top,
-                    width: overlayWidth,
-                    height: overlayHeight,
-                    child: Material(
-                      elevation: 18,
-                      color: Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(14),
-                      clipBehavior: Clip.antiAlias,
-                      child: SingleChildScrollView(
-                        child: _fretboardModule(
-                          maxLeft: maxLeft,
-                          maxTop: maxTop,
+                  return ValueListenableBuilder<Offset>(
+                    valueListenable: _fretboardOffset,
+                    builder: (context, offset, _) {
+                      final left = offset.dx.clamp(0.0, maxLeft).toDouble();
+                      final top = offset.dy.clamp(0.0, maxTop).toDouble();
+                      return Positioned(
+                        left: left,
+                        top: top,
+                        width: overlayWidth,
+                        height: overlayHeight,
+                        child: Material(
+                          elevation: 18,
+                          color: Theme.of(context).colorScheme.surface,
+                          borderRadius: BorderRadius.circular(14),
+                          clipBehavior: Clip.antiAlias,
+                          child: _fretboardModule(
+                            maxLeft: maxLeft,
+                            maxTop: maxTop,
+                            availableWidth: overlayWidth - 20,
+                          ),
                         ),
-                      ),
-                    ),
+                      );
+                    },
                   );
                 },
               ),
@@ -1909,7 +1921,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     return Chord.parse(tokens[index]);
   }
 
-  Widget _workspaceFretboard({required bool expanded}) {
+  Widget _workspaceFretboard({required bool expanded, double? availableWidth}) {
     final chord = selectedChord;
     final fingering = showChordShape && chord != null
         ? chord.shapes.first
@@ -1918,6 +1930,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       frets: expanded ? 17 : 12,
       cellWidth: 48 * fretboardZoom,
       cellHeight: 45 * fretboardZoom,
+      fitToWidth: true,
       fingering: fingering,
       showAllNotes: !showScaleOnly && !showChordShape,
       showMutedNotes: showScaleOnly || showChordShape,
@@ -2066,48 +2079,36 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     required double maxLeft,
     required double maxTop,
   }) {
-    setState(() {
-      final currentLeft = _fretboardOffset.dx.clamp(0.0, maxLeft).toDouble();
-      final currentTop = _fretboardOffset.dy.clamp(0.0, maxTop).toDouble();
-      _fretboardOffset = Offset(
-        (currentLeft + delta.dx).clamp(0.0, maxLeft).toDouble(),
-        (currentTop + delta.dy).clamp(0.0, maxTop).toDouble(),
-      );
-    });
+    final current = _fretboardOffset.value;
+    final currentLeft = current.dx.clamp(0.0, maxLeft).toDouble();
+    final currentTop = current.dy.clamp(0.0, maxTop).toDouble();
+    _fretboardOffset.value = Offset(
+      (currentLeft + delta.dx).clamp(0.0, maxLeft).toDouble(),
+      (currentTop + delta.dy).clamp(0.0, maxTop).toDouble(),
+    );
   }
 
   Widget _fretboardModule({
     required double maxLeft,
     required double maxTop,
+    required double availableWidth,
   }) => FretboardWorkspace(
     chordTokens: chordTokens,
-    settingsExpanded: fretboardSettingsExpanded,
-    onSettingsChanged: (value) => setState(() => fretboardSettingsExpanded = value),
     scaleLabel: ScaleDefinition.labels[scale] ?? scale.name,
     selectedChordIndex: selectedChordIndex,
     fretboardZoom: fretboardZoom,
-    canZoomOut: fretboardZoom > 1,
+    canZoomOut: fretboardZoom > .8,
     canZoomIn: fretboardZoom < 1.6,
     onZoomOut: () => setState(
-      () => fretboardZoom = (fretboardZoom - .1).clamp(1, 1.6).toDouble(),
+      () => fretboardZoom = (fretboardZoom - .1).clamp(.8, 1.6).toDouble(),
     ),
     onZoomIn: () => setState(
-      () => fretboardZoom = (fretboardZoom + .1).clamp(1, 1.6).toDouble(),
+      () => fretboardZoom = (fretboardZoom + .1).clamp(.8, 1.6).toDouble(),
     ),
     onFullscreen: openFretboardFullscreen,
     onChordChanged: (value) => setState(() => selectedChordIndex = value),
-    showScaleOnly: showScaleOnly,
-    showChordShape: showChordShape,
-    onScaleChanged: (value) => setState(() {
-      showScaleOnly = value;
-      if (value) showChordShape = false;
-    }),
-    onChordShapeChanged: (value) => setState(() {
-      showChordShape = value;
-      if (value) showScaleOnly = false;
-    }),
     scrollController: workspaceFretboardScroll,
-    fretboard: _workspaceFretboard(expanded: false),
+    fretboard: _workspaceFretboard(expanded: false, availableWidth: availableWidth),
     onDragUpdate: (delta) => _moveFretboardOverlay(
       delta,
       maxLeft: maxLeft,
