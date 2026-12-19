@@ -10,8 +10,9 @@ class SongStructureGenerator {
     required List<String> chords,
     int seed = 0,
     int barsPerSection = 4,
+    int ticksPerBar = defaultTicksPerQuarter * 4,
   }) {
-    if (barsPerSection < 2 || barsPerSection > 16) {
+    if (barsPerSection < 2 || barsPerSection > 16 || ticksPerBar < 1) {
       throw ArgumentError.value(barsPerSection, 'barsPerSection');
     }
     final progression = chords
@@ -24,7 +25,7 @@ class SongStructureGenerator {
     }
 
     final random = math.Random(seed);
-    final variation = random.nextInt(3);
+    final variation = seed.abs() % 3;
     final specs = <_SectionSpec>[
       const _SectionSpec('intro', 'Інтро', SongSectionRole.intro, .28, .18, .28, 4, MelodicMotion.sparse),
       const _SectionSpec('verse_1', 'Куплет 1', SongSectionRole.verse, .42, .30, .48, 8, MelodicMotion.balanced),
@@ -49,6 +50,7 @@ class SongStructureGenerator {
           index,
           progression,
           barsPerSection,
+          ticksPerBar,
           seed,
         ),
     ];
@@ -59,10 +61,11 @@ class SongStructureGenerator {
     int sectionIndex,
     List<String> progression,
     int barsPerSection,
+    int ticksPerBar,
     int seed,
   ) {
     final bars = spec.bars == 4 ? barsPerSection : spec.bars;
-    final totalTicks = bars * defaultTicksPerQuarter * 4;
+    final totalTicks = bars * ticksPerBar;
     final chordCount = math.min(progression.length, math.min(4, bars));
     final harmony = <HarmonyEvent>[
       for (var index = 0; index < chordCount; index++)
