@@ -1731,13 +1731,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           final overlayWidth = (baseOverlayWidth * fretboardZoom)
               .clamp(minOverlayWidth, maxOverlayWidth)
               .toDouble();
-          final maxNoteCellWidth = 48.0 * fretboardZoom;
-          final noteCellWidth = ((overlayWidth - 12 - 42) / 13)
-              .clamp(
-                maxNoteCellWidth < 12.0 ? maxNoteCellWidth : 12.0,
-                maxNoteCellWidth < 12.0 ? 12.0 : maxNoteCellWidth,
-              )
-              .toDouble();
           // The fretboard itself uses 45 * zoom logical pixels per string.
           // Keep its real content height instead of estimating it from the
           // narrower note-cell width; the scroll view below handles short
