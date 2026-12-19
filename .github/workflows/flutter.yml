@@ -23,6 +23,26 @@ jobs:
           flutter-version: '3.50.3'
           channel: stable
       - run: flutter pub get
+      - name: Verify Web AudioWorklet hosting configuration
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const hosting = JSON.parse(fs.readFileSync('firebase.json', 'utf8')).hosting;
+          const headers = (hosting.headers || []).flatMap((rule) => rule.headers || []);
+          const required = {
+            'Cross-Origin-Opener-Policy': 'same-origin',
+            'Cross-Origin-Embedder-Policy': 'require-corp',
+          };
+          for (const [key, value] of Object.entries(required)) {
+            if (!headers.some((header) => header.key.toLowerCase() === key.toLowerCase() && header.value === value)) {
+              throw new Error(`Missing Hosting header: ${key}: ${value}`);
+            }
+          }
+          const index = fs.readFileSync('web/index.html', 'utf8');
+          if (!index.includes('assets/packages/flutter_soloud/web/init_soloud.js')) {
+            throw new Error('Missing flutter_soloud Web bootstrap loader');
+          }
+          NODE
       - name: Export resolved lockfile for verification
         run: |
           echo LOCKFILE_START

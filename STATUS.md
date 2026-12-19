@@ -2,6 +2,14 @@
 
 PR #22 (`0.5.2 · Modular backing-track workspace`) об'єднано в `main` комітом `efc873d79a0c7012ede3f780029fca9a8847af53` 2026-12-18. Цей файл описує стан після merge. Наступний етап ведеться окремою гілкою; `main` напряму не редагується.
 
+## Робоча гілка PR #23 · Web AudioWorklet experiment
+
+- Базовий стан `main` лишається після PR #22; ця гілка PR #23 не змінює `main` і не публікується автоматично з pull request.
+- `flutter_soloud 5.6.0` уже зафіксований у `pubspec.lock`. На Web його `init_soloud.js` автоматично обирає багатопотоковий WASM AudioWorklet за наявності cross-origin isolation; окремий Dart Isolate або ручна реалізація Worklet не додаються.
+- `firebase.json` додає COOP `same-origin` і COEP `require-corp` для Firebase Hosting. `web/index.html` залишає єдиний SoLoud bootstrap script та друкує діагностику `crossOriginIsolated` / `SharedArrayBuffer`.
+- Firebase Google popup (`signInWithPopup`) поки не переведений на redirect. COOP може порушити його opener-зв'язок; перевірка можлива лише на опублікованому origin. Якщо popup зламається, це наступна окрема задача, а не причина вимикати Worklet до першого тесту.
+- До CI та production deploy не підтверджено, що заголовки реально застосувалися, AudioWorklet активувався, Google login і зовнішні ресурси працюють. Підтвердження `crossOriginIsolated: true` — необхідна, але не достатня перевірка аудіо.
+
 ## Що є в актуальному коді
 
 ### Нове в PR #21 · тональність і гами

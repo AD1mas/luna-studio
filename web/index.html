@@ -89,6 +89,14 @@
       document.getElementById('boot')?.remove();
     },{once:true});
   </script>
+  <script>
+    // flutter_soloud 5.6.0 selects its AudioWorklet WASM build when the
+    // hosting response headers make this page cross-origin isolated.
+    console.info('[Luna] AudioWorklet capability', {
+      crossOriginIsolated: self.crossOriginIsolated === true,
+      sharedArrayBuffer: typeof SharedArrayBuffer !== 'undefined'
+    });
+  </script>
   <script src="assets/packages/flutter_soloud/web/init_soloud.js" defer></script>
   <script src="vault.js"></script>
   <script src="flutter_bootstrap.js" defer onerror="slowStart()"></script>
