@@ -12,6 +12,7 @@ class SongStructureTimeline extends StatelessWidget {
     required this.playing,
     required this.ticksPerBar,
     required this.onAdd,
+    required this.onGenerate,
     required this.onEdit,
     required this.onRemove,
     required this.onMove,
@@ -23,6 +24,7 @@ class SongStructureTimeline extends StatelessWidget {
   final bool playing;
   final int ticksPerBar;
   final VoidCallback onAdd;
+  final VoidCallback onGenerate;
   final ValueChanged<SongSection> onEdit;
   final ValueChanged<String> onRemove;
   final void Function(String id, int offset) onMove;
@@ -86,6 +88,11 @@ class SongStructureTimeline extends StatelessWidget {
                 const Expanded(child: Text('ТАЙМЛАЙН КОМПОЗИЦІЇ',
                   style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: .8))),
                 Text('$totalBars тактів', style: Theme.of(context).textTheme.labelMedium),
+                IconButton(
+                  tooltip: 'Перегенерувати структуру',
+                  onPressed: onGenerate,
+                  icon: const Icon(Icons.auto_awesome),
+                ),
                 IconButton(tooltip: 'Додати секцію', onPressed: onAdd,
                   icon: const Icon(Icons.add_circle_outline)),
               ],
