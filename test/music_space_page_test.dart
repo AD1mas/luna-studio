@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:luna_studio/music_space/page.dart';
+import 'package:luna_studio/music_space/fretboard.dart';
+import 'package:luna_studio/music_space/fretboard_workspace.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -45,6 +47,17 @@ void main() {
       await tester.tap(find.byTooltip('Показати гриф'));
       await tester.pumpAndSettle();
       expect(find.text('Гітарний гриф'), findsOneWidget);
+      expect(find.text('Налаштування'), findsNothing);
+      final fretboardWindow = find.byType(FretboardWorkspace);
+      final windowWidthBeforeZoom = tester.getSize(fretboardWindow).width;
+      final fretboardScroll = find.descendant(
+        of: find.byType(FretboardView),
+        matching: find.byType(Scrollable),
+      ).first;
+      expect(
+        tester.state<ScrollableState>(fretboardScroll).position.maxScrollExtent,
+        closeTo(0, .1),
+      );
       final fretboardDragHandle = find.text('Гітарний гриф');
       final initialFretboardPosition = tester.getTopLeft(fretboardDragHandle);
       await tester.drag(fretboardDragHandle, const Offset(48, 36));
@@ -68,6 +81,10 @@ void main() {
       zoomButton.onPressed!();
       await tester.pump();
       expect(find.text('110%'), findsOneWidget);
+      expect(
+        tester.getSize(fretboardWindow).width,
+        greaterThan(windowWidthBeforeZoom),
+      );
       await tester.tap(find.byTooltip('Зменшити гриф'));
       await tester.pump();
       expect(find.text('100%'), findsOneWidget);
