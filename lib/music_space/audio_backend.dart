@@ -29,6 +29,8 @@ class ArrangementAudioBackend {
   final List<SoundHandle> _handles = [];
   final List<SoundHandle> _auditionHandles = [];
   final Map<String, Bus> _trackBuses = {};
+  Bus? _fretboardBus;
+  bool _fretboardAudible = true;
   final Map<String, double> _trackVolumes = {};
   final Map<String, bool> _trackAudible = {};
   final Map<SoundHandle, double> _soundFontVoiceGains = {};
@@ -142,7 +144,7 @@ class ArrangementAudioBackend {
     _logAudio('initializing SoLoud');
     engine.setAudioDeviceIdleTimeout(const Duration(seconds: 10));
     if (!engine.isInitialized) {
-      await engine.init(bufferSize: 512, lowLatency: true);
+      await engine.init(bufferSize: 2048, lowLatency: true);
     }
     _configureEngine(engine);
   }
@@ -186,6 +188,11 @@ class ArrangementAudioBackend {
       final handle = bus.soundHandle;
       _logAudio('bus $id active=${bus.isActive}, handle=${handle?.id}, handleValid=${handle == null ? false : _engine.getIsValidVoiceHandle(handle)}');
     }
+    final fretboardBus = _fretboardBus ??= _engine.createMixingBus(
+      name: 'luma_fretboard',
+    );
+    if (!fretboardBus.isActive) fretboardBus.playOnEngine();
+    _logAudio('bus fretboard active=${fretboardBus.isActive}');
   }
 
   void _setTrackBusVolume(String trackId) {
@@ -665,9 +672,32 @@ class ArrangementAudioBackend {
     }
   }
 
+  Future<void> setFretboardAudible(bool audible) async {
+    _fretboardAudible = audible;
+    if (audible) return;
+    final engine = _engineInstance;
+    if (engine == null || !engine.isInitialized) return;
+    final handles = List<SoundHandle>.of(_auditionHandles);
+    _auditionHandles.clear();
+    for (final handle in handles) {
+      try {
+        if (engine.getIsValidVoiceHandle(handle)) {
+          await engine.stop(
+            handle,
+            fadeOut: const Duration(milliseconds: 12),
+          );
+        }
+      } catch (_) {
+        // A preview may finish naturally while the independent switch closes.
+      }
+    }
+  }
+
   Future<void> auditionNote(int midi, {double volume = .75}) async {
+    if (!_fretboardAudible) return;
     _logAudio('fretboard audition requested midi=$midi volume=$volume');
     await _ensureInitialized();
+    if (!_fretboardAudible) return;
     // Fretboard taps are monophonic previews. Fade the previous preview
     // before starting another so rapid taps cannot stack noisy voices.
     final engine = _engine;
@@ -739,9 +769,9 @@ class ArrangementAudioBackend {
     }
 
     final layers = await _sourceFor(track, note);
-    final bus = _trackBuses[track.id];
+    final bus = _fretboardBus;
     if (bus == null || !bus.isActive) {
-      throw StateError('Мікшерну шину мелодії не ініціалізовано.');
+      throw StateError('Окрему шину звуку грифа не ініціалізовано.');
     }
     for (final layer in layers) {
       final targetVolume = (volume * layer.gain).clamp(0.0, 1.0).toDouble();
@@ -921,6 +951,15 @@ class ArrangementAudioBackend {
       }
     }
     _trackBuses.clear();
+    final fretboardBus = _fretboardBus;
+    _fretboardBus = null;
+    if (fretboardBus != null) {
+      try {
+        await fretboardBus.dispose(fadeOut: const Duration(milliseconds: 25));
+      } catch (_) {
+        // Engine shutdown may already have invalidated the fretboard bus.
+      }
+    }
     _trackVolumes.clear();
     _trackAudible.clear();
   }
