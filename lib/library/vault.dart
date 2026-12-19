@@ -101,7 +101,11 @@ Future<void> commit() {
 }
 
 Future<void> loadVault() async {
+  // Reconcile the in-memory compare-and-swap token with persisted storage
+  // before loading. This also recovers cleanly after a previous stale write.
+  await _tail;
   _last = await readVault();
+  stale = false;
   if (_last.isNotEmpty) {
     vault = Vault.from(_last);
     if (vault.accounts.values.any((account) => account.migratedFolders)) {
