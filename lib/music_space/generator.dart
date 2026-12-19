@@ -167,12 +167,13 @@ class GenrePatternGenerator {
       required int durationTicks,
       required int midi,
       required double velocity,
+      bool force = false,
     }) {
       if (startTick < 0 || startTick >= loopEndTick || durationTicks <= 0) {
         return;
       }
-      if (density < .34 && startTick % beatTicks != 0) return;
-      if (density < .52 && trackId == 'melody' && startTick % beatTicks != 0) return;
+      if (!force && density < .34 && startTick % beatTicks != 0) return;
+      if (!force && density < .52 && trackId == 'melody' && startTick % beatTicks != 0) return;
       final duration = startTick + durationTicks > loopEndTick
           ? loopEndTick - startTick
           : durationTicks;
@@ -545,6 +546,7 @@ class GenrePatternGenerator {
           durationTicks: (beatTicks * .42).round(),
           midi: approach,
           velocity: .58,
+          force: true,
         );
       }
     }
