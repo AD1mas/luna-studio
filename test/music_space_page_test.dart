@@ -46,6 +46,15 @@ void main() {
       expect(find.text('Налаштування'), findsNothing);
       expect(find.text('A мінор'), findsOneWidget);
       expect(find.text('Мінорна пентатоніка'), findsOneWidget);
+      await tester.tap(find.text('Мінорна пентатоніка'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Мажорна пентатоніка').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Мажорна пентатоніка'), findsOneWidget);
+      expect(
+        tester.widget<FretboardView>(find.byType(FretboardView)).highlightPitchClasses,
+        containsAll([9, 11, 1, 4, 6]),
+      );
       final fretboardWindow = find.byType(FretboardWorkspace);
       final windowWidthBeforeZoom = tester.getSize(fretboardWindow).width;
       final fretboardScroll = find.descendant(
