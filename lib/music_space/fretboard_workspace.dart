@@ -51,10 +51,6 @@ class FretboardWorkspace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final selectedIndex = chordTokens.isEmpty
-        ? 0
-        : selectedChordIndex.clamp(0, chordTokens.length - 1).toInt();
-
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
@@ -76,32 +72,16 @@ class FretboardWorkspace extends StatelessWidget {
                       children: [
                         Icon(Icons.drag_indicator, size: 18),
                         SizedBox(width: 2),
-                        Text('Гриф', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                        Text(
+                          'Гриф',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                ),
-                const SizedBox(width: 3),
-                SizedBox(
-                  width: 78,
-                  child: chordTokens.isEmpty
-                      ? const Text('Акорд —', maxLines: 1, overflow: TextOverflow.ellipsis)
-                      : DropdownButton<int>(
-                          value: selectedIndex,
-                          isExpanded: true,
-                          isDense: true,
-                          underline: const SizedBox.shrink(),
-                          items: [
-                            for (var index = 0; index < chordTokens.length; index++)
-                              DropdownMenuItem(
-                                value: index,
-                                child: Text(chordTokens[index], maxLines: 1, overflow: TextOverflow.ellipsis),
-                              ),
-                          ],
-                          onChanged: (value) {
-                            if (value != null) onChordChanged(value);
-                          },
-                        ),
                 ),
                 const Spacer(),
                 _compactIconButton(
@@ -131,10 +111,17 @@ class FretboardWorkspace extends StatelessWidget {
             ),
             Row(
               children: [
+                const Text('Тональність:', style: TextStyle(fontSize: 11)),
+                const SizedBox(width: 6),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -144,10 +131,9 @@ class FretboardWorkspace extends StatelessWidget {
                     style: Theme.of(context).textTheme.labelSmall,
                   ),
                 ),
-                const SizedBox(width: 6),
-                const Text('Тональність', style: TextStyle(fontSize: 11)),
-                const SizedBox(width: 8),
-                const Text('Гама', style: TextStyle(fontSize: 11)),
+
+                const SizedBox(width: 32),
+                const Text('Гама:', style: TextStyle(fontSize: 11)),
                 const SizedBox(width: 4),
                 Flexible(
                   child: Container(
@@ -156,7 +142,9 @@ class FretboardWorkspace extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -171,7 +159,8 @@ class FretboardWorkspace extends StatelessWidget {
             ),
             Listener(
               onPointerSignal: (signal) {
-                if (signal is PointerScrollEvent && scrollController.hasClients) {
+                if (signal is PointerScrollEvent &&
+                    scrollController.hasClients) {
                   final delta = signal.scrollDelta.dy != 0
                       ? signal.scrollDelta.dy
                       : signal.scrollDelta.dx;
