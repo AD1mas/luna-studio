@@ -536,8 +536,9 @@ class _EditorState extends State<Editor> {
       leaving = true;
       Song? result;
       if (save) {
-        result = value..title = title.text.trim();
-        final same = libraryData.match(result, except: widget.original);
+        final candidate = value..title = title.text.trim();
+        result = candidate;
+        final same = libraryData.match(candidate, except: widget.original);
         if (same != null) {
           leaving = false;
           ScaffoldMessenger.of(context).showSnackBar(
@@ -555,9 +556,9 @@ class _EditorState extends State<Editor> {
               (track) =>
                   track != widget.original &&
                   track.song.title.trim().toLowerCase() ==
-                      result!.title.toLowerCase(),
+                      candidate.title.toLowerCase(),
             ) &&
-            widget.original?.song.title != result.title) {
+            widget.original?.song.title != candidate.title) {
           final ok = await showDialog<bool>(
             context: context,
             builder: (ctx) => LunaDialog(
