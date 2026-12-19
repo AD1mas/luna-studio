@@ -1071,6 +1071,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         selectedChordIndex = selectedChordIndex
             .clamp(0, chords.length - 1)
             .toInt();
+        error = null;
         if (automaticKey && best != null) {
           root = best.root;
           minorMode = best.mode == MusicalMode.minor;
