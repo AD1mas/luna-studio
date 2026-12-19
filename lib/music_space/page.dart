@@ -1743,9 +1743,13 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           // narrower note-cell width; the scroll view below handles short
           // viewports without a RenderFlex overflow.
           final desiredOverlayHeight = 124 + 45 * fretboardZoom * 6;
-          final overlayHeight = desiredOverlayHeight
-              .clamp(1.0, constraints.maxHeight)
-              .toDouble();
+          // During browser tab switches the viewport can briefly report a
+          // zero/tiny height. Never pass an inverted range to num.clamp().
+          final overlayHeight = constraints.maxHeight <= 1.0
+              ? constraints.maxHeight
+              : desiredOverlayHeight
+                    .clamp(1.0, constraints.maxHeight)
+                    .toDouble();
           final maxLeft = (constraints.maxWidth - overlayWidth)
               .clamp(0.0, double.infinity).toDouble();
           final maxTop = (constraints.maxHeight - overlayHeight)
