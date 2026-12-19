@@ -157,7 +157,7 @@ void main() {
         seed: 2,
       );
       final pickup = arrangement.notes.firstWhere(
-        (note) => note.trackId == 'bass' && note.startTick == 1440,
+        (note) => note.trackId == 'bass' && note.startTick == 2880,
       );
 
       expect(pickup.midi, 42);
