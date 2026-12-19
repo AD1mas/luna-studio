@@ -82,6 +82,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   MusicArrangement? arrangement;
   BackingProject? backingProject;
   String? error;
+  String? _audioError;
 
   final Map<String, bool> muted = {
     'percussion': false,
@@ -169,7 +170,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     songSections = _defaultSongSections();
     _audioFailureSubscription = audio.deviceStartFailures.listen((failure) {
       if (!mounted) return;
-      setState(() => error = 'Не вдалося запустити аудіовихід: $failure');
+      setState(() => _audioError = 'Не вдалося запустити аудіовихід: $failure');
     });
     // Prepare WASM/SoLoud before the user presses Play or a fretboard note.
     // Actual device startup remains tied to that user interaction.
@@ -181,9 +182,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   Future<void> _prepareAudioEngine() async {
     try {
       await audio.prepare();
+      if (mounted) setState(() => _audioError = null);
     } catch (exception) {
       if (mounted) {
-        setState(() => error = 'Не вдалося підготувати аудіорушій: $exception');
+        setState(() => _audioError = 'Не вдалося підготувати аудіорушій: $exception');
       }
     }
   }
@@ -1655,7 +1657,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       if (mounted) {
         setState(() {
           _setPlaying(false);
-          error = 'Помилка аудіорушія: $exception';
+          _audioError = 'Помилка аудіорушія: $exception';
         });
       }
     }
@@ -1691,7 +1693,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     } catch (exception) {
       _stopPositionUpdates();
       if (mounted) {
-        setState(() => error = 'Помилка аудіорушія: $exception');
+        setState(() => _audioError = 'Помилка аудіорушія: $exception');
       }
     }
   }
@@ -2007,6 +2009,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            _audioFailureBanner(),
                             _workspaceIntro(),
                             if (_workspaceView == 0) _generationPanel(),
                             ModularWorkspace(panels: panels),
@@ -2054,6 +2057,57 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         },
       ),
       bottomNavigationBar: _transportDock(),
+    );
+  }
+
+  Widget _audioFailureBanner() {
+    final message = _audioError;
+    if (message == null) return const SizedBox.shrink();
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      color: Theme.of(context).colorScheme.errorContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.warning_amber_rounded,
+                  color: Theme.of(context).colorScheme.onErrorContainer,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Аудіорушій не готовий',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: Theme.of(context).colorScheme.onErrorContainer,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            SelectableText(
+              message,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onErrorContainer,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () => unawaited(_runAudioDiagnostics()),
+                icon: const Icon(Icons.bug_report_outlined),
+                label: const Text('Зібрати звіт'),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -2342,7 +2396,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       await audio.auditionNote(midi);
     } catch (exception) {
       if (mounted)
-        setState(() => error = 'Не вдалося відтворити ноту: $exception');
+        setState(() => _audioError = 'Не вдалося відтворити ноту: $exception');
     }
   }
 
@@ -2704,15 +2758,54 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   );
 
   Future<void> _runAudioDiagnostics() async {
+    Object? failure;
     try {
       await audio.runAudioDiagnostics();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Діагностику завершено. Перевір консоль браузера: [LumaAudio].')));
     } catch (exception) {
-      if (!mounted) return;
-      setState(() => error = 'Діагностика аудіо: $exception');
+      failure = exception;
     }
+    if (!mounted) return;
+    final report = audio.diagnosticReport;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          failure == null ? 'Діагностика аудіо' : 'Помилка діагностики',
+        ),
+        content: SizedBox(
+          width: 640,
+          child: SingleChildScrollView(
+            child: SelectableText(
+              failure == null ? report : '$failure\n\n$report',
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await Clipboard.setData(
+                ClipboardData(
+                  text: failure == null ? report : '$failure\n\n$report',
+                ),
+              );
+              if (dialogContext.mounted) Navigator.pop(dialogContext);
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Звіт скопійовано.')),
+                );
+              }
+            },
+            child: const Text('Копіювати звіт'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Закрити'),
+          ),
+        ],
+      ),
+    );
   }
+
   Widget _mixerModule() => MixerWorkspace(
     tracks: arrangement?.tracks ?? defaultTracks,
     masterVolume: _masterVolume,
