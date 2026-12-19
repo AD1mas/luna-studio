@@ -357,6 +357,7 @@ class GenrePatternGenerator {
               MelodicMotion.sparse ||
               MelodicMotion.arch => 0,
             };
+            // Prefer chord tones that connect smoothly to the previous phrase note.
             final targetClass =
                 chordPitchClasses[(beat + bar + grooveVariant) %
                     chordPitchClasses.length];
