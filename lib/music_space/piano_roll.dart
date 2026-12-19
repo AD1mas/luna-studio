@@ -91,11 +91,11 @@ class MelodyPianoRoll extends StatelessWidget {
     final pitchRows = maxPitch - minPitch + 1;
     const rowHeight = 14.0;
     const labelWidth = 34.0;
-    final height = pitchRows * rowHeight;
+    final height = (pitchRows * rowHeight).toDouble();
     final bars = ((arrangement.loopEndTick - arrangement.loopStartTick) /
             arrangement.ticksPerBar)
         .ceil();
-    final width = bars * 96.0;
+    final width = (bars * 96.0).toDouble();
     final totalTicks = arrangement.loopEndTick - arrangement.loopStartTick;
     final colors = Theme.of(context).colorScheme;
     return Row(
@@ -159,7 +159,7 @@ class MelodyPianoRoll extends StatelessWidget {
                           (note.durationTicks / totalTicks * width)
                               .clamp(8.0, width)
                               .toDouble(),
-                        ),
+                        ).toDouble(),
                         height: rowHeight - 2,
                         child: Tooltip(
                           message: 'Редагувати ${_noteName(note.midi)}',
@@ -222,23 +222,23 @@ class _PianoRollGridPainter extends CustomPainter {
     for (var pitch = minPitch; pitch <= maxPitch; pitch++) {
       if (pitch % 12 == 1 || pitch % 12 == 3 ||
           pitch % 12 == 6 || pitch % 12 == 8 || pitch % 12 == 10) {
-        final y = (maxPitch - pitch) * rowHeight;
+        final y = ((maxPitch - pitch) * rowHeight).toDouble();
         canvas.drawRect(
           Rect.fromLTWH(0, y, size.width, rowHeight),
           rowPaint,
         );
       }
-      final y = (maxPitch - pitch + 1) * rowHeight;
+      final y = ((maxPitch - pitch + 1) * rowHeight).toDouble();
       canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
     }
     final barWidth = 96.0;
     final barCount = (size.width / barWidth).ceil();
     for (var bar = 0; bar <= barCount; bar++) {
-      final x = bar * barWidth;
+      final x = (bar * barWidth).toDouble();
       gridPaint.strokeWidth = 1.3;
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
       for (var beat = 1; beat < 4; beat++) {
-        final beatX = x + barWidth * beat / 4;
+        final beatX = (x + barWidth * beat / 4).toDouble();
         gridPaint.strokeWidth = .55;
         canvas.drawLine(Offset(beatX, 0), Offset(beatX, size.height), gridPaint);
       }
