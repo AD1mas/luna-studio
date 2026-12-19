@@ -84,6 +84,26 @@ void main() {
     expect(portable.sectionRhythms, restored.sectionRhythms);
   });
 
+  test('song genre is preserved in library JSON and shared scores', () {
+    final song = Song(
+      'Рок-композиція',
+      '[Am]Текст',
+      '',
+      genre: 'rock',
+      keyRoot: 9,
+      keyMode: MusicalMode.minor,
+    );
+
+    final restored = unpack(pack([song])).single;
+    expect(restored.genre, 'rock');
+    expect(songGenreLabel(restored.genre), 'Рок');
+
+    final shared = unpack(shareScore(song)).single;
+    expect(shared.genre, 'rock');
+    expect(shared.keyRoot, 9);
+    expect(shared.keyMode, MusicalMode.minor);
+  });
+
   test('song key is optional, serialized, and preserved in shared scores', () {
     final unkeyed = Song('Без тональності', '[Am]Текст', '');
     expect(unkeyed.keyRoot, isNull);
