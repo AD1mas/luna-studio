@@ -39,6 +39,18 @@ void main() {
       await tester.tap(find.byTooltip('Показати гриф'));
       await tester.pumpAndSettle();
       expect(find.text('Гітарний гриф'), findsOneWidget);
+      final fretboardDragHandle = find.text('Перетягни');
+      final initialFretboardPosition = tester.getTopLeft(fretboardDragHandle);
+      await tester.drag(fretboardDragHandle, const Offset(48, 36));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(fretboardDragHandle).dx,
+        greaterThan(initialFretboardPosition.dx),
+      );
+      expect(
+        tester.getTopLeft(fretboardDragHandle).dy,
+        greaterThan(initialFretboardPosition.dy),
+      );
 
       final zoomButton = tester.widget<IconButton>(
         find.ancestor(
