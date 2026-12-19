@@ -157,7 +157,10 @@ class ArrangementAudioBackend {
   }
 
   Future<void> _initializeEngine(SoLoud engine) async {
-    _logAudio('initializing SoLoud; web=$kIsWeb; alreadyInitialized=${engine.isInitialized}');
+    _logAudio(
+      'initializing SoLoud; web=$kIsWeb; '
+      'alreadyInitialized=${engine.isInitialized}',
+    );
     try {
       engine.setAudioDeviceIdleTimeout(const Duration(seconds: 10));
       if (!engine.isInitialized) {
@@ -231,7 +234,12 @@ class ArrangementAudioBackend {
   void _setTrackBusVolume(String trackId) {
     final bus = _trackBuses[trackId];
     final handle = bus?.soundHandle;
-    if (bus == null || handle == null || !bus.isActive || !_engine.isInitialized) return;
+    if (bus == null ||
+        handle == null ||
+        !bus.isActive ||
+        !_engine.isInitialized) {
+      return;
+    }
     final target = (_trackAudible[trackId] ?? true)
         ? (_trackVolumes[trackId] ?? 1)
         : 0.0;
