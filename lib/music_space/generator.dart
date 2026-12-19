@@ -116,6 +116,7 @@ class GenrePatternGenerator {
     final density = (profile?.density ?? 0.72).clamp(0.0, 1.0);
     final tension = (profile?.tension ?? 0.35).clamp(0.0, 1.0);
     final registerShift = profile?.registerShift ?? 0;
+    int? previousMelodyMidi;
 
     void add({
       required String trackId,
@@ -277,34 +278,88 @@ class GenrePatternGenerator {
           };
           final sparseMelodyAllows = profile?.melodicMotion != MelodicMotion.sparse || (chordIndex + bar).isEven;
           if (melodyOn && sparseMelodyAllows) {
-            final chordTone =
-                chordPitchClasses[(beat + bar) % chordPitchClasses.length];
-            final basePitch = style == BackingStyle.blues
-                ? 72 + chord.root + _blues[(beat + bar) % _blues.length]
-                : 72 + chordTone;
             final motion = profile?.melodicMotion ?? MelodicMotion.balanced;
             final sectionBar = chordIndex * barsPerChord + bar;
             final sectionLength = chords.length * barsPerChord;
-            final contour = switch (motion) {
-              MelodicMotion.balanced || MelodicMotion.sparse => 0,
-              MelodicMotion.ascending => sectionBar * 2 + beat,
-              MelodicMotion.descending => -(sectionBar * 2 + beat),
-              MelodicMotion.arch => sectionBar <= sectionLength ~/ 2
-                  ? sectionBar * 2
-                  : (sectionLength - sectionBar) * 2,
-              MelodicMotion.leaping => beat.isEven ? 7 : -5,
+            final phrasePosition = sectionBar / sectionLength;
+            final phraseArc = motion == MelodicMotion.arch
+                ? (phrasePosition <= .5
+                    ? phrasePosition * 2
+                    : (1 - phrasePosition) * 2)
+                : 0.0;
+            final direction = switch (motion) {
+              MelodicMotion.ascending => 1,
+              MelodicMotion.descending => -1,
+              MelodicMotion.leaping => beat.isEven ? 1 : -1,
+              MelodicMotion.balanced ||
+              MelodicMotion.sparse ||
+              MelodicMotion.arch => 0,
             };
-            final rawPitch = basePitch + contour;
-            final pitch = fitMelodyToKey(rawPitch);
+            final targetClass =
+                chordPitchClasses[(beat + bar + grooveVariant) %
+                    chordPitchClasses.length];
+            final registerTarget = 68 +
+                targetClass +
+                (registerShift + (phraseArc * 4).round()) +
+                (tension * 2).round();
+            final candidates = <int>[
+              for (var octave = 4; octave <= 6; octave++)
+                for (final pitchClass in chordPitchClasses)
+                  octave * 12 + pitchClass,
+            ].where((pitch) => pitch >= 60 && pitch <= 84);
+            var pitch = candidates.first;
+            var bestScore = double.infinity;
+            for (final candidate in candidates) {
+              final targetDistance = (candidate - registerTarget).abs();
+              final previousDistance = previousMelodyMidi == null
+                  ? 0
+                  : (candidate - previousMelodyMidi!).abs();
+              final directionPenalty = previousMelodyMidi == null ||
+                      direction == 0 ||
+                      (candidate - previousMelodyMidi!) * direction >= 0
+                  ? 0
+                  : 2.5;
+              final leapPenalty = previousMelodyMidi != null &&
+                      previousDistance > 7
+                  ? (previousDistance - 7) * 1.4
+                  : 0.0;
+              final score = targetDistance +
+                  previousDistance * .32 +
+                  directionPenalty +
+                  leapPenalty;
+              if (score < bestScore) {
+                bestScore = score;
+                pitch = candidate;
+              }
+            }
+            pitch = fitMelodyToKey(pitch);
+            final melodyTick = at + (beatTicks * .08).round();
+            if (previousMelodyMidi != null &&
+                density > .68 &&
+                (pitch - previousMelodyMidi!).abs() >= 3 &&
+                (style == BackingStyle.acoustic ||
+                    style == BackingStyle.ballad)) {
+              final passing = fitMelodyToKey(
+                ((pitch + previousMelodyMidi!) / 2).round(),
+              );
+              add(
+                trackId: 'melody',
+                startTick: melodyTick - (beatTicks * .24).round(),
+                durationTicks: (beatTicks * .18).round(),
+                midi: passing,
+                velocity: .24,
+              );
+            }
             add(
               trackId: 'melody',
-              startTick: at + (beatTicks * .14).round(),
+              startTick: melodyTick,
               durationTicks:
-                  (beatTicks * (style == BackingStyle.ballad ? .72 : .4))
+                  (beatTicks * (style == BackingStyle.ballad ? .76 : .46))
                       .round(),
               midi: pitch,
               velocity: style == BackingStyle.rock ? .62 : .46,
             );
+            previousMelodyMidi = pitch;
           }
 
           // Drum pattern: a distinct backbeat, a compound-meter pulse and
