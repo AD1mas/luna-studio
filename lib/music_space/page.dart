@@ -56,7 +56,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   bool showLikelyKey = true;
   bool arrangementDirty = true;
   double fretboardZoom = 1;
-  final ValueNotifier<bool> _showFretboard = ValueNotifier<bool>(false);
+  bool _showFretboard = false;
   List<KeyCandidate> keyCandidates = [];
   bool showScaleOnly = true;
   bool showChordShape = false;
@@ -197,7 +197,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     progression.dispose();
     workspaceFretboardScroll.dispose();
     _playheadPosition.dispose();
-    _showFretboard.dispose();
     _fretboardOffset.dispose();
     _masterVolume.dispose();
     super.dispose();
@@ -1673,13 +1672,15 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             padding: EdgeInsets.symmetric(vertical: 12),
             child: VerticalDivider(width: 1),
           ),
-          ValueListenableBuilder<bool>(
-            valueListenable: _showFretboard,
-            builder: (context, visible, _) => IconButton(
-              tooltip: visible ? 'Вимкнути гриф' : 'Увімкнути гриф',
-              onPressed: () => _showFretboard.value = !visible,
-              icon: Icon(visible ? Icons.visibility : Icons.visibility_off,
-                color: visible ? Theme.of(context).colorScheme.primary : null),
+          IconButton(
+            key: const ValueKey('toggle-fretboard-visibility'),
+            tooltip: _showFretboard ? 'Приховати гриф' : 'Показати гриф',
+            onPressed: () => setState(() => _showFretboard = !_showFretboard),
+            icon: Icon(
+              _showFretboard ? Icons.visibility : Icons.visibility_off,
+              color: _showFretboard
+                  ? Theme.of(context).colorScheme.primary
+                  : null,
             ),
           ),
           const SizedBox(width: 8),
@@ -1726,11 +1727,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                   ],
                 ),
               ),
-              ValueListenableBuilder<bool>(
-                valueListenable: _showFretboard,
-                builder: (context, visible, _) {
-                  if (!visible) return const SizedBox.shrink();
-                  return ValueListenableBuilder<Offset>(
+              if (_showFretboard)
+                ValueListenableBuilder<Offset>(
                     valueListenable: _fretboardOffset,
                     child: RepaintBoundary(
                       child: Material(
@@ -1751,9 +1749,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                       height: overlayHeight,
                       child: child!,
                     ),
-                  );
-                },
-              ),
+                  ),
             ],
           );
         },
@@ -1839,6 +1835,12 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           ],
         ),
         const SizedBox(height: 10),
+        _projectInfoRow('Жанр', switch (style) {
+          BackingStyle.acoustic => 'Акустика',
+          BackingStyle.rock => 'Рок',
+          BackingStyle.ballad => 'Балада',
+          BackingStyle.blues => 'Блюз',
+        }),
         _projectInfoRow('Тональність', '${roots[root]} ${minorMode ? 'мінор' : 'мажор'}'),
         _projectInfoRow('Кількість акордів', '${projectChordTokens.length}'),
         Row(
