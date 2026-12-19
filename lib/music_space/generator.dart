@@ -240,12 +240,10 @@ class GenrePatternGenerator {
               beat == beatsPerBar - 1 &&
               chordIndex < chords.length - 1;
           final bassOn = switch (style) {
-            BackingStyle.ballad =>
-              beat == 0 || beat == midpoint || bassPickup,
+            BackingStyle.ballad => beat == 0 || beat == midpoint,
             BackingStyle.blues => true,
-            BackingStyle.rock => strong || bassPickup,
-            BackingStyle.acoustic =>
-              beat == 0 || beat == midpoint || bassPickup,
+            BackingStyle.rock => strong,
+            BackingStyle.acoustic => beat == 0 || beat == midpoint,
           };
           if (bassOn) {
             final isRoot = beat == 0;
@@ -269,20 +267,29 @@ class GenrePatternGenerator {
               durationTicks:
                   (beatTicks * (style == BackingStyle.ballad ? 1.65 : .78))
                       .round(),
-              midi: bassPickup
-                  ? approach
-                  : passing
+              midi: passing
                   ? bassRoot - 1
                   : style == BackingStyle.blues
                   ? bassRoot + const [0, 7, 9, 10, 7, 10, 9][beat % 7]
                   : isRoot
                   ? bassRoot
-                  : bassFifth,
+                  : bassFifth + (grooveVariant.isOdd ? 12 : 0),
               velocity: style == BackingStyle.rock
                   ? .86
                   : style == BackingStyle.blues
                   ? .72
                   : .64,
+            );
+          }
+
+          // A dedicated pickup note leads chromatically into the next chord.
+          if (bassPickup) {
+            add(
+              trackId: 'bass',
+              startTick: at,
+              durationTicks: (beatTicks * .42).round(),
+              midi: approach,
+              velocity: .58,
             );
           }
 
