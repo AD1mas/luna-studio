@@ -49,17 +49,15 @@ class HarmonyEditor extends StatelessWidget {
               Text('Гармонія', style: Theme.of(context).textTheme.titleLarge),
               Chip(
                 avatar: Icon(
-                  chordsConfirmed
-                      ? Icons.check_circle
-                      : Icons.error_outline,
+                  chordsConfirmed ? Icons.check_circle : Icons.error_outline,
                   size: 16,
                 ),
                 label: Text(
                   chordsConfirmed
                       ? 'Підтверджено'
                       : chordsEverConfirmed
-                          ? 'Не підтверджено'
-                          : 'Не обрано',
+                      ? 'Не підтверджено'
+                      : 'Не обрано',
                 ),
                 visualDensity: VisualDensity.compact,
               ),
@@ -152,7 +150,6 @@ class HarmonyEditor extends StatelessWidget {
                 icon: const Icon(Icons.verified_outlined),
                 label: const Text('Підтвердити акорди'),
               ),
-
             ],
           ),
         ],

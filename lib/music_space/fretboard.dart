@@ -49,7 +49,9 @@ class FretboardView extends StatelessWidget {
             ? constraints.maxWidth
             : 42 + (frets + 1) * cellWidth;
         final fittedCellWidth = fitToWidth
-            ? ((availableWidth - 42) / (frets + 1)).clamp(12.0, cellWidth).toDouble()
+            ? ((availableWidth - 42) / (frets + 1))
+                  .clamp(12.0, cellWidth)
+                  .toDouble()
             : cellWidth;
         final fittedCellHeight = fitToWidth
             ? (fittedCellWidth * .92).clamp(22.0, 42.0).toDouble()
@@ -101,7 +103,10 @@ class FretboardView extends StatelessWidget {
                                 child: Center(
                                   child: Text(
                                     '$fret',
-                                    style: TextStyle(color: muted, fontSize: 11),
+                                    style: TextStyle(
+                                      color: muted,
+                                      fontSize: 11,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -111,7 +116,15 @@ class FretboardView extends StatelessWidget {
                           Row(
                             children: [
                               for (var fret = 0; fret <= frets; fret++)
-                                _cell(context, s, fret, cell, muted, fittedCellWidth, fittedCellHeight),
+                                _cell(
+                                  context,
+                                  s,
+                                  fret,
+                                  cell,
+                                  muted,
+                                  fittedCellWidth,
+                                  fittedCellHeight,
+                                ),
                             ],
                           ),
                       ],
@@ -180,7 +193,9 @@ class FretboardView extends StatelessWidget {
                   notes[pitch],
                   style: TextStyle(
                     color: const Color(0xff25212b),
-                    fontSize: (cellHeight < 40 ? 11.0 : 12.0).clamp(7.0, cellWidth * .52).toDouble(),
+                    fontSize: (cellHeight < 40 ? 11.0 : 12.0)
+                        .clamp(7.0, cellWidth * .52)
+                        .toDouble(),
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -196,7 +211,9 @@ class FretboardView extends StatelessWidget {
                   notes[pitch],
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: .62),
-                    fontSize: (cellHeight < 40 ? 11.0 : 12.0).clamp(7.0, cellWidth * .52).toDouble(),
+                    fontSize: (cellHeight < 40 ? 11.0 : 12.0)
+                        .clamp(7.0, cellWidth * .52)
+                        .toDouble(),
                   ),
                 ),
               )

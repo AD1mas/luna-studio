@@ -161,7 +161,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     songSections = _defaultSongSections();
     unawaited(_loadSavedArrangements());
     unawaited(audio.setMasterVolume(volume));
-
   }
 
   void _startPositionUpdates() {
@@ -264,7 +263,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               keyContext: project.keyContext,
             )
           : null;
-      if (savedProject != null) await arrangementStore.saveProject(savedProject);
+      if (savedProject != null)
+        await arrangementStore.saveProject(savedProject);
       if (!mounted) return;
       setState(() {
         arrangement = saved;
@@ -349,9 +349,11 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     final current = arrangement;
     if (current == null) return;
     await Clipboard.setData(
-      ClipboardData(text: backingProject == null
-          ? ArrangementSequenceCodec.encode(current)
-          : BackingProjectCodec.encode(backingProject!)),
+      ClipboardData(
+        text: backingProject == null
+            ? ArrangementSequenceCodec.encode(current)
+            : BackingProjectCodec.encode(backingProject!),
+      ),
     );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -424,38 +426,112 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     }
   }
 
-  List<HarmonyEvent> _makeHarmony(List<String> tokens, int bars, String prefix, {HarmonyOrigin origin = HarmonyOrigin.manual}) {
+  List<HarmonyEvent> _makeHarmony(
+    List<String> tokens,
+    int bars,
+    String prefix, {
+    HarmonyOrigin origin = HarmonyOrigin.manual,
+  }) {
     if (tokens.isEmpty || bars < 1) return const [];
-    final totalTicks = bars * (defaultTicksPerQuarter * 4 * meter ~/ meterDenominator);
+    final totalTicks =
+        bars * (defaultTicksPerQuarter * 4 * meter ~/ meterDenominator);
     final events = <HarmonyEvent>[];
     for (var index = 0; index < tokens.length; index++) {
       if (Chord.parse(tokens[index]) == null) continue;
       final start = index * totalTicks ~/ tokens.length;
       final end = (index + 1) * totalTicks ~/ tokens.length;
-      events.add(HarmonyEvent(
-        id: '${prefix}_h$index',
-        chord: Chord.parse(tokens[index])!.label,
-        startTick: start,
-        durationTicks: end - start,
-        origin: origin,
-      ));
+      events.add(
+        HarmonyEvent(
+          id: '${prefix}_h$index',
+          chord: Chord.parse(tokens[index])!.label,
+          startTick: start,
+          durationTicks: end - start,
+          origin: origin,
+        ),
+      );
     }
     return events;
   }
 
   List<SongSection> _defaultSongSections() {
     const templates = [
-      (id: 'intro', name: 'Інтро', role: SongSectionRole.intro, energy: .28, tension: .18),
-      (id: 'verse_1', name: 'Куплет 1', role: SongSectionRole.verse, energy: .42, tension: .3),
-      (id: 'pre_chorus', name: 'Перехід', role: SongSectionRole.preChorus, energy: .62, tension: .62),
-      (id: 'chorus_1', name: 'Приспів 1', role: SongSectionRole.chorus, energy: .9, tension: .72),
-      (id: 'verse_2', name: 'Куплет 2', role: SongSectionRole.verse, energy: .5, tension: .34),
-      (id: 'pre_chorus_2', name: 'Перехід 2', role: SongSectionRole.preChorus, energy: .68, tension: .66),
-      (id: 'chorus_2', name: 'Приспів 2', role: SongSectionRole.chorus, energy: .92, tension: .74),
-      (id: 'bridge', name: 'Брідж', role: SongSectionRole.bridge, energy: .55, tension: .82),
-      (id: 'instrumental', name: 'Інструментал', role: SongSectionRole.instrumental, energy: .7, tension: .48),
-      (id: 'final_chorus', name: 'Фінальний приспів', role: SongSectionRole.finalChorus, energy: 1, tension: .9),
-      (id: 'outro', name: 'Аутро', role: SongSectionRole.outro, energy: .22, tension: .12),
+      (
+        id: 'intro',
+        name: 'Інтро',
+        role: SongSectionRole.intro,
+        energy: .28,
+        tension: .18,
+      ),
+      (
+        id: 'verse_1',
+        name: 'Куплет 1',
+        role: SongSectionRole.verse,
+        energy: .42,
+        tension: .3,
+      ),
+      (
+        id: 'pre_chorus',
+        name: 'Перехід',
+        role: SongSectionRole.preChorus,
+        energy: .62,
+        tension: .62,
+      ),
+      (
+        id: 'chorus_1',
+        name: 'Приспів 1',
+        role: SongSectionRole.chorus,
+        energy: .9,
+        tension: .72,
+      ),
+      (
+        id: 'verse_2',
+        name: 'Куплет 2',
+        role: SongSectionRole.verse,
+        energy: .5,
+        tension: .34,
+      ),
+      (
+        id: 'pre_chorus_2',
+        name: 'Перехід 2',
+        role: SongSectionRole.preChorus,
+        energy: .68,
+        tension: .66,
+      ),
+      (
+        id: 'chorus_2',
+        name: 'Приспів 2',
+        role: SongSectionRole.chorus,
+        energy: .92,
+        tension: .74,
+      ),
+      (
+        id: 'bridge',
+        name: 'Брідж',
+        role: SongSectionRole.bridge,
+        energy: .55,
+        tension: .82,
+      ),
+      (
+        id: 'instrumental',
+        name: 'Інструментал',
+        role: SongSectionRole.instrumental,
+        energy: .7,
+        tension: .48,
+      ),
+      (
+        id: 'final_chorus',
+        name: 'Фінальний приспів',
+        role: SongSectionRole.finalChorus,
+        energy: 1,
+        tension: .9,
+      ),
+      (
+        id: 'outro',
+        name: 'Аутро',
+        role: SongSectionRole.outro,
+        energy: .22,
+        tension: .12,
+      ),
     ];
     return [
       for (final item in templates)
@@ -463,13 +539,22 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           id: item.id,
           name: item.name,
           role: item.role,
-          profile: SectionGenerationProfile(energy: item.energy.toDouble(), density: item.energy.toDouble(), tension: item.tension.toDouble()),
+          profile: SectionGenerationProfile(
+            energy: item.energy.toDouble(),
+            density: item.energy.toDouble(),
+            tension: item.tension.toDouble(),
+          ),
           segments: [
             MusicalSegment(
               id: '${item.id}_segment',
               name: item.name,
               durationBars: 4,
-              harmony: _makeHarmony(chordTokens, 4, item.id, origin: HarmonyOrigin.automatic),
+              harmony: _makeHarmony(
+                chordTokens,
+                4,
+                item.id,
+                origin: HarmonyOrigin.automatic,
+              ),
             ),
           ],
         ),
@@ -485,7 +570,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         profile: section.profile,
         segments: [
           for (final segment in section.segments)
-            segment.harmony.every((event) => event.origin == HarmonyOrigin.automatic)
+            segment.harmony.every(
+                  (event) => event.origin == HarmonyOrigin.automatic,
+                )
                 ? MusicalSegment(
                     id: segment.id,
                     name: segment.name,
@@ -520,7 +607,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 segment.harmony.map((event) => event.chord).toList(),
                 segment.durationBars,
                 segment.id,
-                origin: segment.harmony.isEmpty ? HarmonyOrigin.automatic : segment.harmony.first.origin,
+                origin: segment.harmony.isEmpty
+                    ? HarmonyOrigin.automatic
+                    : segment.harmony.first.origin,
               ),
               partStates: segment.partStates,
             ),
@@ -544,13 +633,22 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       id: 'section_${DateTime.now().microsecondsSinceEpoch}',
       name: 'Нова секція',
       role: SongSectionRole.custom,
-      profile: const SectionGenerationProfile(energy: .5, density: .5, tension: .4),
+      profile: const SectionGenerationProfile(
+        energy: .5,
+        density: .5,
+        tension: .4,
+      ),
       segments: [
         MusicalSegment(
           id: 'segment_${DateTime.now().microsecondsSinceEpoch}',
           name: 'Основна частина',
           durationBars: 4,
-          harmony: _makeHarmony(chordTokens, 4, 'new_section', origin: HarmonyOrigin.automatic),
+          harmony: _makeHarmony(
+            chordTokens,
+            4,
+            'new_section',
+            origin: HarmonyOrigin.automatic,
+          ),
         ),
       ],
     );
@@ -563,7 +661,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     final name = TextEditingController(text: source.name);
     final segment = source.segments.first;
     final bars = TextEditingController(text: segment.durationBars.toString());
-    final harmony = TextEditingController(text: segment.harmony.map((event) => event.chord).join(' '));
+    final harmony = TextEditingController(
+      text: segment.harmony.map((event) => event.chord).join(' '),
+    );
     var role = source.role;
     var energy = source.profile.energy ?? .5;
     var density = source.profile.density ?? .5;
@@ -581,38 +681,62 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  TextField(controller: name, decoration: const InputDecoration(labelText: 'Назва секції')),
+                  TextField(
+                    controller: name,
+                    decoration: const InputDecoration(
+                      labelText: 'Назва секції',
+                    ),
+                  ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<SongSectionRole>(
                     initialValue: role,
                     isExpanded: true,
                     decoration: const InputDecoration(labelText: 'Тип секції'),
-                    items: SongSectionRole.values.map((value) => DropdownMenuItem(
-                      value: value, child: Text(SongStructureTimeline.roleLabel(value)),
-                    )).toList(),
+                    items: SongSectionRole.values
+                        .map(
+                          (value) => DropdownMenuItem(
+                            value: value,
+                            child: Text(SongStructureTimeline.roleLabel(value)),
+                          ),
+                        )
+                        .toList(),
                     onChanged: (value) => refresh(() => role = value ?? role),
                   ),
-                  TextField(controller: bars, keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Тривалість (такти)')),
-                  TextField(controller: harmony, decoration: const InputDecoration(
-                    labelText: 'Гармонія · акорди через пробіл')),
+                  TextField(
+                    controller: bars,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Тривалість (такти)',
+                    ),
+                  ),
+                  TextField(
+                    controller: harmony,
+                    decoration: const InputDecoration(
+                      labelText: 'Гармонія · акорди через пробіл',
+                    ),
+                  ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<MelodicMotion>(
                     initialValue: melodicMotion,
                     isExpanded: true,
                     decoration: const InputDecoration(labelText: 'Рух мелодії'),
-                    items: MelodicMotion.values.map((value) => DropdownMenuItem(
-                      value: value,
-                      child: Text(switch (value) {
-                        MelodicMotion.balanced => 'Збалансований',
-                        MelodicMotion.ascending => 'Висхідний',
-                        MelodicMotion.descending => 'Низхідний',
-                        MelodicMotion.arch => 'Арка',
-                        MelodicMotion.sparse => 'Розріджений',
-                        MelodicMotion.leaping => 'Стрибками',
-                      }),
-                    )).toList(),
-                    onChanged: (value) => refresh(() => melodicMotion = value ?? melodicMotion),
+                    items: MelodicMotion.values
+                        .map(
+                          (value) => DropdownMenuItem(
+                            value: value,
+                            child: Text(switch (value) {
+                              MelodicMotion.balanced => 'Збалансований',
+                              MelodicMotion.ascending => 'Висхідний',
+                              MelodicMotion.descending => 'Низхідний',
+                              MelodicMotion.arch => 'Арка',
+                              MelodicMotion.sparse => 'Розріджений',
+                              MelodicMotion.leaping => 'Стрибками',
+                            }),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) =>
+                        refresh(() => melodicMotion = value ?? melodicMotion),
                   ),
                   const SizedBox(height: 8),
                   Text('Зсув регістру: $registerShift півтонів'),
@@ -621,27 +745,37 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                     min: -12,
                     max: 12,
                     divisions: 24,
-                    onChanged: (value) => refresh(() => registerShift = value.round()),
+                    onChanged: (value) =>
+                        refresh(() => registerShift = value.round()),
                   ),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Енергія: ${(energy * 100).round()}%'),
-                      Slider(value: energy, onChanged: (value) => refresh(() => energy = value)),
+                      Slider(
+                        value: energy,
+                        onChanged: (value) => refresh(() => energy = value),
+                      ),
                     ],
                   ),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Щільність: ${(density * 100).round()}%'),
-                      Slider(value: density, onChanged: (value) => refresh(() => density = value)),
+                      Slider(
+                        value: density,
+                        onChanged: (value) => refresh(() => density = value),
+                      ),
                     ],
                   ),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Напруга: ${(tension * 100).round()}%'),
-                      Slider(value: tension, onChanged: (value) => refresh(() => tension = value)),
+                      Slider(
+                        value: tension,
+                        onChanged: (value) => refresh(() => tension = value),
+                      ),
                     ],
                   ),
                 ],
@@ -649,19 +783,36 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Скасувати')),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Скасувати'),
+            ),
             FilledButton(
               onPressed: () {
                 final duration = int.tryParse(bars.text.trim());
-                final tokens = harmony.text.trim().split(RegExp(r'\s+')).where((token) => token.isNotEmpty).toList();
-                if (name.text.trim().isEmpty || duration == null || duration < 1 || duration > 128 ||
-                    tokens.isEmpty || tokens.any((token) => Chord.parse(token) == null)) return;
+                final tokens = harmony.text
+                    .trim()
+                    .split(RegExp(r'\s+'))
+                    .where((token) => token.isNotEmpty)
+                    .toList();
+                if (name.text.trim().isEmpty ||
+                    duration == null ||
+                    duration < 1 ||
+                    duration > 128 ||
+                    tokens.isEmpty ||
+                    tokens.any((token) => Chord.parse(token) == null))
+                  return;
                 final updated = SongSection(
                   id: source.id,
                   name: name.text.trim(),
                   role: role,
-                  profile: SectionGenerationProfile(energy: energy, density: density, tension: tension,
-                    registerShift: registerShift, melodicMotion: melodicMotion),
+                  profile: SectionGenerationProfile(
+                    energy: energy,
+                    density: density,
+                    tension: tension,
+                    registerShift: registerShift,
+                    melodicMotion: melodicMotion,
+                  ),
                   segments: [
                     MusicalSegment(
                       id: segment.id,
@@ -684,15 +835,22 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     bars.dispose();
     harmony.dispose();
     if (edited == null || !mounted) return;
-    setState(() => songSections = [
-      for (final section in songSections) if (section.id == source.id) edited else section,
-    ]);
+    setState(
+      () => songSections = [
+        for (final section in songSections)
+          if (section.id == source.id) edited else section,
+      ],
+    );
     invalidateArrangement();
   }
 
   void _removeSongSection(String id) {
     if (songSections.length <= 1) return;
-    setState(() => songSections = songSections.where((section) => section.id != id).toList());
+    setState(
+      () => songSections = songSections
+          .where((section) => section.id != id)
+          .toList(),
+    );
     invalidateArrangement();
   }
 
@@ -720,7 +878,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             }
           }
           final chord = event == null ? null : Chord.parse(event.chord);
-          sectionChords.add(chord ?? fallbackChords[bar % fallbackChords.length]);
+          sectionChords.add(
+            chord ?? fallbackChords[bar % fallbackChords.length],
+          );
         }
         final generated = GenrePatternGenerator.generate(
           id: 'segment_${segment.id}',
@@ -738,14 +898,18 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           profile: section.profile,
         );
         template ??= generated;
-        allNotes.addAll(generated.notes.map((note) => ArrangementNote(
-          id: '${segment.id}_${note.id}',
-          trackId: note.trackId,
-          startTick: note.startTick + offset,
-          durationTicks: note.durationTicks,
-          midi: note.midi,
-          velocity: note.velocity,
-        )));
+        allNotes.addAll(
+          generated.notes.map(
+            (note) => ArrangementNote(
+              id: '${segment.id}_${note.id}',
+              trackId: note.trackId,
+              startTick: note.startTick + offset,
+              durationTicks: note.durationTicks,
+              midi: note.midi,
+              velocity: note.velocity,
+            ),
+          ),
+        );
         offset += generated.loopEndTick;
       }
     }
@@ -762,7 +926,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       loopEndTick: offset,
       keyRoot: activeRoot,
       keyMode: activeMode,
-      sourceChords: fallbackChords.map((chord) => chord.label).toList(growable: false),
+      sourceChords: fallbackChords
+          .map((chord) => chord.label)
+          .toList(growable: false),
       generatorStyle: style.name,
       barsPerChord: 1,
       tracks: _applyMix(base.tracks),
@@ -795,8 +961,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     return switch (style) {
       BackingStyle.blues => MusicalScale.blues,
       BackingStyle.rock => MusicalScale.minorPentatonic,
-      BackingStyle.ballad => isMinor ? MusicalScale.naturalMinor : MusicalScale.major,
-      BackingStyle.acoustic => isMinor ? MusicalScale.minorPentatonic : MusicalScale.majorPentatonic,
+      BackingStyle.ballad =>
+        isMinor ? MusicalScale.naturalMinor : MusicalScale.major,
+      BackingStyle.acoustic =>
+        isMinor ? MusicalScale.minorPentatonic : MusicalScale.majorPentatonic,
     };
   }
 
@@ -1049,7 +1217,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           : root;
       final activeMode = automaticKey && detectedKey != null
           ? detectedKey.mode
-          : minorMode ? MusicalMode.minor : MusicalMode.major;
+          : minorMode
+          ? MusicalMode.minor
+          : MusicalMode.major;
       final generationScale = _scaleForGenre(activeMode);
       final generated = _generateFullSongArrangement(
         fallbackChords: chords,
@@ -1067,7 +1237,11 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           arrangement: mixed,
           sections: List<SongSection>.unmodifiable(songSections),
           genrePresetId: style.name,
-          keyContext: KeyContext(root: activeRoot, scale: generationScale, modeOverride: activeMode),
+          keyContext: KeyContext(
+            root: activeRoot,
+            scale: generationScale,
+            modeOverride: activeMode,
+          ),
         );
         arrangementDirty = false;
         keyCandidates = detected;
@@ -1098,10 +1272,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     }
   }
 
-
   Future<void> regeneratePart(String trackId) async {
     final current = arrangement;
-    if (current == null || !current.tracks.any((track) => track.id == trackId)) return;
+    if (current == null || !current.tracks.any((track) => track.id == trackId))
+      return;
     await stopPlayback();
     if (!mounted) return;
     setState(() {
@@ -1109,7 +1283,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       error = null;
     });
     try {
-      final fallbackChords = BackingTrackEngine.parseProgression(progression.text);
+      final fallbackChords = BackingTrackEngine.parseProgression(
+        progression.text,
+      );
       final allPartNotes = <ArrangementNote>[];
       final barTicks = defaultTicksPerQuarter * 4 * meter ~/ meterDenominator;
       var offset = 0;
@@ -1129,7 +1305,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               }
             }
             final chord = event == null ? null : Chord.parse(event.chord);
-            segmentChords.add(chord ?? fallbackChords[bar % fallbackChords.length]);
+            segmentChords.add(
+              chord ?? fallbackChords[bar % fallbackChords.length],
+            );
           }
           final generated = GenrePatternGenerator.generate(
             id: 'segment_${segment.id}',
@@ -1147,31 +1325,37 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             profile: section.profile,
             seed: seed + segmentIndex,
           );
-          allPartNotes.addAll(generated.notes
-              .where((note) => note.trackId == trackId)
-              .map((note) => ArrangementNote(
+          allPartNotes.addAll(
+            generated.notes
+                .where((note) => note.trackId == trackId)
+                .map(
+                  (note) => ArrangementNote(
                     id: 'regen_${trackId}_${segment.id}_${note.id}',
                     trackId: note.trackId,
                     startTick: note.startTick + offset,
                     durationTicks: note.durationTicks,
                     midi: note.midi,
                     velocity: note.velocity,
-                  )));
+                  ),
+                ),
+          );
           offset += generated.loopEndTick;
           segmentIndex++;
         }
       }
-      final updatedNotes = [
-        ...current.notes.where((note) => note.trackId != trackId),
-        ...allPartNotes,
-      ]..sort((a, b) {
-          final tick = a.startTick.compareTo(b.startTick);
-          if (tick != 0) return tick;
-          final track = a.trackId.compareTo(b.trackId);
-          return track != 0 ? track : a.id.compareTo(b.id);
-        });
+      final updatedNotes =
+          [
+            ...current.notes.where((note) => note.trackId != trackId),
+            ...allPartNotes,
+          ]..sort((a, b) {
+            final tick = a.startTick.compareTo(b.startTick);
+            if (tick != 0) return tick;
+            final track = a.trackId.compareTo(b.trackId);
+            return track != 0 ? track : a.id.compareTo(b.id);
+          });
       final updated = current.copyWith(notes: updatedNotes);
-      if (!updated.isValid) throw StateError('Згенерована партія має некоректну структуру.');
+      if (!updated.isValid)
+        throw StateError('Згенерована партія має некоректну структуру.');
       if (!mounted) return;
       setState(() {
         arrangement = updated;
@@ -1618,16 +1802,26 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
 
   int _workspaceView = 0;
   int _structureSeed = 0;
-  final ValueNotifier<Offset> _fretboardOffset = ValueNotifier<Offset>(const Offset(12, 12));
+  final ValueNotifier<Offset> _fretboardOffset = ValueNotifier<Offset>(
+    const Offset(12, 12),
+  );
 
   @override
   Widget build(BuildContext context) {
     final panels = switch (_workspaceView) {
       0 => <WorkspacePanelSpec>[
-        WorkspacePanelSpec(id: 'timeline', title: 'Таймлайн композиції', child: _songStructureOverview()),
+        WorkspacePanelSpec(
+          id: 'timeline',
+          title: 'Таймлайн композиції',
+          child: _songStructureOverview(),
+        ),
       ],
       1 => <WorkspacePanelSpec>[
-        WorkspacePanelSpec(id: 'timeline', title: 'Повна звукова доріжка', child: _arrangementOverview(title: 'ПОВНА ЗВУКОВА ДОРІЖКА')),
+        WorkspacePanelSpec(
+          id: 'timeline',
+          title: 'Повна звукова доріжка',
+          child: _arrangementOverview(title: 'ПОВНА ЗВУКОВА ДОРІЖКА'),
+        ),
         if (arrangement != null) ...[
           WorkspacePanelSpec(
             id: 'melody',
@@ -1637,15 +1831,39 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               onEdit: (note) => _editArrangementNote(note),
             ),
           ),
-          WorkspacePanelSpec(id: 'events', title: 'Музичні події', child: _eventEditorModule()),
+          WorkspacePanelSpec(
+            id: 'events',
+            title: 'Музичні події',
+            child: _eventEditorModule(),
+          ),
         ],
       ],
       _ => <WorkspacePanelSpec>[
-        WorkspacePanelSpec(id: 'harmony', title: 'Гармонія', child: _harmonyModule()),
-        WorkspacePanelSpec(id: 'tonality', title: 'Тональність і гама', child: _keyModule()),
-        WorkspacePanelSpec(id: 'rhythm', title: 'Ритм і характер', child: _rhythmModule()),
-        WorkspacePanelSpec(id: 'mixer', title: 'Мікшер та інструменти', child: _mixerModule()),
-        WorkspacePanelSpec(id: 'library', title: 'Мої бекінги', child: _savedModule()),
+        WorkspacePanelSpec(
+          id: 'harmony',
+          title: 'Гармонія',
+          child: _harmonyModule(),
+        ),
+        WorkspacePanelSpec(
+          id: 'tonality',
+          title: 'Тональність і гама',
+          child: _keyModule(),
+        ),
+        WorkspacePanelSpec(
+          id: 'rhythm',
+          title: 'Ритм і характер',
+          child: _rhythmModule(),
+        ),
+        WorkspacePanelSpec(
+          id: 'mixer',
+          title: 'Мікшер та інструменти',
+          child: _mixerModule(),
+        ),
+        WorkspacePanelSpec(
+          id: 'library',
+          title: 'Мої бекінги',
+          child: _savedModule(),
+        ),
       ],
     };
     return Scaffold(
@@ -1689,17 +1907,32 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             IconButton(
               tooltip: 'Таймлайн сегментів',
               onPressed: () => setState(() => _workspaceView = 0),
-              icon: Icon(Icons.view_timeline, color: _workspaceView == 0 ? Theme.of(context).colorScheme.primary : null),
+              icon: Icon(
+                Icons.view_timeline,
+                color: _workspaceView == 0
+                    ? Theme.of(context).colorScheme.primary
+                    : null,
+              ),
             ),
             IconButton(
               tooltip: 'Повна звукова доріжка',
               onPressed: () => setState(() => _workspaceView = 1),
-              icon: Icon(Icons.graphic_eq, color: _workspaceView == 1 ? Theme.of(context).colorScheme.primary : null),
+              icon: Icon(
+                Icons.graphic_eq,
+                color: _workspaceView == 1
+                    ? Theme.of(context).colorScheme.primary
+                    : null,
+              ),
             ),
             IconButton(
               tooltip: 'Інструменти',
               onPressed: () => setState(() => _workspaceView = 2),
-              icon: Icon(Icons.tune, color: _workspaceView == 2 ? Theme.of(context).colorScheme.primary : null),
+              icon: Icon(
+                Icons.tune,
+                color: _workspaceView == 2
+                    ? Theme.of(context).colorScheme.primary
+                    : null,
+              ),
             ),
             const SizedBox(width: 8),
             const Padding(
@@ -1723,10 +1956,17 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final maxOverlayWidth = constraints.maxWidth.clamp(1.0, 640.0).toDouble();
-          final minOverlayWidth = maxOverlayWidth < 280 ? maxOverlayWidth : 280.0;
+          final maxOverlayWidth = constraints.maxWidth
+              .clamp(1.0, 640.0)
+              .toDouble();
+          final minOverlayWidth = maxOverlayWidth < 280
+              ? maxOverlayWidth
+              : 280.0;
           final baseOverlayWidth = (constraints.maxWidth * .82)
-              .clamp(minOverlayWidth, maxOverlayWidth < 560 ? maxOverlayWidth : 560.0)
+              .clamp(
+                minOverlayWidth,
+                maxOverlayWidth < 560 ? maxOverlayWidth : 560.0,
+              )
               .toDouble();
           final overlayWidth = (baseOverlayWidth * fretboardZoom)
               .clamp(minOverlayWidth, maxOverlayWidth)
@@ -1744,9 +1984,11 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                     .clamp(1.0, constraints.maxHeight)
                     .toDouble();
           final maxLeft = (constraints.maxWidth - overlayWidth)
-              .clamp(0.0, double.infinity).toDouble();
+              .clamp(0.0, double.infinity)
+              .toDouble();
           final maxTop = (constraints.maxHeight - overlayHeight)
-              .clamp(0.0, double.infinity).toDouble();
+              .clamp(0.0, double.infinity)
+              .toDouble();
           return Stack(
             clipBehavior: Clip.hardEdge,
             children: [
@@ -1795,9 +2037,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                         child: SizedBox(
                           width: overlayWidth,
                           height: overlayHeight,
-                          child: SingleChildScrollView(
-                            child: child,
-                          ),
+                          child: SingleChildScrollView(child: child),
                         ),
                       ),
                     ),
@@ -1824,7 +2064,13 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('ГЕНЕРАЦІЯ БЕКІНГУ', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: .8)),
+              Text(
+                'ГЕНЕРАЦІЯ БЕКІНГУ',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: .8,
+                ),
+              ),
               SizedBox(height: 3),
               Text('Створи або онови музичну основу композиції.'),
             ],
@@ -1832,9 +2078,19 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           FilledButton.icon(
             onPressed: generating || !chordsConfirmed ? null : generate,
             icon: generating
-                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
                 : const Icon(Icons.auto_awesome),
-            label: Text(generating ? 'Створення…' : arrangement == null ? 'Створити бекінг' : 'Оновити бекінг'),
+            label: Text(
+              generating
+                  ? 'Створення…'
+                  : arrangement == null
+                  ? 'Створити бекінг'
+                  : 'Оновити бекінг',
+            ),
           ),
           if (arrangement != null)
             for (final part in const [
@@ -1844,7 +2100,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               (id: 'percussion', label: 'Ударні'),
             ])
               OutlinedButton.icon(
-                onPressed: generating || arrangementDirty || backingProject == null
+                onPressed:
+                    generating || arrangementDirty || backingProject == null
                     ? null
                     : () => regeneratePart(part.id),
                 icon: const Icon(Icons.refresh, size: 16),
@@ -1868,22 +2125,39 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       children: [
         Row(
           children: [
-            Icon(Icons.graphic_eq, color: Theme.of(context).colorScheme.primary),
+            Icon(
+              Icons.graphic_eq,
+              color: Theme.of(context).colorScheme.primary,
+            ),
             const SizedBox(width: 8),
-            const Expanded(child: Text('МУЗИЧНИЙ ПРОЄКТ',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1))),
+            const Expanded(
+              child: Text(
+                'МУЗИЧНИЙ ПРОЄКТ',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.1,
+                ),
+              ),
+            ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
                 color: arrangement == null
                     ? Theme.of(context).colorScheme.surfaceContainerHighest
                     : arrangementDirty
-                        ? Theme.of(context).colorScheme.surfaceContainerHighest
-                        : Theme.of(context).colorScheme.primaryContainer,
+                    ? Theme.of(context).colorScheme.surfaceContainerHighest
+                    : Theme.of(context).colorScheme.primaryContainer,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Text(arrangement == null ? 'Не створено' : arrangementDirty ? 'Є зміни' : 'Готовий',
-                style: Theme.of(context).textTheme.labelSmall),
+              child: Text(
+                arrangement == null
+                    ? 'Не створено'
+                    : arrangementDirty
+                    ? 'Є зміни'
+                    : 'Готовий',
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
             ),
           ],
         ),
@@ -1894,23 +2168,43 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           BackingStyle.ballad => 'Балада',
           BackingStyle.blues => 'Блюз',
         }),
-        _projectInfoRow('Тональність', '${roots[root]} ${minorMode ? 'мінор' : 'мажор'}'),
+        _projectInfoRow(
+          'Тональність',
+          '${roots[root]} ${minorMode ? 'мінор' : 'мажор'}',
+        ),
         _projectInfoRow('Кількість акордів', '${projectChordTokens.length}'),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(width: 142, child: Text('Які акорди', style: Theme.of(context).textTheme.labelMedium)),
+            SizedBox(
+              width: 142,
+              child: Text(
+                'Які акорди',
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+            ),
             if (!chordsConfirmed)
               Padding(
                 padding: const EdgeInsets.only(right: 5),
-                child: Icon(Icons.error_outline, size: 16, color: Theme.of(context).colorScheme.error),
+                child: Icon(
+                  Icons.error_outline,
+                  size: 16,
+                  color: Theme.of(context).colorScheme.error,
+                ),
               ),
             Expanded(
-              child: Text(projectChordTokens.isEmpty ? 'Не задано' : projectChordTokens.join('  ·  '),
+              child: Text(
+                projectChordTokens.isEmpty
+                    ? 'Не задано'
+                    : projectChordTokens.join('  ·  '),
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: chordsConfirmed ? null : Theme.of(context).colorScheme.error,
-                  fontWeight: FontWeight.w600),
-                softWrap: true),
+                  color: chordsConfirmed
+                      ? null
+                      : Theme.of(context).colorScheme.error,
+                  fontWeight: FontWeight.w600,
+                ),
+                softWrap: true,
+              ),
             ),
           ],
         ),
@@ -1919,7 +2213,13 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(width: 142, child: Text('Розбиття на сегменти', style: Theme.of(context).textTheme.labelMedium)),
+            SizedBox(
+              width: 142,
+              child: Text(
+                'Розбиття на сегменти',
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+            ),
             Expanded(
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -1930,7 +2230,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                         padding: const EdgeInsets.only(right: 5),
                         child: Chip(
                           visualDensity: VisualDensity.compact,
-                          label: Text(section.name, style: Theme.of(context).textTheme.labelSmall),
+                          label: Text(
+                            section.name,
+                            style: Theme.of(context).textTheme.labelSmall,
+                          ),
                           padding: EdgeInsets.zero,
                         ),
                       ),
@@ -1943,13 +2246,26 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         const SizedBox(height: 6),
         Row(
           children: [
-            Icon(chordsConfirmed ? Icons.check_circle : Icons.error_outline, size: 16,
-              color: chordsConfirmed ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.error),
+            Icon(
+              chordsConfirmed ? Icons.check_circle : Icons.error_outline,
+              size: 16,
+              color: chordsConfirmed
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(context).colorScheme.error,
+            ),
             const SizedBox(width: 5),
-            Text(chordsConfirmed ? 'Гармонію підтверджено'
-                : chordsEverConfirmed ? 'Гармонію не підтверджено' : 'Гармонію не обрано',
+            Text(
+              chordsConfirmed
+                  ? 'Гармонію підтверджено'
+                  : chordsEverConfirmed
+                  ? 'Гармонію не підтверджено'
+                  : 'Гармонію не обрано',
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: chordsConfirmed ? null : Theme.of(context).colorScheme.error)),
+                color: chordsConfirmed
+                    ? null
+                    : Theme.of(context).colorScheme.error,
+              ),
+            ),
           ],
         ),
       ],
@@ -1960,13 +2276,21 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     padding: const EdgeInsets.only(bottom: 5),
     child: Row(
       children: [
-        SizedBox(width: 142, child: Text(label, style: Theme.of(context).textTheme.labelMedium)),
-        Expanded(child: Text(value, style: Theme.of(context).textTheme.labelMedium,
-          maxLines: 2, overflow: TextOverflow.ellipsis)),
+        SizedBox(
+          width: 142,
+          child: Text(label, style: Theme.of(context).textTheme.labelMedium),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: Theme.of(context).textTheme.labelMedium,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
       ],
     ),
   );
-
 
   Chord? get selectedChord {
     final tokens = chordTokens;
@@ -2010,7 +2334,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     try {
       await audio.auditionNote(midi);
     } catch (exception) {
-      if (mounted) setState(() => error = 'Не вдалося відтворити ноту: $exception');
+      if (mounted)
+        setState(() => error = 'Не вдалося відтворити ноту: $exception');
     }
   }
 
@@ -2142,33 +2467,28 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     );
   }
 
-  Widget _fretboardModule({
-    required double maxLeft,
-    required double maxTop,
-  }) => FretboardWorkspace(
-    chordTokens: chordTokens,
-    keyLabel: '${roots[root]} ${minorMode ? 'мінор' : 'мажор'}',
-    scale: scale,
-    selectedChordIndex: selectedChordIndex,
-    fretboardZoom: fretboardZoom,
-    canZoomOut: fretboardZoom > .8,
-    canZoomIn: fretboardZoom < 1.6,
-    onZoomOut: () => setState(
-      () => fretboardZoom = (fretboardZoom - .1).clamp(.8, 1.6).toDouble(),
-    ),
-    onZoomIn: () => setState(
-      () => fretboardZoom = (fretboardZoom + .1).clamp(.8, 1.6).toDouble(),
-    ),
-    onFullscreen: openFretboardFullscreen,
-    onChordChanged: (value) => setState(() => selectedChordIndex = value),
-    scrollController: workspaceFretboardScroll,
-    fretboard: _workspaceFretboard(expanded: false),
-    onDragUpdate: (delta) => _moveFretboardOverlay(
-      delta,
-      maxLeft: maxLeft,
-      maxTop: maxTop,
-    ),
-  );
+  Widget _fretboardModule({required double maxLeft, required double maxTop}) =>
+      FretboardWorkspace(
+        chordTokens: chordTokens,
+        keyLabel: '${roots[root]} ${minorMode ? 'мінор' : 'мажор'}',
+        scale: scale,
+        selectedChordIndex: selectedChordIndex,
+        fretboardZoom: fretboardZoom,
+        canZoomOut: fretboardZoom > .8,
+        canZoomIn: fretboardZoom < 1.6,
+        onZoomOut: () => setState(
+          () => fretboardZoom = (fretboardZoom - .1).clamp(.8, 1.6).toDouble(),
+        ),
+        onZoomIn: () => setState(
+          () => fretboardZoom = (fretboardZoom + .1).clamp(.8, 1.6).toDouble(),
+        ),
+        onFullscreen: openFretboardFullscreen,
+        onChordChanged: (value) => setState(() => selectedChordIndex = value),
+        scrollController: workspaceFretboardScroll,
+        fretboard: _workspaceFretboard(expanded: false),
+        onDragUpdate: (delta) =>
+            _moveFretboardOverlay(delta, maxLeft: maxLeft, maxTop: maxTop),
+      );
 
   Widget _rhythmModule({bool expanded = false}) => Card(
     margin: const EdgeInsets.only(bottom: 12),
@@ -2271,7 +2591,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('Автоматично застосовувати визначену тональність'),
-          subtitle: const Text('Це впливає на тоніку й лад генерації, не на показ підказки.'),
+          subtitle: const Text(
+            'Це впливає на тоніку й лад генерації, не на показ підказки.',
+          ),
           value: automaticKey,
           onChanged: (value) {
             setState(() => automaticKey = value);
@@ -2329,20 +2651,30 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         const SizedBox(height: 10),
         Row(
           children: [
-            const Expanded(child: Text('Ймовірна тональність',
-              style: TextStyle(fontWeight: FontWeight.w600))),
-            Switch.adaptive(value: showLikelyKey,
-              onChanged: (value) => setState(() => showLikelyKey = value)),
+            const Expanded(
+              child: Text(
+                'Ймовірна тональність',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+            Switch.adaptive(
+              value: showLikelyKey,
+              onChanged: (value) => setState(() => showLikelyKey = value),
+            ),
             const SizedBox(width: 8),
             Expanded(
               flex: 2,
               child: Opacity(
                 opacity: showLikelyKey ? 1 : .38,
                 child: Text(
-                  keyCandidates.isEmpty ? 'Не визначено'
+                  keyCandidates.isEmpty
+                      ? 'Не визначено'
                       : '${roots[keyCandidates.first.root]} ${keyCandidates.first.mode == MusicalMode.minor ? 'мінор' : 'мажор'}',
-                  maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end,
-                  style: Theme.of(context).textTheme.labelLarge),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
               ),
             ),
           ],
@@ -2352,7 +2684,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             alignment: Alignment.centerRight,
             child: Text(
               'Інші варіанти: ${keyCandidates.skip(1).map((key) => '${roots[key.root]} ${key.mode == MusicalMode.minor ? 'мінор' : 'мажор'}').join(' · ')}',
-              style: Theme.of(context).textTheme.bodySmall),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ),
       ],
     ),
@@ -2483,22 +2816,23 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     onMove: _moveSongSection,
   );
 
-  Widget _arrangementOverview({String title = 'ПОВНА ЗВУКОВА ДОРІЖКА'}) => ArrangementTimeline(
-    title: title,
-    arrangement: arrangement,
-    sections: arrangement == null || backingProject != null
-        ? songSections
-        : const <SongSection>[],
-    chordTokens: chordTokens,
-    meter: meter,
-    meterDenominator: meterDenominator,
-    chordsConfirmed: chordsConfirmed,
-    arrangementDirty: arrangementDirty,
-    playheadPosition: _playheadPosition,
-    onSeek: _seekToTick,
-    defaultTracks: defaultTracks,
-    trackColor: _trackColor,
-  );
+  Widget _arrangementOverview({String title = 'ПОВНА ЗВУКОВА ДОРІЖКА'}) =>
+      ArrangementTimeline(
+        title: title,
+        arrangement: arrangement,
+        sections: arrangement == null || backingProject != null
+            ? songSections
+            : const <SongSection>[],
+        chordTokens: chordTokens,
+        meter: meter,
+        meterDenominator: meterDenominator,
+        chordsConfirmed: chordsConfirmed,
+        arrangementDirty: arrangementDirty,
+        playheadPosition: _playheadPosition,
+        onSeek: _seekToTick,
+        defaultTracks: defaultTracks,
+        trackColor: _trackColor,
+      );
 
   Color _trackColor(ArrangementTrackKind kind) => switch (kind) {
     ArrangementTrackKind.percussion => const Color(0xffd49b68),
@@ -2561,18 +2895,22 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 children: [
                   for (final section in songSections)
                     Expanded(
-                      flex: section.segments.fold<int>(
-                        0,
-                        (sum, segment) => sum + segment.durationBars,
-                      ).clamp(1, 128).toInt(),
+                      flex: section.segments
+                          .fold<int>(
+                            0,
+                            (sum, segment) => sum + segment.durationBars,
+                          )
+                          .clamp(1, 128)
+                          .toInt(),
                       child: Tooltip(
                         message: section.name,
                         child: Container(
                           height: 5,
                           margin: const EdgeInsets.symmetric(horizontal: 1),
                           decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.primary
-                                .withValues(alpha: .62),
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.primary.withValues(alpha: .62),
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),
@@ -2641,7 +2979,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     final saveButton = current != null && !arrangementDirty
         ? IconButton(
             tooltip: 'Зберегти бекінг',
-            onPressed: arrangement == null || arrangementDirty ? null : _saveCurrentArrangement,
+            onPressed: arrangement == null || arrangementDirty
+                ? null
+                : _saveCurrentArrangement,
             icon: const Icon(Icons.save_outlined),
           )
         : const SizedBox.shrink();
@@ -2656,11 +2996,16 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             builder: (context, constraints) {
               if (constraints.maxWidth < 720) {
                 return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -2674,13 +3019,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                         ],
                       ),
                       const Divider(height: 12),
-                      Row(
-                        children: [
-                          loopControl,
-                          const Spacer(),
-                          saveButton,
-                        ],
-                      ),
+                      Row(children: [loopControl, const Spacer(), saveButton]),
                     ],
                   ),
                 );
@@ -2704,4 +3043,3 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     );
   }
 }
-

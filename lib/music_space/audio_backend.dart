@@ -481,10 +481,7 @@ class ArrangementAudioBackend {
     if (engine != null &&
         engine.isInitialized &&
         (_handles.isNotEmpty || _auditionHandles.isNotEmpty)) {
-      final handles = [
-        ..._handles,
-        ..._auditionHandles,
-      ];
+      final handles = [..._handles, ..._auditionHandles];
       _handles.clear();
       _auditionHandles.clear();
       final now = engine.getEngineTime();
@@ -710,8 +707,7 @@ class ArrangementAudioBackend {
     for (var i = 0; i < frames; i++) {
       final phase = (i * exactFrequency / sampleRate) % 1;
       final sample = switch (kind) {
-        ArrangementTrackKind.bass =>
-          (1 - 4 * (phase - .5).abs()) * .72,
+        ArrangementTrackKind.bass => (1 - 4 * (phase - .5).abs()) * .72,
         ArrangementTrackKind.chords =>
           (2 * phase - 1) * .48 +
               sin(2 * pi * phase * 2) * .16 +

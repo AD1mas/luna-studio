@@ -7,8 +7,14 @@ void main() {
   group('HarmonyProgressionGenerator', () {
     test('resolves the same progression in C major and G major', () {
       final template = HarmonyProgressionCatalog.pop;
-      final cMajor = HarmonyProgressionGenerator.generate(key: const KeyContext(root: 0, scale: MusicalScale.major), template: template);
-      final gMajor = HarmonyProgressionGenerator.generate(key: const KeyContext(root: 7, scale: MusicalScale.major), template: template);
+      final cMajor = HarmonyProgressionGenerator.generate(
+        key: const KeyContext(root: 0, scale: MusicalScale.major),
+        template: template,
+      );
+      final gMajor = HarmonyProgressionGenerator.generate(
+        key: const KeyContext(root: 7, scale: MusicalScale.major),
+        template: template,
+      );
       expect(cMajor.map((chord) => chord.label), ['C', 'G', 'Am', 'F']);
       expect(gMajor.map((chord) => chord.label), ['G', 'D', 'Em', 'C']);
     });
@@ -21,11 +27,21 @@ void main() {
     });
     test('validates templates and scale compatibility', () {
       expect(HarmonyProgressionCatalog.all, hasLength(4));
-      expect(const HarmonyProgressionTemplate(id: 'invalid', name: 'Invalid', degrees: [1, 8]).isValid, isFalse);
-      expect(() => HarmonyProgressionGenerator.generate(
-        key: const KeyContext(root: 0, scale: MusicalScale.majorPentatonic),
-        template: HarmonyProgressionCatalog.pop,
-      ), throwsArgumentError);
+      expect(
+        const HarmonyProgressionTemplate(
+          id: 'invalid',
+          name: 'Invalid',
+          degrees: [1, 8],
+        ).isValid,
+        isFalse,
+      );
+      expect(
+        () => HarmonyProgressionGenerator.generate(
+          key: const KeyContext(root: 0, scale: MusicalScale.majorPentatonic),
+          template: HarmonyProgressionCatalog.pop,
+        ),
+        throwsArgumentError,
+      );
     });
   });
 }

@@ -22,25 +22,128 @@ class SongStructureGenerator {
         .map((chord) => chord.label)
         .toList(growable: false);
     if (progression.isEmpty) {
-      throw ArgumentError.value(chords, 'chords', 'At least one valid chord is required.');
+      throw ArgumentError.value(
+        chords,
+        'chords',
+        'At least one valid chord is required.',
+      );
     }
 
     final variation = seed.abs() % 3;
     final specs = <_SectionSpec>[
-      const _SectionSpec('intro', 'Інтро', SongSectionRole.intro, .28, .18, .28, 4, MelodicMotion.sparse),
-      const _SectionSpec('verse_1', 'Куплет 1', SongSectionRole.verse, .42, .30, .48, 8, MelodicMotion.balanced),
+      const _SectionSpec(
+        'intro',
+        'Інтро',
+        SongSectionRole.intro,
+        .28,
+        .18,
+        .28,
+        4,
+        MelodicMotion.sparse,
+      ),
+      const _SectionSpec(
+        'verse_1',
+        'Куплет 1',
+        SongSectionRole.verse,
+        .42,
+        .30,
+        .48,
+        8,
+        MelodicMotion.balanced,
+      ),
       if (variation != 1)
-        const _SectionSpec('pre_chorus', 'Передприспів', SongSectionRole.preChorus, .64, .62, .62, 4, MelodicMotion.ascending),
-      const _SectionSpec('chorus_1', 'Приспів 1', SongSectionRole.chorus, .88, .72, .82, 8, MelodicMotion.arch),
-      const _SectionSpec('verse_2', 'Куплет 2', SongSectionRole.verse, .50, .34, .52, 8, MelodicMotion.balanced),
+        const _SectionSpec(
+          'pre_chorus',
+          'Передприспів',
+          SongSectionRole.preChorus,
+          .64,
+          .62,
+          .62,
+          4,
+          MelodicMotion.ascending,
+        ),
+      const _SectionSpec(
+        'chorus_1',
+        'Приспів 1',
+        SongSectionRole.chorus,
+        .88,
+        .72,
+        .82,
+        8,
+        MelodicMotion.arch,
+      ),
+      const _SectionSpec(
+        'verse_2',
+        'Куплет 2',
+        SongSectionRole.verse,
+        .50,
+        .34,
+        .52,
+        8,
+        MelodicMotion.balanced,
+      ),
       if (variation == 2)
-        const _SectionSpec('post_chorus', 'Післяприспів', SongSectionRole.postChorus, .76, .58, .70, 4, MelodicMotion.leaping),
-      const _SectionSpec('chorus_2', 'Приспів 2', SongSectionRole.chorus, .92, .76, .88, 8, MelodicMotion.arch),
+        const _SectionSpec(
+          'post_chorus',
+          'Післяприспів',
+          SongSectionRole.postChorus,
+          .76,
+          .58,
+          .70,
+          4,
+          MelodicMotion.leaping,
+        ),
+      const _SectionSpec(
+        'chorus_2',
+        'Приспів 2',
+        SongSectionRole.chorus,
+        .92,
+        .76,
+        .88,
+        8,
+        MelodicMotion.arch,
+      ),
       if (variation != 0)
-        const _SectionSpec('instrumental', 'Інструментал', SongSectionRole.instrumental, .68, .48, .58, 4, MelodicMotion.leaping),
-      const _SectionSpec('bridge', 'Брідж', SongSectionRole.bridge, .54, .82, .46, 4, MelodicMotion.descending),
-      const _SectionSpec('final_chorus', 'Фінальний приспів', SongSectionRole.finalChorus, 1, .92, .94, 8, MelodicMotion.arch),
-      const _SectionSpec('outro', 'Аутро', SongSectionRole.outro, .22, .12, .24, 4, MelodicMotion.descending),
+        const _SectionSpec(
+          'instrumental',
+          'Інструментал',
+          SongSectionRole.instrumental,
+          .68,
+          .48,
+          .58,
+          4,
+          MelodicMotion.leaping,
+        ),
+      const _SectionSpec(
+        'bridge',
+        'Брідж',
+        SongSectionRole.bridge,
+        .54,
+        .82,
+        .46,
+        4,
+        MelodicMotion.descending,
+      ),
+      const _SectionSpec(
+        'final_chorus',
+        'Фінальний приспів',
+        SongSectionRole.finalChorus,
+        1,
+        .92,
+        .94,
+        8,
+        MelodicMotion.arch,
+      ),
+      const _SectionSpec(
+        'outro',
+        'Аутро',
+        SongSectionRole.outro,
+        .22,
+        .12,
+        .24,
+        4,
+        MelodicMotion.descending,
+      ),
     ];
 
     return [
@@ -73,7 +176,8 @@ class SongStructureGenerator {
           id: 's${seed}_${spec.id}_h$index',
           chord: progression[(sectionIndex + index) % progression.length],
           startTick: index * totalTicks ~/ chordCount,
-          durationTicks: (index + 1) * totalTicks ~/ chordCount -
+          durationTicks:
+              (index + 1) * totalTicks ~/ chordCount -
               index * totalTicks ~/ chordCount,
           origin: HarmonyOrigin.automatic,
         ),

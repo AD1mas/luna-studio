@@ -124,11 +124,14 @@ void main() {
         style: BackingStyle.rock,
         barsPerChord: 1,
       );
-      List<int> voicingAt(int tick) => arrangement.notes
-          .where((note) => note.trackId == 'harmony' && note.startTick == tick)
-          .map((note) => note.midi)
-          .toList()
-        ..sort();
+      List<int> voicingAt(int tick) =>
+          arrangement.notes
+              .where(
+                (note) => note.trackId == 'harmony' && note.startTick == tick,
+              )
+              .map((note) => note.midi)
+              .toList()
+            ..sort();
       final voicings = [0, 1920, 3840, 5760].map(voicingAt).toList();
 
       expect(voicings.every((voicing) => voicing.length == 3), isTrue);
@@ -145,23 +148,24 @@ void main() {
     test(
       'adds a bass approach note into the next chord on selected grooves',
       () {
-      final arrangement = GenrePatternGenerator.generate(
-        id: 'bass-pickup',
-        songId: 'song',
-        name: 'Bass pickup',
-        chords: [Chord.parse('Am')!, Chord.parse('F')!],
-        bpm: 100,
-        beatsPerBar: 4,
-        style: BackingStyle.acoustic,
-        barsPerChord: 1,
-        seed: 2,
-      );
-      final pickup = arrangement.notes.firstWhere(
-        (note) => note.trackId == 'bass' && note.startTick == 2880,
-      );
+        final arrangement = GenrePatternGenerator.generate(
+          id: 'bass-pickup',
+          songId: 'song',
+          name: 'Bass pickup',
+          chords: [Chord.parse('Am')!, Chord.parse('F')!],
+          bpm: 100,
+          beatsPerBar: 4,
+          style: BackingStyle.acoustic,
+          barsPerChord: 1,
+          seed: 2,
+        );
+        final pickup = arrangement.notes.firstWhere(
+          (note) => note.trackId == 'bass' && note.startTick == 2880,
+        );
 
-      expect(pickup.midi, 42);
-    });
+        expect(pickup.midi, 42);
+      },
+    );
 
     test('keeps generated melodic phrases in key and a playable register', () {
       final arrangement = GenrePatternGenerator.generate(
@@ -385,36 +389,37 @@ void main() {
     test(
       'generation seed creates repeatable but distinct melodic and bass variations',
       () {
-      MusicArrangement create(int seed) => GenrePatternGenerator.generate(
-        id: 'seeded',
-        songId: 'song',
-        name: 'Seeded',
-        chords: [Chord.parse('Am')!, Chord.parse('F')!, Chord.parse('C')!],
-        bpm: 104,
-        beatsPerBar: 4,
-        style: BackingStyle.acoustic,
-        barsPerChord: 1,
-        keyRoot: 9,
-        keyMode: MusicalMode.minor,
-        seed: seed,
-      );
-      final first = create(0);
-      final repeated = create(0);
-      final variation = create(1);
-      List<int> pitches(MusicArrangement arrangement, String track) =>
-          arrangement.notes
-              .where((note) => note.trackId == track)
-              .map((note) => note.midi)
-              .toList();
-      expect(pitches(first, 'melody'), pitches(repeated, 'melody'));
-      expect(pitches(first, 'bass'), pitches(repeated, 'bass'));
-      expect(pitches(first, 'melody'), isNot(pitches(variation, 'melody')));
-      expect(pitches(first, 'bass'), isNot(pitches(variation, 'bass')));
-      expect(pitches(first, 'harmony'), isNot(pitches(variation, 'harmony')));
-      expect(
-        pitches(first, 'percussion'),
-        isNot(pitches(variation, 'percussion')),
-      );
-    });
+        MusicArrangement create(int seed) => GenrePatternGenerator.generate(
+          id: 'seeded',
+          songId: 'song',
+          name: 'Seeded',
+          chords: [Chord.parse('Am')!, Chord.parse('F')!, Chord.parse('C')!],
+          bpm: 104,
+          beatsPerBar: 4,
+          style: BackingStyle.acoustic,
+          barsPerChord: 1,
+          keyRoot: 9,
+          keyMode: MusicalMode.minor,
+          seed: seed,
+        );
+        final first = create(0);
+        final repeated = create(0);
+        final variation = create(1);
+        List<int> pitches(MusicArrangement arrangement, String track) =>
+            arrangement.notes
+                .where((note) => note.trackId == track)
+                .map((note) => note.midi)
+                .toList();
+        expect(pitches(first, 'melody'), pitches(repeated, 'melody'));
+        expect(pitches(first, 'bass'), pitches(repeated, 'bass'));
+        expect(pitches(first, 'melody'), isNot(pitches(variation, 'melody')));
+        expect(pitches(first, 'bass'), isNot(pitches(variation, 'bass')));
+        expect(pitches(first, 'harmony'), isNot(pitches(variation, 'harmony')));
+        expect(
+          pitches(first, 'percussion'),
+          isNot(pitches(variation, 'percussion')),
+        );
+      },
+    );
   });
 }

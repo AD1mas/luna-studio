@@ -74,16 +74,19 @@ void main() {
       expect(find.text('Мінорна пентатоніка'), findsOneWidget);
       expect(find.text('Тональність'), findsOneWidget);
       expect(
-        tester.widget<FretboardView>(find.byType(FretboardView))
+        tester
+            .widget<FretboardView>(find.byType(FretboardView))
             .highlightPitchClasses,
         containsAll([9, 0, 2, 4, 7]),
       );
       final fretboardWindow = find.byType(FretboardWorkspace);
       final windowWidthBeforeZoom = tester.getSize(fretboardWindow).width;
-      final fretboardScroll = find.descendant(
-        of: find.byType(FretboardView),
-        matching: find.byType(Scrollable),
-      ).first;
+      final fretboardScroll = find
+          .descendant(
+            of: find.byType(FretboardView),
+            matching: find.byType(Scrollable),
+          )
+          .first;
       expect(
         tester.state<ScrollableState>(fretboardScroll).position.maxScrollExtent,
         closeTo(0, .1),
@@ -129,7 +132,9 @@ void main() {
       final movedFretboardPosition = tester.getTopLeft(fretboardDragHandle);
       final minusCenter = tester.getCenter(find.byTooltip('Зменшити гриф'));
       final plusCenter = tester.getCenter(find.byTooltip('Збільшити гриф'));
-      final fullscreenCenter = tester.getCenter(find.byTooltip('Відкрити гриф на весь екран'));
+      final fullscreenCenter = tester.getCenter(
+        find.byTooltip('Відкрити гриф на весь екран'),
+      );
       expect(minusCenter.dy, closeTo(plusCenter.dy, 1));
       expect(plusCenter.dy, closeTo(fullscreenCenter.dy, 1));
       await tester.tap(find.byTooltip('Приховати гриф'));
@@ -179,7 +184,10 @@ void main() {
       expect(find.text('Оновити Ударні'), findsOneWidget);
       expect(find.text('Згенерувати акомпанемент'), findsNothing);
       expect(find.text('ГЕНЕРАЦІЯ БЕКІНГУ'), findsOneWidget);
-      expect(find.byKey(const ValueKey('transport-seek-slider')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('transport-seek-slider')),
+        findsOneWidget,
+      );
       expect(find.byTooltip('Інтро'), findsWidgets);
       final seekSlider = tester.widget<Slider>(
         find.byKey(const ValueKey('transport-seek-slider')),
@@ -188,9 +196,9 @@ void main() {
       seekSlider.onChanged!(.5);
       await tester.pump();
       expect(
-        tester.widget<Slider>(
-          find.byKey(const ValueKey('transport-seek-slider')),
-        ).value,
+        tester
+            .widget<Slider>(find.byKey(const ValueKey('transport-seek-slider')))
+            .value,
         closeTo(.5, .01),
       );
       final updatedSeekSlider = tester.widget<Slider>(

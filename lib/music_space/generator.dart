@@ -13,10 +13,7 @@ class GenrePatternGenerator {
 
   /// Builds a compact ascending chord voicing instead of stacking pitch
   /// classes in unrelated octaves (e.g. A3-C3-E3).
-  static List<int> _chordVoicing(
-    Chord chord, [
-    List<int>? previousVoicing,
-  ]) {
+  static List<int> _chordVoicing(Chord chord, [List<int>? previousVoicing]) {
     final tones = chord.tones;
     if (tones.length < 2 || previousVoicing == null) {
       final result = <int>[];
@@ -35,10 +32,7 @@ class GenrePatternGenerator {
     List<int>? best;
     var bestScore = double.infinity;
     for (var inversion = 0; inversion < tones.length; inversion++) {
-      final rotated = [
-        ...tones.skip(inversion),
-        ...tones.take(inversion),
-      ];
+      final rotated = [...tones.skip(inversion), ...tones.take(inversion)];
       final base = <int>[];
       var previous = 47;
       for (final pitchClass in rotated) {
@@ -173,11 +167,17 @@ class GenrePatternGenerator {
         return;
       }
       if (!force && density < .34 && startTick % beatTicks != 0) return;
-      if (!force && density < .52 && trackId == 'melody' && startTick % beatTicks != 0) return;
+      if (!force &&
+          density < .52 &&
+          trackId == 'melody' &&
+          startTick % beatTicks != 0)
+        return;
       final duration = startTick + durationTicks > loopEndTick
           ? loopEndTick - startTick
           : durationTicks;
-      final sectionRegister = trackId == 'melody' ? registerShift + (tension * 3).round() : 0;
+      final sectionRegister = trackId == 'melody'
+          ? registerShift + (tension * 3).round()
+          : 0;
       final shiftedMidi = midi + sectionRegister;
       final finalMidi = trackId == 'melody'
           ? fitMelodyToKey(shiftedMidi)
@@ -190,7 +190,9 @@ class GenrePatternGenerator {
           startTick: startTick,
           durationTicks: duration,
           midi: finalMidi.clamp(0, 127).toInt(),
-          velocity: (velocity * energyScale * (1 + tension * .12)).clamp(0.0, 1.0).toDouble(),
+          velocity: (velocity * energyScale * (1 + tension * .12))
+              .clamp(0.0, 1.0)
+              .toDouble(),
         ),
       );
     }
@@ -203,7 +205,9 @@ class GenrePatternGenerator {
       required bool strum,
     }) {
       for (var voice = 0; voice < tones.length && voice < 4; voice++) {
-        final toneIndex = grooveVariant.isOdd ? tones.length - 1 - voice : voice;
+        final toneIndex = grooveVariant.isOdd
+            ? tones.length - 1 - voice
+            : voice;
         add(
           trackId: 'harmony',
           startTick: tick + (strum ? voice * (beatTicks ~/ 48) : 0),
@@ -321,7 +325,9 @@ class GenrePatternGenerator {
             BackingStyle.ballad => beat == 0 || beat == midpoint,
             BackingStyle.blues => beat.isOdd,
           };
-          final sparseMelodyAllows = profile?.melodicMotion != MelodicMotion.sparse || (chordIndex + bar).isEven;
+          final sparseMelodyAllows =
+              profile?.melodicMotion != MelodicMotion.sparse ||
+              (chordIndex + bar).isEven;
           if (melodyOn && sparseMelodyAllows) {
             final motion = profile?.melodicMotion ?? MelodicMotion.balanced;
             final sectionBar = chordIndex * barsPerChord + bar;
@@ -329,8 +335,8 @@ class GenrePatternGenerator {
             final phrasePosition = sectionBar / sectionLength;
             final phraseArc = motion == MelodicMotion.arch
                 ? (phrasePosition <= .5
-                    ? phrasePosition * 2
-                    : (1 - phrasePosition) * 2)
+                      ? phrasePosition * 2
+                      : (1 - phrasePosition) * 2)
                 : 0.0;
             final direction = switch (motion) {
               MelodicMotion.ascending => 1,
@@ -344,7 +350,8 @@ class GenrePatternGenerator {
             final targetClass =
                 chordPitchClasses[(beat + bar + grooveVariant) %
                     chordPitchClasses.length];
-            final registerTarget = 68 +
+            final registerTarget =
+                68 +
                 targetClass +
                 (registerShift + (phraseArc * 4).round()) +
                 (tension * 2).round();
@@ -360,16 +367,18 @@ class GenrePatternGenerator {
               final previousDistance = previousMelodyMidi == null
                   ? 0
                   : (candidate - previousMelodyMidi).abs();
-              final directionPenalty = previousMelodyMidi == null ||
+              final directionPenalty =
+                  previousMelodyMidi == null ||
                       direction == 0 ||
                       (candidate - previousMelodyMidi) * direction >= 0
                   ? 0
                   : 2.5;
-              final leapPenalty = previousMelodyMidi != null &&
-                      previousDistance > 7
+              final leapPenalty =
+                  previousMelodyMidi != null && previousDistance > 7
                   ? (previousDistance - 7) * 1.4
                   : 0.0;
-              final score = targetDistance +
+              final score =
+                  targetDistance +
                   previousDistance * .32 +
                   directionPenalty +
                   leapPenalty;
@@ -411,9 +420,10 @@ class GenrePatternGenerator {
           // Drum pattern: a distinct backbeat, a compound-meter pulse and
           // regular subdivisions for hats. The six-eight kick is not doubled
           // with the snare on the middle group.
-          final kick = (compoundSixEight
-              ? beat == 0
-              : beat == 0 || (beatsPerBar >= 4 && beat == midpoint)) ||
+          final kick =
+              (compoundSixEight
+                  ? beat == 0
+                  : beat == 0 || (beatsPerBar >= 4 && beat == midpoint)) ||
               (grooveVariant == 1 && beat == beatsPerBar - 1);
           final snare = compoundSixEight
               ? beat == midpoint
@@ -535,13 +545,12 @@ class GenrePatternGenerator {
       if (grooveVariant == 2 &&
           meterDenominator == 4 &&
           chordIndex < chords.length - 1) {
-        final nextBassRoot = 36 +
-            (chords[chordIndex + 1].bass ?? chords[chordIndex + 1].root);
+        final nextBassRoot =
+            36 + (chords[chordIndex + 1].bass ?? chords[chordIndex + 1].root);
         final approach = nextBassRoot > bassRoot
             ? nextBassRoot - 1
             : nextBassRoot + 1;
-        final pickupTick =
-            chordStart + barsPerChord * barTicks - beatTicks;
+        final pickupTick = chordStart + barsPerChord * barTicks - beatTicks;
         final pickupDuration = (beatTicks * .42).round();
         // A pickup is a deliberate phrase event: it must survive sparse
         // density pruning just like a downbeat, so insert it explicitly.
@@ -622,16 +631,19 @@ class GenrePatternGenerator {
       profile: profile,
       seed: seed,
     );
-    final replacement = generated.notes.where((note) => note.trackId == trackId);
-    final notes = [
-      ...arrangement.notes.where((note) => note.trackId != trackId),
-      ...replacement,
-    ]..sort((a, b) {
-        final tick = a.startTick.compareTo(b.startTick);
-        if (tick != 0) return tick;
-        final track = a.trackId.compareTo(b.trackId);
-        return track != 0 ? track : a.id.compareTo(b.id);
-      });
+    final replacement = generated.notes.where(
+      (note) => note.trackId == trackId,
+    );
+    final notes =
+        [
+          ...arrangement.notes.where((note) => note.trackId != trackId),
+          ...replacement,
+        ]..sort((a, b) {
+          final tick = a.startTick.compareTo(b.startTick);
+          if (tick != 0) return tick;
+          final track = a.trackId.compareTo(b.trackId);
+          return track != 0 ? track : a.id.compareTo(b.id);
+        });
     return arrangement.copyWith(notes: notes);
   }
 }

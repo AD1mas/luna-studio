@@ -17,8 +17,18 @@ class MelodyPianoRoll extends StatelessWidget {
   final ValueChanged<ArrangementNote> onEdit;
 
   static const _pitchNames = [
-    'C', 'C♯', 'D', 'D♯', 'E', 'F',
-    'F♯', 'G', 'G♯', 'A', 'A♯', 'B',
+    'C',
+    'C♯',
+    'D',
+    'D♯',
+    'E',
+    'F',
+    'F♯',
+    'G',
+    'G♯',
+    'A',
+    'A♯',
+    'B',
   ];
 
   static String _noteName(int midi) =>
@@ -27,7 +37,8 @@ class MelodyPianoRoll extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final current = arrangement;
-    final notes = current?.notes
+    final notes =
+        current?.notes
             .where((note) => note.trackId == 'melody')
             .toList(growable: false) ??
         const <ArrangementNote>[];
@@ -46,7 +57,10 @@ class MelodyPianoRoll extends StatelessWidget {
                 const Expanded(
                   child: Text(
                     'MELODY · PIANO ROLL',
-                    style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: .7),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: .7,
+                    ),
                   ),
                 ),
                 Text(
@@ -79,8 +93,12 @@ class MelodyPianoRoll extends StatelessWidget {
     MusicArrangement arrangement,
     List<ArrangementNote> notes,
   ) {
-    final lowest = notes.map((note) => note.midi).reduce((a, b) => a < b ? a : b);
-    final highest = notes.map((note) => note.midi).reduce((a, b) => a > b ? a : b);
+    final lowest = notes
+        .map((note) => note.midi)
+        .reduce((a, b) => a < b ? a : b);
+    final highest = notes
+        .map((note) => note.midi)
+        .reduce((a, b) => a > b ? a : b);
     var minPitch = (lowest - 2).clamp(48, 95).toInt();
     var maxPitch = (highest + 2).clamp(60, 96).toInt();
     if (maxPitch - minPitch < 12) {
@@ -92,9 +110,10 @@ class MelodyPianoRoll extends StatelessWidget {
     const rowHeight = 14.0;
     const labelWidth = 34.0;
     final height = (pitchRows * rowHeight).toDouble();
-    final bars = ((arrangement.loopEndTick - arrangement.loopStartTick) /
-            arrangement.ticksPerBar)
-        .ceil();
+    final bars =
+        ((arrangement.loopEndTick - arrangement.loopStartTick) /
+                arrangement.ticksPerBar)
+            .ceil();
     final width = (bars * 96.0).toDouble();
     final totalTicks = arrangement.loopEndTick - arrangement.loopStartTick;
     final colors = Theme.of(context).colorScheme;
@@ -114,10 +133,11 @@ class MelodyPianoRoll extends StatelessWidget {
                     child: pitch % 12 == 0
                         ? Text(
                             _noteName(pitch),
-                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              fontSize: 9,
-                              color: colors.onSurfaceVariant,
-                            ),
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(
+                                  fontSize: 9,
+                                  color: colors.onSurfaceVariant,
+                                ),
                           )
                         : null,
                   ),
@@ -148,18 +168,22 @@ class MelodyPianoRoll extends StatelessWidget {
                   for (final note in notes)
                     if (note.midi >= minPitch && note.midi <= maxPitch)
                       Positioned(
-                        left: ((note.startTick - arrangement.loopStartTick) /
-                                totalTicks *
-                                width)
-                            .clamp(0.0, width)
+                        left:
+                            ((note.startTick - arrangement.loopStartTick) /
+                                    totalTicks *
+                                    width)
+                                .clamp(0.0, width)
+                                .toDouble(),
+                        top: ((maxPitch - note.midi) * rowHeight + 1)
                             .toDouble(),
-                        top: ((maxPitch - note.midi) * rowHeight + 1).toDouble(),
-                        width: math.max(
-                          8.0,
-                          (note.durationTicks / totalTicks * width)
-                              .clamp(8.0, width)
-                              .toDouble(),
-                        ).toDouble(),
+                        width: math
+                            .max(
+                              8.0,
+                              (note.durationTicks / totalTicks * width)
+                                  .clamp(8.0, width)
+                                  .toDouble(),
+                            )
+                            .toDouble(),
                         height: rowHeight - 2,
                         child: Tooltip(
                           message: 'Редагувати ${_noteName(note.midi)}',
@@ -170,7 +194,9 @@ class MelodyPianoRoll extends StatelessWidget {
                               borderRadius: BorderRadius.circular(3),
                               onTap: () => onEdit(note),
                               child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 3),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 3,
+                                ),
                                 child: Align(
                                   alignment: Alignment.centerLeft,
                                   child: Text(
@@ -220,13 +246,13 @@ class _PianoRollGridPainter extends CustomPainter {
       ..color = color.withValues(alpha: .55)
       ..strokeWidth = 1;
     for (var pitch = minPitch; pitch <= maxPitch; pitch++) {
-      if (pitch % 12 == 1 || pitch % 12 == 3 ||
-          pitch % 12 == 6 || pitch % 12 == 8 || pitch % 12 == 10) {
+      if (pitch % 12 == 1 ||
+          pitch % 12 == 3 ||
+          pitch % 12 == 6 ||
+          pitch % 12 == 8 ||
+          pitch % 12 == 10) {
         final y = ((maxPitch - pitch) * rowHeight).toDouble();
-        canvas.drawRect(
-          Rect.fromLTWH(0, y, size.width, rowHeight),
-          rowPaint,
-        );
+        canvas.drawRect(Rect.fromLTWH(0, y, size.width, rowHeight), rowPaint);
       }
       final y = ((maxPitch - pitch + 1) * rowHeight).toDouble();
       canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
@@ -240,7 +266,11 @@ class _PianoRollGridPainter extends CustomPainter {
       for (var beat = 1; beat < 4; beat++) {
         final beatX = (x + barWidth * beat / 4).toDouble();
         gridPaint.strokeWidth = .55;
-        canvas.drawLine(Offset(beatX, 0), Offset(beatX, size.height), gridPaint);
+        canvas.drawLine(
+          Offset(beatX, 0),
+          Offset(beatX, size.height),
+          gridPaint,
+        );
       }
     }
   }

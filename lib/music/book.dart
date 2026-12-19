@@ -8,8 +8,7 @@ const songGenreLabels = <String, String>{
   'blues': 'Блюз',
 };
 
-String songGenreLabel(String? genre) =>
-    songGenreLabels[genre] ?? 'Не задано';
+String songGenreLabel(String? genre) => songGenreLabels[genre] ?? 'Не задано';
 
 class Song {
   String title, body, memo;

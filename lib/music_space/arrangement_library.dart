@@ -123,9 +123,9 @@ class BackingLibraryPanel extends StatelessWidget {
                   'Жанр · ${_backingGenreLabel(saved.generatorStyle)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 Text(
                   'Тональність · ${_backingKeyLabel(saved)}',
@@ -182,8 +182,18 @@ String _backingGenreLabel(String? genre) => switch (genre) {
 
 String _backingKeyLabel(MusicArrangement arrangement) {
   const roots = [
-    'C', 'C♯', 'D', 'D♯', 'E', 'F',
-    'F♯', 'G', 'G♯', 'A', 'A♯', 'B',
+    'C',
+    'C♯',
+    'D',
+    'D♯',
+    'E',
+    'F',
+    'F♯',
+    'G',
+    'G♯',
+    'A',
+    'A♯',
+    'B',
   ];
   final root = arrangement.keyRoot;
   final mode = arrangement.keyMode;
