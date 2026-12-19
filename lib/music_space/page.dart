@@ -2094,7 +2094,11 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     chordTokens: chordTokens,
     keyLabel: '${roots[root]} ${minorMode ? 'мінор' : 'мажор'}',
     scale: scale,
-    onScaleChanged: (value) => setState(() => scale = value),
+    onScaleChanged: (value) => setState(() {
+      scale = value;
+      showScaleOnly = true;
+      showChordShape = false;
+    }),
     selectedChordIndex: selectedChordIndex,
     fretboardZoom: fretboardZoom,
     canZoomOut: fretboardZoom > .8,
