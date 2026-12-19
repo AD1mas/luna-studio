@@ -1738,7 +1738,6 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 maxNoteCellWidth < 12.0 ? 12.0 : maxNoteCellWidth,
               )
               .toDouble();
-          final noteCellHeight = (noteCellWidth * .92).clamp(22.0, 42.0);
           // The fretboard itself uses 45 * zoom logical pixels per string.
           // Keep its real content height instead of estimating it from the
           // narrower note-cell width; the scroll view below handles short
