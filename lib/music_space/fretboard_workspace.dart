@@ -18,7 +18,6 @@ class FretboardWorkspace extends StatelessWidget {
     required this.fretboard,
     required this.keyLabel,
     required this.scale,
-    required this.onScaleChanged,
     required this.onDragUpdate,
   });
 
@@ -35,7 +34,6 @@ class FretboardWorkspace extends StatelessWidget {
   final Widget fretboard;
   final String keyLabel;
   final MusicalScale scale;
-  final ValueChanged<MusicalScale> onScaleChanged;
   final ValueChanged<Offset> onDragUpdate;
 
   Widget _compactIconButton({
@@ -146,29 +144,27 @@ class FretboardWorkspace extends StatelessWidget {
                     style: Theme.of(context).textTheme.labelSmall,
                   ),
                 ),
+                const SizedBox(width: 6),
+                const Text('Тональність', style: TextStyle(fontSize: 11)),
                 const SizedBox(width: 8),
                 const Text('Гама', style: TextStyle(fontSize: 11)),
                 const SizedBox(width: 4),
-                Expanded(
-                  child: DropdownButton<MusicalScale>(
-                    value: scale,
-                    isExpanded: true,
-                    isDense: true,
-                    underline: const SizedBox.shrink(),
-                    items: [
-                      for (final item in MusicalScale.values)
-                        DropdownMenuItem(
-                          value: item,
-                          child: Text(
-                            ScaleDefinition.labels[item]!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) onScaleChanged(value);
-                    },
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      ScaleDefinition.labels[scale]!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
                   ),
                 ),
               ],
