@@ -95,12 +95,12 @@ void main() {
       expect(plusCenter.dy, closeTo(fullscreenCenter.dy, 1));
       await tester.tap(find.byTooltip('Вимкнути гриф'));
       await tester.pumpAndSettle();
-      expect(find.text('Гітарний гриф'), findsNothing);
+      expect(find.text('Гриф'), findsNothing);
       await tester.drag(mainScrollable, const Offset(0, -600));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Увімкнути гриф'));
       await tester.pumpAndSettle();
-      expect(find.text('Гітарний гриф'), findsOneWidget);
+      expect(find.text('Гриф'), findsOneWidget);
       expect(tester.getTopLeft(fretboardDragHandle), movedFretboardPosition);
 
       await tester.tap(find.byTooltip('Інструменти'));
