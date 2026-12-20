@@ -54,7 +54,7 @@ void main() {
       );
       expect(
         problem(authErrorCause(error)),
-        contains('Не вдалося підключитися'),
+        contains('Не вдалося виконати запит'),
       );
     },
   );
