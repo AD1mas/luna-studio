@@ -49,12 +49,16 @@ class ArrangementAudioBackend {
     if (arrangement == null) return _lastPositionTick;
     final state = _safeState();
     final seconds = (state['currentTime'] as num?)?.toDouble() ?? 0;
+    return _tickFromSeconds(seconds);
+  }
+
+  int _tickFromSeconds(double seconds) {
+    final arrangement = _arrangement;
+    if (arrangement == null) return _lastPositionTick;
     final rawTicks = (seconds * arrangement.bpm * arrangement.ticksPerQuarter / 60).round();
     final length = arrangement.loopEndTick - arrangement.loopStartTick;
     if (length <= 0) return arrangement.loopStartTick;
-    if (state['playing'] == true && state['looping'] == true) {
-      return arrangement.loopStartTick + rawTicks % length;
-    }
+    if (_looping) return arrangement.loopStartTick + rawTicks % length;
     return (arrangement.loopStartTick + rawTicks)
         .clamp(arrangement.loopStartTick, arrangement.loopEndTick)
         .toInt();
@@ -182,8 +186,8 @@ class ArrangementAudioBackend {
     }
 
     await prepare();
-    // Invoke resume immediately from the play gesture, before the SF2 fetch.
-    final resume = _call('resume');
+    // Resume immediately from the play gesture, before the SF2 fetch.
+    await _call('resume');
     await _ensureDefaultSoundFont();
     final channels = ArrangementMidiCodec.channelMap(arrangement);
     final midi = ArrangementMidiCodec.encode(arrangement, presets: _trackPresets);
@@ -192,7 +196,6 @@ class ArrangementAudioBackend {
         .toInt();
     final startSeconds = (startTick - arrangement.loopStartTick) * 60 / (arrangement.bpm * arrangement.ticksPerQuarter);
     await _call('loadMidi', {'midiBase64': base64Encode(midi), 'looping': looping, 'startSeconds': startSeconds});
-    await resume;
     _arrangement = arrangement;
     _looping = looping;
     _loadedPresetRevision = _presetRevision;
@@ -243,10 +246,7 @@ class ArrangementAudioBackend {
   Future<int> pause() async {
     final result = await _call('pause');
     final seconds = (result['currentTime'] as num?)?.toDouble() ?? 0;
-    final arrangement = _arrangement;
-    if (arrangement != null) {
-      _lastPositionTick = arrangement.loopStartTick + (seconds * arrangement.bpm * arrangement.ticksPerQuarter / 60).round();
-    }
+    _lastPositionTick = _tickFromSeconds(seconds);
     return _lastPositionTick;
   }
 
@@ -274,6 +274,7 @@ class ArrangementAudioBackend {
     if (midi < 0 || midi > 127) throw RangeError.range(midi, 0, 127, 'midi');
     final request = ++_auditionRequest;
     await prepare();
+    await _call('resume');
     await _ensureDefaultSoundFont();
     if (!_fretboardAudible || request != _auditionRequest) return;
     final preset = _trackPresets['melody'];
@@ -324,6 +325,7 @@ class ArrangementAudioBackend {
 
   Future<void> runAudioDiagnostics() async {
     await prepare();
+    await _call('resume');
     await _ensureDefaultSoundFont();
     final response = await _call('diagnostics');
     _log('========== SPESSASYNTH DIAGNOSTICS ==========');
