@@ -873,10 +873,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     harmony.dispose();
     if (edited == null || !mounted) return;
     setState(
-      () => songSections = [
+      () => songSections = _markPartStatesStale([
         for (final section in songSections)
           if (section.id == source.id) edited else section,
-      ],
+      ]),
     );
     invalidateArrangement();
   }
@@ -1165,7 +1165,38 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     });
   }
 
+  List<SongSection> _markPartStatesStale(List<SongSection> sections) => [
+    for (final section in sections)
+      SongSection(
+        id: section.id,
+        name: section.name,
+        role: section.role,
+        profile: section.profile,
+        segments: [
+          for (final segment in section.segments)
+            MusicalSegment(
+              id: segment.id,
+              name: segment.name,
+              durationBars: segment.durationBars,
+              harmony: segment.harmony,
+              partStates: [
+                for (final state in segment.partStates)
+                  PartGenerationState(
+                    trackId: state.trackId,
+                    seed: state.seed,
+                    generatorVersion: state.generatorVersion,
+                    locked: state.locked,
+                    stale: true,
+                    sourceFingerprint: state.sourceFingerprint,
+                  ),
+              ],
+            ),
+        ],
+      ),
+  ];
+
   void _markChordsDirty() {
+    songSections = _markPartStatesStale(songSections);
     final needsRefresh = chordsConfirmed || !arrangementDirty || error != null;
     chordsConfirmed = false;
     if (needsRefresh) {
@@ -1220,6 +1251,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     setState(() {
       selectedChordIndex = destination;
       chordsConfirmed = false;
+      songSections = _markPartStatesStale(songSections);
     });
     invalidateArrangement();
   }
@@ -2767,7 +2799,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 setState(() {
                   meter = int.parse(parts[0]);
                   meterDenominator = int.parse(parts[1]);
-                  songSections = _rescaleSectionHarmony();
+                  songSections = _markPartStatesStale(
+                    _rescaleSectionHarmony(),
+                  );
                 });
                 invalidateArrangement();
               },
@@ -3078,7 +3112,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       chordsConfirmed = false;
       hasGeneratedHarmony = true;
       selectedChordIndex = 0;
-      songSections = _refreshAutomaticSectionHarmony();
+      songSections = _markPartStatesStale(
+        _refreshAutomaticSectionHarmony(),
+      );
       error = null;
     });
     invalidateArrangement();
