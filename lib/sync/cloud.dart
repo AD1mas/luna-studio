@@ -110,6 +110,18 @@ String problem(Object? error) {
         return 'Цей домен не дозволений у налаштуваннях Firebase Authentication.';
       case 'auth-domain-config-required':
         return 'Не налаштовано домен авторизації Firebase.';
+      case 'operation-not-allowed':
+        return 'Вхід через цього провайдера вимкнений у Firebase Authentication.';
+      case 'app-not-authorized':
+        return 'Цей вебзастосунок не авторизований для Firebase Authentication.';
+      case 'invalid-api-key':
+        return 'Firebase відхилив API key. Перевір конфігурацію вебзастосунку.';
+      case 'account-exists-with-different-credential':
+        return 'Для цієї пошти вже є акаунт з іншим способом входу.';
+      case 'too-many-requests':
+        return 'Забагато спроб входу. Спробуй трохи пізніше.';
+      case 'user-disabled':
+        return 'Цей акаунт вимкнений у Firebase Authentication.';
       case 'web-storage-unsupported':
         return 'Браузер заблокував сховище, потрібне для входу. Спробуй звичайну вкладку браузера.';
       case 'popup-blocked':
@@ -125,7 +137,7 @@ String problem(Object? error) {
         return 'Firebase: ${error.code}';
     }
   }
-  return 'Не вдалося підключитися. Локальні пісні доступні.';
+  return 'Не вдалося виконати запит. Локальні пісні доступні.';
 }
 
 class Login extends StatefulWidget {
