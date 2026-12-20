@@ -1502,7 +1502,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                   project.seed,
                   trackId,
                   rerollNonce,
-                  project.generatorVersion,
+                  '2',
                 ),
             ],
           ),
@@ -1589,7 +1589,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           sections: List<SongSection>.unmodifiable(updatedSections),
           genrePresetId: project.genrePresetId,
           seed: project.seed,
-          generatorVersion: project.generatorVersion,
+          generatorVersion: '2',
           keyContext: project.keyContext,
         );
         arrangementDirty = false;
