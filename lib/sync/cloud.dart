@@ -617,36 +617,6 @@ class _CloudState extends State<CloudPage> {
     try {
       await connect();
       final auth = FirebaseAuth.instance;
-      if (kIsWeb) {
-        // A redirect can restore currentUser even if the SDK cannot return
-        // the redirect credential (for example, browser storage restrictions).
-        // Never sign out a restored user just because getRedirectResult failed.
-        stage = 'Google redirect result';
-        try {
-          final redirect = await auth
-              .getRedirectResult()
-              .timeout(const Duration(seconds: 15));
-          if (redirect.user != null) return;
-        } catch (error, stack) {
-          User? restoredUser;
-          try {
-            restoredUser = await auth.authStateChanges().first.timeout(
-              const Duration(seconds: 10),
-            );
-          } catch (_) {
-            // Preserve the original redirect error for the diagnostic screen.
-          }
-          if (restoredUser != null) {
-            debugPrint('[LunaAuth] Redirect result failed but Firebase restored '
-                'the user: $error\n$stack');
-            return;
-          }
-          Error.throwWithStackTrace(
-            AuthStartupException(stage, error),
-            stack,
-          );
-        }
-      }
       stage = 'Firebase session restoration';
       final user = await auth.authStateChanges().first.timeout(
         const Duration(seconds: 10),
