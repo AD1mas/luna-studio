@@ -2,7 +2,7 @@ import { Sequencer, WorkletSynthesizer } from 'spessasynth_lib';
 
 let context, synth, sequencer, masterGain;
 let defaultLoaded = false, customLoaded = false, pendingSongChange;
-let auditionNote, auditionTimer, looping = true;
+let auditionNote, auditionTimer, lastAuditionProgram = null, looping = true;
 const eventCounts = {}, recentEvents = [], soundBankErrors = [];
 
 function recordEvent(name, detail = '') {
@@ -44,6 +44,7 @@ function currentState() {
     soundFontDefaultLoaded: defaultLoaded,
     soundFontCustomLoaded: customLoaded,
     voiceCount: synth?.voiceCount ?? null,
+    lastAuditionProgram,
     playing: Boolean(sequencer && !sequencer.paused && !sequencer.isFinished),
     paused: sequencer?.paused ?? true,
     looping,
@@ -220,7 +221,8 @@ async function invokeObject(action, rawPayload) {
         auditionNote = Number(payload.midi);
         synth.controllerChange(15, 0, Number(payload.bankMSB) || 0);
         synth.controllerChange(15, 32, Number(payload.bankLSB) || 0);
-        synth.programChange(15, Number(payload.program) || 0);
+        lastAuditionProgram = Number(payload.program) || 0;
+        synth.programChange(15, lastAuditionProgram);
         synth.controllerChange(15, 7, Math.round(Math.max(0, Math.min(1, Number(payload.volume) || 0)) * 127));
         synth.noteOn(15, auditionNote, 100);
         auditionTimer = setTimeout(() => {

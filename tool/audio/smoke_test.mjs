@@ -117,6 +117,7 @@ try {
     };
 
     let bankPresetCount = 0;
+    let auditionProgram = null;
     let midiDuration = 0;
     let playing;
     let paused;
@@ -129,6 +130,9 @@ try {
         url: 'assets/soundfonts/generaluser-gs-2.0.3.sf2',
       });
       bankPresetCount = bank.presets?.length || 0;
+      await invoke('audition', { midi: 64, volume: 0.75, program: 24, bankMSB: 0, bankLSB: 0 });
+      auditionProgram = JSON.parse(window.LumaSpessa.state()).lastAuditionProgram;
+      await invoke('stopAudition');
 
       const track = [
         0x00, 0xff, 0x51, 0x03, 0x07, 0xa1, 0x20,
@@ -181,9 +185,12 @@ try {
       } catch (_) {}
     }
 
-    return { bankPresetCount, midiDuration, playing, paused, resumed, stopped };
+    return { bankPresetCount, auditionProgram, midiDuration, playing, paused, resumed, stopped };
   });
 
+  if (report.auditionProgram !== 24) {
+    throw new Error('Fretboard audition did not select the expected GM Nylon Guitar program: ' + report.auditionProgram);
+  }
   if (report.bankPresetCount < 100) {
     throw new Error('GeneralUser GS preset list is unexpectedly small: ' + report.bankPresetCount);
   }
@@ -211,6 +218,7 @@ try {
   console.log('[SpessaSynth browser smoke test] ' + JSON.stringify({
     browser: await browser.version(),
     bankPresetCount: report.bankPresetCount,
+    fretboardProgram: report.auditionProgram,
     midiDuration: report.midiDuration,
     contextState: report.playing.contextState,
     noteOnEvents: report.playing.eventCounts.noteOn,
