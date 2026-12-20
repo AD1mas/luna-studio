@@ -61,6 +61,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   bool automaticKey = false;
   bool chordsConfirmed = false;
   bool chordsEverConfirmed = false;
+  bool hasGeneratedHarmony = false;
   bool showLikelyKey = true;
   bool arrangementDirty = true;
   double fretboardZoom = 1;
@@ -2501,6 +2502,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     progression: progression,
     chordsConfirmed: chordsConfirmed,
     chordsEverConfirmed: chordsEverConfirmed,
+    hasGeneratedHarmony: hasGeneratedHarmony,
     chordTokens: chordTokens,
     selectedChordIndex: selectedChordIndex,
     onChanged: (_) => _markChordsDirty(),
@@ -2925,6 +2927,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     );
     setState(() {
       chordsConfirmed = false;
+      hasGeneratedHarmony = true;
       selectedChordIndex = 0;
       songSections = _refreshAutomaticSectionHarmony();
       error = null;

@@ -6,6 +6,7 @@ class HarmonyEditor extends StatelessWidget {
     required this.progression,
     required this.chordsConfirmed,
     required this.chordsEverConfirmed,
+    required this.hasGeneratedHarmony,
     required this.chordTokens,
     required this.selectedChordIndex,
     required this.onChanged,
@@ -22,6 +23,7 @@ class HarmonyEditor extends StatelessWidget {
   final TextEditingController progression;
   final bool chordsConfirmed;
   final bool chordsEverConfirmed;
+  final bool hasGeneratedHarmony;
   final List<String> chordTokens;
   final int selectedChordIndex;
   final ValueChanged<String> onChanged;
@@ -57,7 +59,7 @@ class HarmonyEditor extends StatelessWidget {
                 label: Text(
                   chordsConfirmed
                       ? 'Підтверджено'
-                      : chordsEverConfirmed || chordTokens.isNotEmpty
+                      : chordsEverConfirmed || hasGeneratedHarmony
                       ? 'Не підтверджено'
                       : 'Не обрано',
                 ),
