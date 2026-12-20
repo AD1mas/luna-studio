@@ -39,16 +39,25 @@ void main() {
     );
   });
 
-  test('reports non-Firebase startup failures without calling them network errors', () {
+  test(
+    'reports non-Firebase startup failures without calling them network errors',
+    () {
     final error = AuthStartupException(
       'Firebase initialization',
       const FormatException('Invalid Firebase config response'),
     );
 
     expect(authErrorDetails(error), contains('FormatException'));
-    expect(authErrorDetails(error), contains('Invalid Firebase config response'));
-    expect(problem(authErrorCause(error)), contains('Не вдалося підключитися'));
-  });
+    expect(
+      authErrorDetails(error),
+      contains('Invalid Firebase config response'),
+    );
+    expect(
+      problem(authErrorCause(error)),
+      contains('Не вдалося підключитися'),
+    );
+    },
+  );
 
   test('keeps the Firebase default authDomain when not overridden', () {
     final options = optionsFor(config);
