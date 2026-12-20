@@ -979,20 +979,13 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       durationBars: segment.durationBars,
       harmony: segment.harmony,
       partStates: [
-        for (final id in _generatedTrackIds)
-          if (id == trackId)
-            PartGenerationState(
-              trackId: id,
-              seed: nextSeed,
-              generatorVersion: generatorVersion,
-            )
-          else
-            _partStateFor(segment.partStates, id) ??
-                PartGenerationState(
-                  trackId: id,
-                  seed: _partSeedFor(projectSeed, segment.id, id),
-                  generatorVersion: generatorVersion,
-                ),
+        for (final state in segment.partStates)
+          if (state.trackId != trackId) state,
+        PartGenerationState(
+          trackId: trackId,
+          seed: nextSeed,
+          generatorVersion: generatorVersion,
+        ),
       ],
     );
   }
