@@ -57,7 +57,7 @@ class HarmonyEditor extends StatelessWidget {
                 label: Text(
                   chordsConfirmed
                       ? 'Підтверджено'
-                      : chordsEverConfirmed
+                      : chordsEverConfirmed || chordTokens.isNotEmpty
                       ? 'Не підтверджено'
                       : 'Не обрано',
                 ),
