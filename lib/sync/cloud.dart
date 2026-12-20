@@ -70,6 +70,31 @@ Future<void> connect() async {
   );
 }
 
+class AuthStartupException implements Exception {
+  final String stage;
+  final Object cause;
+
+  const AuthStartupException(this.stage, this.cause);
+
+  @override
+  String toString() => 'Auth startup failed during $stage: $cause';
+}
+
+Object authErrorCause(Object error) =>
+    error is AuthStartupException ? error.cause : error;
+
+/// A copyable diagnostic for startup failures. It intentionally includes the
+/// Firebase error code and message instead of guessing that every failure is
+/// caused by a missing internet connection.
+String authErrorDetails(Object error) {
+  final stage = error is AuthStartupException ? 'Етап: ${error.stage}\n' : '';
+  final cause = authErrorCause(error);
+  final details = cause is FirebaseException
+      ? '${stage}Код: ${cause.code}\n${cause.message ?? cause.toString()}'
+      : '${stage}${cause.runtimeType}: $cause';
+  return details.length > 420 ? '${details.substring(0, 417)}…' : details;
+}
+
 String problem(Object? error) {
   if (error is FirebaseException) {
     switch (error.code) {
@@ -557,16 +582,50 @@ class CloudPage extends StatefulWidget {
 class _CloudState extends State<CloudPage> {
   // Entering the guest login screen must never reuse a signed-out credential.
   Future<void> freshLogin() async {
-    await connect().timeout(const Duration(seconds: 15));
-    final auth = FirebaseAuth.instance;
-    if (kIsWeb) {
-      // Complete a pending full-page OAuth redirect before deciding whether
-      // this is a fresh guest login. Otherwise the returned user would be
-      // immediately signed out by the guest-screen initialization.
-      final redirect = await auth.getRedirectResult();
-      if (redirect.user != null) return;
+    var stage = 'Firebase initialization';
+    try {
+      await connect().timeout(const Duration(seconds: 15));
+      final auth = FirebaseAuth.instance;
+      if (kIsWeb) {
+        // A redirect can restore currentUser even if the SDK cannot return
+        // the redirect credential (for example, browser storage restrictions).
+        // Never sign out a restored user just because getRedirectResult failed.
+        stage = 'Google redirect result';
+        try {
+          final redirect = await auth
+              .getRedirectResult()
+              .timeout(const Duration(seconds: 15));
+          if (redirect.user != null) return;
+        } catch (error, stack) {
+          User? restoredUser;
+          try {
+            restoredUser = await auth.authStateChanges().first.timeout(
+              const Duration(seconds: 10),
+            );
+          } catch (_) {
+            // Preserve the original redirect error for the diagnostic screen.
+          }
+          if (restoredUser != null) {
+            debugPrint('[LunaAuth] Redirect result failed but Firebase restored '
+                'the user: $error\\n$stack');
+            return;
+          }
+          Error.throwWithStackTrace(
+            AuthStartupException(stage, error),
+            stack,
+          );
+        }
+      }
+      stage = 'Firebase session restoration';
+      final user = await auth.authStateChanges().first.timeout(
+        const Duration(seconds: 10),
+      );
+      if (user != null) await auth.signOut();
+    } catch (error, stack) {
+      debugPrint('[LunaAuth] Startup failed during $stage: $error\\n$stack');
+      if (error is AuthStartupException) rethrow;
+      Error.throwWithStackTrace(AuthStartupException(stage, error), stack);
     }
-    if (await auth.authStateChanges().first != null) await auth.signOut();
   }
 
   late Future<void> start = freshLogin();
@@ -664,17 +723,55 @@ class _CloudState extends State<CloudPage> {
                       ? FutureBuilder<void>(
                           future: start,
                           builder: (_, snap) {
-                            if (snap.hasError)
+                            if (snap.hasError) {
+                              final failure = snap.error!;
                               return Center(
-                                child: TextButton(
-                                  onPressed: () => setState(() {
-                                    start = freshLogin();
-                                  }),
-                                  child: const Text(
-                                    'Немає зв’язку. Повторити вхід',
+                                child: SingleChildScrollView(
+                                  padding: const EdgeInsets.all(22),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.cloud_off_outlined,
+                                        size: 42,
+                                        color: context.colors.error,
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        'Не вдалося відновити вхід',
+                                        style: Theme.of(context)
+                                            .textTheme.titleLarge,
+                                        textAlign: TextAlign.center,
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        problem(authErrorCause(failure)),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                      const SizedBox(height: 12),
+                                      SelectableText(
+                                        authErrorDetails(failure),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                      const SizedBox(height: 16),
+                                      FilledButton(
+                                        onPressed: busy
+                                            ? null
+                                            : () => setState(() {
+                                                start = freshLogin();
+                                              }),
+                                        child: const Text('Спробувати ще раз'),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      const Text(
+                                        'Це повідомлення показує реальну помилку авторизації, а не припускає, що зник інтернет.',
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    ],
                                   ),
                                 ),
                               );
+                            }
                             if (snap.connectionState != ConnectionState.done)
                               return const Center(
                                 child: CircularProgressIndicator(),
