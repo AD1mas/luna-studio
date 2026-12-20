@@ -84,9 +84,7 @@ class HarmonyProgressionGenerator {
     final isMinor = key.mode == MusicalMode.minor;
     final random = SeededRandom(seed).fork('functional-harmony');
     final progression = <int>[
-      random.weightedIndex(isMinor ? const [6, 1] : const [1, 6]) == 0
-          ? (isMinor ? 6 : 1)
-          : (isMinor ? 1 : 6),
+      random.weightedIndex(const [6, 2]) == 0 ? 1 : 6,
     ];
 
     for (var index = 1; index < length - 1; index++) {
