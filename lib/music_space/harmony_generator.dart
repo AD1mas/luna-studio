@@ -62,8 +62,11 @@ class HarmonyProgressionGenerator {
     ];
   }
 
-  /// Creates a fresh diatonic progression from functional choices.
-  /// Tonic and cadence functions receive stronger weights than passing chords.
+  /// Creates a functional diatonic progression with a clear tonal cadence.
+  ///
+  /// The final chord is the tonic. The penultimate chord is selected from
+  /// dominant-function degrees, and interior choices depend on the preceding
+  /// harmony instead of being sampled independently.
   static List<Chord> generateProcedural({
     required KeyContext key,
     required int seed,
@@ -73,36 +76,74 @@ class HarmonyProgressionGenerator {
     if (length < 2 || length > 16) {
       throw ArgumentError.value(length, 'length');
     }
-    final random = SeededRandom(seed).fork('functional-harmony');
-    final progression = <int>[];
-    for (var index = 0; index < length; index++) {
-      final choices = index == 0
-          ? const [1, 3, 6]
-          : index == length - 1
-          ? const [1, 6]
-          : index == length - 2
-          ? const [5, 7, 2]
-          : const [1, 2, 3, 4, 5, 6, 7];
-      final weights = [
-        for (final degree in choices)
-          degree == 1
-              ? 3.0
-              : degree == 5 || degree == 7
-              ? 2.2
-              : degree == 4 || degree == 6
-              ? 1.8
-              : 1.0,
-      ];
-      progression.add(choices[random.weightedIndex(weights)]);
-    }
     final scale = ScaleDefinition.intervals(key.scale);
     if (scale.length != 7) {
       throw ArgumentError('Procedural harmony requires a seven-note scale.');
     }
+
+    final isMinor = key.mode == MusicalMode.minor;
+    final random = SeededRandom(seed).fork('functional-harmony');
+    final progression = <int>[
+      random.weightedIndex(isMinor ? const [6, 1] : const [1, 6]) == 0
+          ? (isMinor ? 6 : 1)
+          : (isMinor ? 1 : 6),
+    ];
+
+    for (var index = 1; index < length - 1; index++) {
+      final previous = progression.last;
+      final isCadence = index == length - 2;
+      final choices = isCadence
+          ? (isMinor ? const [5, 7, 4] : const [5, 7])
+          : _functionalSuccessors(previous, isMinor);
+      final candidates = choices
+          .where((degree) => degree != previous)
+          .toList(growable: false);
+      final weights = [
+        for (final degree in candidates)
+          _functionalWeight(degree, isMinor),
+      ];
+      progression.add(candidates[random.weightedIndex(weights)]);
+    }
+    progression.add(1);
+
     return [
       for (final degree in progression)
         _triadForDegree(key, scale, degree - 1),
     ];
+  }
+
+  static List<int> _functionalSuccessors(int previous, bool minor) {
+    if (minor) {
+      return switch (previous) {
+        1 => const [4, 6, 3, 7, 5],
+        2 => const [5, 7, 4, 1],
+        3 => const [6, 4, 7],
+        4 => const [7, 1, 5],
+        5 => const [1, 6, 7],
+        6 => const [2, 4, 7],
+        7 => const [1, 3],
+        _ => const [1, 4, 5, 6],
+      };
+    }
+    return switch (previous) {
+      1 => const [4, 5, 6, 2, 3],
+      2 => const [5, 7, 4, 1],
+      3 => const [6, 4, 2],
+      4 => const [5, 1, 2, 6],
+      5 => const [1, 6],
+      6 => const [2, 4, 5, 1],
+      7 => const [1, 3],
+      _ => const [1, 4, 5, 6],
+    };
+  }
+
+  static double _functionalWeight(int degree, bool minor) {
+    if (degree == 1) return 1.8;
+    if (degree == 5) return minor ? 2.4 : 3.2;
+    if (degree == 7) return minor ? 2.8 : 3.0;
+    if (degree == 4) return 2.2;
+    if (degree == 6) return 1.9;
+    return 1.0;
   }
 
   static Chord _triadForDegree(
