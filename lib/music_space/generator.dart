@@ -79,6 +79,7 @@ class GenrePatternGenerator {
     MusicalScale? keyScale,
     SectionGenerationProfile? profile,
     int seed = 0,
+    Map<String, int> trackSeeds = const {},
   }) {
     if (chords.isEmpty || chords.length > 128) {
       throw ArgumentError.value(chords.length, 'chords');
@@ -129,11 +130,17 @@ class GenrePatternGenerator {
     final compoundSixEight = meterDenominator == 8 && beatsPerBar == 6;
     final notes = <ArrangementNote>[];
     var eventNumber = 0;
-    final random = SeededRandom(seed);
-    final bassVariant = random.fork('bass').nextInt(4);
-    final harmonyVariant = random.fork('harmony').nextInt(4);
-    final percussionVariant = random.fork('percussion').nextInt(4);
-    final melodyRandom = random.fork('melody');
+    final bassRandom = SeededRandom(trackSeeds['bass'] ?? seed).fork('bass');
+    final harmonyRandom = SeededRandom(trackSeeds['harmony'] ?? seed)
+        .fork('harmony');
+    final percussionRandom = SeededRandom(
+      trackSeeds['percussion'] ?? seed,
+    ).fork('percussion');
+    final melodyRandom = SeededRandom(trackSeeds['melody'] ?? seed)
+        .fork('melody');
+    final bassVariant = bassRandom.nextInt(4);
+    final harmonyVariant = harmonyRandom.nextInt(4);
+    final percussionVariant = percussionRandom.nextInt(4);
 
     final scale = style == BackingStyle.blues
         ? _blues
