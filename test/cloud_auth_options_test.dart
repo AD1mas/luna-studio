@@ -14,26 +14,22 @@ void main() {
     'authDomain': 'luna-studio-22a1d.firebaseapp.com',
   };
 
-  test('uses the hosting origin as authDomain when supplied', () {
-    final options = optionsFor(
-      config,
-      hostingAuthDomain: 'luna-studio-22a1d.web.app',
-    );
-
-    expect(options.authDomain, 'luna-studio-22a1d.web.app');
+  test('keeps the Firebase project authDomain', () {
+    final options = optionsFor(config);
+    expect(options.authDomain, 'luna-studio-22a1d.firebaseapp.com');
     expect(options.projectId, 'luna-studio-22a1d');
   });
 
-  test('reports Firebase redirect errors with their stage and code', () {
+  test('reports Firebase popup errors with their stage and code', () {
     final error = AuthStartupException(
-      'Google redirect result',
+      'Google popup sign-in',
       FirebaseAuthException(
         code: 'network-request-failed',
         message: 'A network request failed.',
       ),
     );
 
-    expect(authErrorDetails(error), contains('Етап: Google redirect result'));
+    expect(authErrorDetails(error), contains('Етап: Google popup sign-in'));
     expect(authErrorDetails(error), contains('Код: network-request-failed'));
     expect(
       problem(authErrorCause(error)),

@@ -1,5 +1,6 @@
 import '../music/music.dart';
 import 'song_project.dart';
+import 'seeded_random.dart';
 
 class HarmonyProgressionTemplate {
   final String id, name;
@@ -57,6 +58,49 @@ class HarmonyProgressionGenerator {
       );
     return [
       for (final degree in template.degrees)
+        _triadForDegree(key, scale, degree - 1),
+    ];
+  }
+
+  /// Creates a fresh diatonic progression from functional choices.
+  /// Tonic and cadence functions receive stronger weights than passing chords.
+  static List<Chord> generateProcedural({
+    required KeyContext key,
+    required int seed,
+    int length = 4,
+  }) {
+    if (!key.isValid) throw ArgumentError.value(key.root, 'key.root');
+    if (length < 2 || length > 16) {
+      throw ArgumentError.value(length, 'length');
+    }
+    final random = SeededRandom(seed).fork('functional-harmony');
+    final progression = <int>[];
+    for (var index = 0; index < length; index++) {
+      final choices = index == 0
+          ? const [1, 3, 6]
+          : index == length - 1
+          ? const [1, 6]
+          : index == length - 2
+          ? const [5, 7, 2]
+          : const [1, 2, 3, 4, 5, 6, 7];
+      final weights = [
+        for (final degree in choices)
+          degree == 1
+              ? 3.0
+              : degree == 5 || degree == 7
+              ? 2.2
+              : degree == 4 || degree == 6
+              ? 1.8
+              : 1.0,
+      ];
+      progression.add(choices[random.weightedIndex(weights)]);
+    }
+    final scale = ScaleDefinition.intervals(key.scale);
+    if (scale.length != 7) {
+      throw ArgumentError('Procedural harmony requires a seven-note scale.');
+    }
+    return [
+      for (final degree in progression)
         _triadForDegree(key, scale, degree - 1),
     ];
   }

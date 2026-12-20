@@ -19,6 +19,7 @@ import 'harmony_editor.dart';
 import 'mixer_workspace.dart';
 import 'arrangement_library.dart';
 import 'song_project.dart';
+import 'harmony_generator.dart';
 import 'song_structure_timeline.dart';
 import 'song_structure_generator.dart';
 import 'piano_roll.dart';
@@ -889,10 +890,12 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     required int activeRoot,
     required MusicalMode activeMode,
     required MusicalScale activeScale,
+    required int seed,
   }) {
     final allNotes = <ArrangementNote>[];
     MusicArrangement? template;
     var offset = 0;
+    var segmentIndex = 0;
     final barTicks = defaultTicksPerQuarter * 4 * meter ~/ meterDenominator;
     for (final section in songSections) {
       for (final segment in section.segments) {
@@ -926,6 +929,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           keyMode: activeMode,
           keyScale: activeScale,
           profile: section.profile,
+          seed: seed + segmentIndex,
         );
         template ??= generated;
         allNotes.addAll(
@@ -941,6 +945,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           ),
         );
         offset += generated.loopEndTick;
+        segmentIndex++;
       }
     }
     final base = template!;
@@ -1249,11 +1254,13 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           ? MusicalMode.minor
           : MusicalMode.major;
       final generationScale = _scaleForGenre(activeMode);
+      final generationSeed = ++_partSeed;
       final generated = _generateFullSongArrangement(
         fallbackChords: chords,
         activeRoot: activeRoot,
         activeMode: activeMode,
         activeScale: generationScale,
+        seed: generationSeed,
       );
       final mixed = generated;
       if (!mounted) return;
@@ -1265,6 +1272,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           arrangement: mixed,
           sections: List<SongSection>.unmodifiable(songSections),
           genrePresetId: style.name,
+          seed: generationSeed,
+          generatorVersion: '2',
           keyContext: KeyContext(
             root: activeRoot,
             scale: generationScale,
@@ -2513,6 +2522,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     ),
     onConfirm: confirmChords,
     error: error,
+    onGenerate: _generateRandomHarmony,
   );
 
   void _moveFretboardOverlay(
@@ -2896,6 +2906,31 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       ],
     ],
   );
+
+  void _generateRandomHarmony() {
+    if (playing) unawaited(stopPlayback());
+    final nextSeed = ++_structureSeed;
+    final key = KeyContext(
+      root: root,
+      scale: minorMode ? MusicalScale.naturalMinor : MusicalScale.major,
+    );
+    final generated = HarmonyProgressionGenerator.generateProcedural(
+      key: key,
+      seed: nextSeed,
+      length: 4,
+    );
+    progression.text = generated.map((chord) => chord.label).join(' ');
+    progression.selection = TextSelection.collapsed(
+      offset: progression.text.length,
+    );
+    setState(() {
+      chordsConfirmed = false;
+      selectedChordIndex = 0;
+      songSections = _refreshAutomaticSectionHarmony();
+      error = null;
+    });
+    invalidateArrangement();
+  }
 
   void _generateSongStructure() {
     final progressionChords = chordTokens

@@ -25,6 +25,24 @@ void main() {
       );
       expect(chords.map((chord) => chord.label), ['Am', 'F', 'C', 'G']);
     });
+    test('procedural progressions are deterministic and seed-sensitive', () {
+      const key = KeyContext(root: 9, scale: MusicalScale.naturalMinor);
+      final first = HarmonyProgressionGenerator.generateProcedural(
+        key: key, seed: 12, length: 8,
+      );
+      final repeated = HarmonyProgressionGenerator.generateProcedural(
+        key: key, seed: 12, length: 8,
+      );
+      final variation = HarmonyProgressionGenerator.generateProcedural(
+        key: key, seed: 13, length: 8,
+      );
+      expect(first.map((c) => c.label).toList(),
+          repeated.map((c) => c.label).toList());
+      expect(first.map((c) => c.label).toList(),
+          isNot(variation.map((c) => c.label).toList()));
+      expect(first, hasLength(8));
+    });
+
     test('validates templates and scale compatibility', () {
       expect(HarmonyProgressionCatalog.all, hasLength(4));
       expect(

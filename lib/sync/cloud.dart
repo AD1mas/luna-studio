@@ -21,7 +21,6 @@ const project = 'luna-studio-22a1d';
 FirebaseOptions optionsFor(
   Map<String, dynamic> m, {
   String fallback = const String.fromEnvironment('LUNA_WEB_APP_ID'),
-  String? hostingAuthDomain,
 }) {
   final id = m['appId'] == null || m['appId'] == '' ? fallback : m['appId'];
   if (m['projectId'] != project ||
@@ -37,7 +36,7 @@ FirebaseOptions optionsFor(
     appId: id,
     messagingSenderId: '132608602194',
     projectId: project,
-    authDomain: hostingAuthDomain ?? m['authDomain'],
+    authDomain: m['authDomain'],
   );
 }
 
@@ -77,10 +76,7 @@ Future<void> connect() async {
     if (decoded is! Map<String, dynamic>) {
       throw const FormatException('Invalid Firebase config response');
     }
-    options = optionsFor(
-      decoded,
-      hostingAuthDomain: kIsWeb && !isLocal ? host : null,
-    );
+    options = optionsFor(decoded);
   } catch (error, stack) {
     Error.throwWithStackTrace(
       AuthStartupException('Firebase config validation', error),
@@ -198,16 +194,9 @@ class _LoginState extends State<Login> {
       final mail = email.text.trim();
       if (action == 'google') {
         if (kIsWeb) {
-          final host = Uri.base.host;
-          final isLocal =
-              host == 'localhost' || host == '127.0.0.1' || host == '::1';
-          if (isLocal) {
-            // Keep the local development flow convenient. Production uses a
-            // same-origin redirect because COOP intentionally isolates popups.
-            await auth.signInWithPopup(GoogleAuthProvider());
-          } else {
-            await auth.signInWithRedirect(GoogleAuthProvider());
-          }
+          // Hosting no longer applies COOP/COEP isolation headers, so restore
+          // the original popup flow on every Web origin.
+          await auth.signInWithPopup(GoogleAuthProvider());
         } else {
           await auth.signInWithProvider(GoogleAuthProvider());
         }
