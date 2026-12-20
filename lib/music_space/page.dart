@@ -1373,6 +1373,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     setState(() {
       chordsConfirmed = false;
       error = null;
+      songSections = _markPartStatesStale(songSections);
     });
     invalidateArrangement();
   }
