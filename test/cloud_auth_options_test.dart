@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -58,6 +60,19 @@ void main() {
       );
     },
   );
+
+  test('reports Firebase initialization timeout as its own stage', () {
+    final error = AuthStartupException(
+      'Firebase.initializeApp (20s)',
+      TimeoutException('Future not completed', const Duration(seconds: 20)),
+    );
+
+    expect(
+      authErrorDetails(error),
+      contains('Етап: Firebase.initializeApp (20s)'),
+    );
+    expect(authErrorDetails(error), contains('TimeoutException'));
+  });
 
   test('keeps the Firebase default authDomain when not overridden', () {
     final options = optionsFor(config);
