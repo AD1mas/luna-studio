@@ -17,14 +17,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.4.1"
-  archive:
-    dependency: transitive
-    description:
-      name: archive
-      sha256: "2fda90592c0afd219c5e285618a98da835cd10df38372666093d25dfe457a2d0"
-      url: "https://pub.dev"
-    source: hosted
-    version: "4.7.1"
   args:
     dependency: transitive
     description:
@@ -339,14 +331,6 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
-  flutter_soloud:
-    dependency: "direct main"
-    description:
-      name: flutter_soloud
-      sha256: "7876261b7307c84898cdc5b1992f0940445b1cacc92b5d70dc0fd8980d4ad32a"
-      url: "https://pub.dev"
-    source: hosted
-    version: "5.6.0"
   flutter_test:
     dependency: "direct dev"
     description: flutter
@@ -357,14 +341,6 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
-  glob:
-    dependency: transitive
-    description:
-      name: glob
-      sha256: "218aeb56050c714f62a3182775320dfa04602b55074873e24e31bbd39bda96fb"
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.2.0"
   hooks:
     dependency: transitive
     description:
@@ -493,14 +469,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.19.0"
-  native_toolchain_c:
-    dependency: transitive
-    description:
-      name: native_toolchain_c
-      sha256: "6c049c1ca4854a8dc0f118042eefef3e3eac572ad9e5f4047e44cf3dcb9191f0"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.19.7"
   objective_c:
     dependency: transitive
     description:
@@ -597,22 +565,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.8"
-  posix:
-    dependency: transitive
-    description:
-      name: posix
-      sha256: "613646d076944f3acc125830af935b48d4b8a57a388691547bbfd25b434f4d63"
-      url: "https://pub.dev"
-    source: hosted
-    version: "6.5.4"
-  process:
-    dependency: transitive
-    description:
-      name: process
-      sha256: "4242ba3508d37e01808bdf71ad1d5bb93a8d671bf2e7450e6b1b353fb0808891"
-      url: "https://pub.dev"
-    source: hosted
-    version: "5.0.6"
   pub_semver:
     dependency: transitive
     description:
@@ -690,14 +642,6 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
-  soundfont_kit:
-    dependency: "direct main"
-    description:
-      name: soundfont_kit
-      sha256: c184180b93c434e591b1db9a535e7238957f1f3e313984e91f4aae6ff8d1b09f
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.2.0"
   source_span:
     dependency: transitive
     description:

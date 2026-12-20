@@ -85,10 +85,11 @@ async function ensureDefaultSoundFont(url) {
   const response = await fetch(new URL(url, document.baseURI), { cache: 'force-cache' });
   if (!response.ok) throw new Error('Default SoundFont request failed: HTTP ' + response.status);
   const buffer = await response.arrayBuffer();
+  const byteLength = buffer.byteLength;
   await synth.soundBankManager.addSoundBank(buffer, 'luma-default');
   await synth.isReady;
   defaultLoaded = true;
-  recordEvent('defaultSoundFontLoaded', 'bytes=' + buffer.byteLength);
+  recordEvent('defaultSoundFontLoaded', 'bytes=' + byteLength);
 }
 function makeSongChangePromise() {
   if (pendingSongChange) pendingSongChange.reject(new Error('A newer MIDI load superseded the previous load.'));
@@ -135,11 +136,12 @@ async function invoke(action, payload) {
       case 'loadCustomSoundFont': {
         await ensureSynth();
         const buffer = decodeBase64(payload.bytesBase64);
+        const byteLength = buffer.byteLength;
         await synth.soundBankManager.addSoundBank(buffer, 'luma-custom');
         synth.soundBankManager.priorityOrder = ['luma-custom', 'luma-default'];
         await synth.isReady;
         customLoaded = true;
-        recordEvent('customSoundFontLoaded', 'bytes=' + buffer.byteLength);
+        recordEvent('customSoundFontLoaded', 'bytes=' + byteLength);
         return { ok: true, name: 'Custom SoundFont', presets: presetSnapshot() };
       }
       case 'clearCustomSoundFont':

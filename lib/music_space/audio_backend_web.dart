@@ -315,13 +315,22 @@ class ArrangementAudioBackend {
 
   Future<void> dispose() async {
     if (_disposed) return;
+    _disposed = true;
     try {
-      await stop();
+      try {
+        await _preparing;
+      } catch (error) {
+        _log('Initialization ended during dispose: $error');
+      }
+      try {
+        await _defaultBankLoading;
+      } catch (error) {
+        _log('SoundFont loading ended during dispose: $error');
+      }
       await _call('destroy');
     } catch (error, stackTrace) {
       _log('Dispose encountered an error: $error\n$stackTrace');
     } finally {
-      _disposed = true;
       if (!_deviceFailures.isClosed) await _deviceFailures.close();
     }
   }

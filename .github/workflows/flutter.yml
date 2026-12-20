@@ -2,7 +2,7 @@ name: Luna
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened]
   push:
     branches: [main]
 permissions:
@@ -44,8 +44,9 @@ jobs:
             }
           }
           const pubspec = fs.readFileSync('pubspec.yaml', 'utf8');
-          if (/flutter_soloud|soundfont_kit/.test(pubspec)) {
-            throw new Error('SoLoud and soundfont_kit must be removed from pubspec.yaml.');
+          const lockfile = fs.readFileSync('pubspec.lock', 'utf8');
+          if (/flutter_soloud|soundfont_kit/.test(pubspec + lockfile)) {
+            throw new Error('SoLoud and soundfont_kit must be absent from pubspec and lockfile.');
           }
           const index = fs.readFileSync('web/index.html', 'utf8');
           if (!index.includes('audio_loader.js')) {

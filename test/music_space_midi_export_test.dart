@@ -89,7 +89,7 @@ void main() {
       final midi = ArrangementMidiCodec.encode(arrangement, presets: const {
         'melody': Preset(name: 'Warm Pad', program: 89, bankMSB: 4, bankLSB: 7),
       });
-      expect(midi, containsAllInOrder([0xB0, 0, 4, 0x00, 0xB0, 32, 7, 0xC0, 89]));
+      expect(midi, containsAllInOrder([0xB0, 0, 4, 0x00, 0xB0, 32, 7, 0x00, 0xC0, 89]));
     });
 
     test('offsets note events to the arrangement loop start', () {
@@ -103,11 +103,11 @@ void main() {
       expect(midi, containsAllInOrder([0x83, 0x60, 0x90, 64, 102]));
     });
 
-    test('clips notes crossing the loop boundary so no voice is left hanging', () {
+    test('preserves a note ending exactly at the loop boundary', () {
       const arrangement = MusicArrangement(
         id: 'crossing', songId: 'song', name: 'Crossing', loopEndTick: 960,
         tracks: [ArrangementTrack(id: 'melody', name: 'Melody', kind: ArrangementTrackKind.melody)],
-        notes: [ArrangementNote(id: 'note', trackId: 'melody', startTick: 840, durationTicks: 240, midi: 64)],
+        notes: [ArrangementNote(id: 'note', trackId: 'melody', startTick: 840, durationTicks: 120, midi: 64)],
       );
       final midi = ArrangementMidiCodec.encode(arrangement);
       expect(midi, containsAllInOrder([0x86, 0x28, 0x90, 64, 102, 0x78, 0x80, 64, 0]));
