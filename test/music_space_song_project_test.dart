@@ -52,6 +52,8 @@ void main() {
         id: 'project',
         name: 'Song',
         arrangement: arrangement(),
+        seed: 314159,
+        generatorVersion: '2',
         keyContext: const KeyContext(root: 9, scale: MusicalScale.naturalMinor),
         sections: [
           SongSection(
@@ -116,6 +118,8 @@ void main() {
       expect(restored.segmentPlacements.single.startTick, 0);
       expect(restored.segmentPlacements.single.endTick, 15360);
       expect(restored.arrangement.notes, hasLength(2));
+      expect(restored.seed, 314159);
+      expect(restored.generatorVersion, '2');
     });
 
     test(

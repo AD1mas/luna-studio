@@ -19,8 +19,10 @@ import 'harmony_editor.dart';
 import 'mixer_workspace.dart';
 import 'arrangement_library.dart';
 import 'song_project.dart';
+import 'harmony_generator.dart';
 import 'song_structure_timeline.dart';
 import 'song_structure_generator.dart';
+import 'seeded_random.dart';
 import 'piano_roll.dart';
 
 class MusicWorkspacePage extends StatefulWidget {
@@ -60,6 +62,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   bool automaticKey = false;
   bool chordsConfirmed = false;
   bool chordsEverConfirmed = false;
+  bool hasGeneratedHarmony = false;
   bool showLikelyKey = true;
   bool arrangementDirty = true;
   double fretboardZoom = 1;
@@ -358,6 +361,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       setState(() {
         backingProject = project;
         songSections = project.sections;
+        _partSeed = project.seed;
+        _structureSeed = project.seed;
         scale = project.keyContext?.scale ?? scale;
         minorMode = project.keyContext?.mode == MusicalMode.minor;
       });
@@ -440,6 +445,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         setState(() {
           backingProject = project;
           songSections = project.sections;
+          _partSeed = project.seed;
+          _structureSeed = project.seed;
           scale = project.keyContext?.scale ?? scale;
           minorMode = project.keyContext?.mode == MusicalMode.minor;
         });
@@ -866,10 +873,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     harmony.dispose();
     if (edited == null || !mounted) return;
     setState(
-      () => songSections = [
+      () => songSections = _markPartStatesStale([
         for (final section in songSections)
           if (section.id == source.id) edited else section,
-      ],
+      ]),
     );
     invalidateArrangement();
   }
@@ -884,17 +891,118 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     invalidateArrangement();
   }
 
+  static const _generatedTrackIds = [
+    'percussion',
+    'bass',
+    'harmony',
+    'melody',
+  ];
+
+  int _partSeedFor(int projectSeed, String segmentId, String trackId) =>
+      SeededRandom(projectSeed)
+          .fork('segment:$segmentId')
+          .deriveSeed('track:$trackId');
+
+  int _segmentSeedFor(int projectSeed, String segmentId) =>
+      SeededRandom(projectSeed).deriveSeed('segment:$segmentId');
+
+  PartGenerationState? _partStateFor(
+    List<PartGenerationState> states,
+    String trackId,
+  ) {
+    for (final state in states) {
+      if (state.trackId == trackId) return state;
+    }
+    return null;
+  }
+
+  List<SongSection> _sectionsWithPartSeeds(
+    List<SongSection> sections,
+    int projectSeed,
+  ) => [
+    for (final section in sections)
+      SongSection(
+        id: section.id,
+        name: section.name,
+        role: section.role,
+        profile: section.profile,
+        segments: [
+          for (final segment in section.segments)
+            MusicalSegment(
+              id: segment.id,
+              name: segment.name,
+              durationBars: segment.durationBars,
+              harmony: segment.harmony,
+              partStates: [
+                for (final trackId in _generatedTrackIds)
+                  _initialPartState(segment, projectSeed, trackId),
+              ],
+            ),
+        ],
+      ),
+  ];
+
+  PartGenerationState _initialPartState(
+    MusicalSegment segment,
+    int projectSeed,
+    String trackId,
+  ) {
+    final existing = _partStateFor(segment.partStates, trackId);
+    return PartGenerationState(
+      trackId: trackId,
+      seed: existing?.locked == true
+          ? existing!.seed
+          : _partSeedFor(projectSeed, segment.id, trackId),
+      generatorVersion: '2',
+      locked: existing?.locked ?? false,
+      stale: false,
+    );
+  }
+
+  MusicalSegment _segmentWithRerolledPart(
+    MusicalSegment segment,
+    int projectSeed,
+    String trackId,
+    int rerollNonce,
+    String generatorVersion,
+  ) {
+    final oldState = _partStateFor(segment.partStates, trackId);
+    if (oldState?.locked == true) {
+      throw StateError('Партія «$trackId» заблокована.');
+    }
+    final oldSeed =
+        oldState?.seed ?? _partSeedFor(projectSeed, segment.id, trackId);
+    final nextSeed = SeededRandom(oldSeed).deriveSeed('reroll:$rerollNonce');
+    return MusicalSegment(
+      id: segment.id,
+      name: segment.name,
+      durationBars: segment.durationBars,
+      harmony: segment.harmony,
+      partStates: [
+        for (final state in segment.partStates)
+          if (state.trackId != trackId) state,
+        PartGenerationState(
+          trackId: trackId,
+          seed: nextSeed,
+          generatorVersion: generatorVersion,
+        ),
+      ],
+    );
+  }
+
   MusicArrangement _generateFullSongArrangement({
+    required List<SongSection> sections,
     required List<Chord> fallbackChords,
     required int activeRoot,
     required MusicalMode activeMode,
     required MusicalScale activeScale,
+    required int seed,
   }) {
     final allNotes = <ArrangementNote>[];
     MusicArrangement? template;
     var offset = 0;
     final barTicks = defaultTicksPerQuarter * 4 * meter ~/ meterDenominator;
-    for (final section in songSections) {
+    for (final section in sections) {
       for (final segment in section.segments) {
         final sectionChords = <Chord>[];
         for (var bar = 0; bar < segment.durationBars; bar++) {
@@ -926,6 +1034,12 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           keyMode: activeMode,
           keyScale: activeScale,
           profile: section.profile,
+          seed: _segmentSeedFor(seed, segment.id),
+          trackSeeds: {
+            for (final trackId in _generatedTrackIds)
+              trackId: _partStateFor(segment.partStates, trackId)?.seed ??
+                  _partSeedFor(seed, segment.id, trackId),
+          },
         );
         template ??= generated;
         allNotes.addAll(
@@ -1044,7 +1158,38 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     });
   }
 
+  List<SongSection> _markPartStatesStale(List<SongSection> sections) => [
+    for (final section in sections)
+      SongSection(
+        id: section.id,
+        name: section.name,
+        role: section.role,
+        profile: section.profile,
+        segments: [
+          for (final segment in section.segments)
+            MusicalSegment(
+              id: segment.id,
+              name: segment.name,
+              durationBars: segment.durationBars,
+              harmony: segment.harmony,
+              partStates: [
+                for (final state in segment.partStates)
+                  PartGenerationState(
+                    trackId: state.trackId,
+                    seed: state.seed,
+                    generatorVersion: state.generatorVersion,
+                    locked: state.locked,
+                    stale: true,
+                    sourceFingerprint: state.sourceFingerprint,
+                  ),
+              ],
+            ),
+        ],
+      ),
+  ];
+
   void _markChordsDirty() {
+    songSections = _markPartStatesStale(songSections);
     final needsRefresh = chordsConfirmed || !arrangementDirty || error != null;
     chordsConfirmed = false;
     if (needsRefresh) {
@@ -1062,8 +1207,14 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       final chords = BackingTrackEngine.parseProgression(progression.text);
       final candidates = MusicalKeyDetector.detectChords(chords);
       final best = candidates.isEmpty ? null : candidates.first;
+      final keyChanged = automaticKey &&
+          best != null &&
+          (root != best.root || minorMode != (best.mode == MusicalMode.minor));
       setState(() {
-        songSections = _refreshAutomaticSectionHarmony();
+        final refreshedSections = _refreshAutomaticSectionHarmony();
+        songSections = keyChanged
+            ? _markPartStatesStale(refreshedSections)
+            : refreshedSections;
         chordsConfirmed = true;
         chordsEverConfirmed = true;
         arrangementDirty = true;
@@ -1099,6 +1250,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     setState(() {
       selectedChordIndex = destination;
       chordsConfirmed = false;
+      songSections = _markPartStatesStale(songSections);
     });
     invalidateArrangement();
   }
@@ -1220,6 +1372,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     setState(() {
       chordsConfirmed = false;
       error = null;
+      songSections = _markPartStatesStale(songSections);
     });
     invalidateArrangement();
   }
@@ -1249,22 +1402,32 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           ? MusicalMode.minor
           : MusicalMode.major;
       final generationScale = _scaleForGenre(activeMode);
+      final generationSeed = ++_partSeed;
+      final generatedSections = _sectionsWithPartSeeds(
+        songSections,
+        generationSeed,
+      );
       final generated = _generateFullSongArrangement(
+        sections: generatedSections,
         fallbackChords: chords,
         activeRoot: activeRoot,
         activeMode: activeMode,
         activeScale: generationScale,
+        seed: generationSeed,
       );
       final mixed = generated;
       if (!mounted) return;
       setState(() {
         arrangement = mixed;
+        songSections = generatedSections;
         backingProject = BackingProject(
           id: mixed.id,
           name: mixed.name,
           arrangement: mixed,
           sections: List<SongSection>.unmodifiable(songSections),
           genrePresetId: style.name,
+          seed: generationSeed,
+          generatorVersion: '2',
           keyContext: KeyContext(
             root: activeRoot,
             scale: generationScale,
@@ -1302,8 +1465,13 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
 
   Future<void> regeneratePart(String trackId) async {
     final current = arrangement;
-    if (current == null || !current.tracks.any((track) => track.id == trackId))
+    final project = backingProject;
+    if (current == null ||
+        project == null ||
+        !_generatedTrackIds.contains(trackId) ||
+        !current.tracks.any((track) => track.id == trackId)) {
       return;
+    }
     await stopPlayback();
     if (!mounted) return;
     setState(() {
@@ -1314,16 +1482,38 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       final fallbackChords = BackingTrackEngine.parseProgression(
         progression.text,
       );
+      if (fallbackChords.isEmpty) {
+        throw StateError('Немає акордів для перегенерації.');
+      }
+
+      final rerollNonce = ++_partSeed;
+      final updatedSections = [
+        for (final section in project.sections)
+          SongSection(
+            id: section.id,
+            name: section.name,
+            role: section.role,
+            profile: section.profile,
+            segments: [
+              for (final segment in section.segments)
+                _segmentWithRerolledPart(
+                  segment,
+                  project.seed,
+                  trackId,
+                  rerollNonce,
+                  '2',
+                ),
+            ],
+          ),
+      ];
+
       final allPartNotes = <ArrangementNote>[];
-      final barTicks = defaultTicksPerQuarter * 4 * meter ~/ meterDenominator;
       var offset = 0;
-      var segmentIndex = 0;
-      final seed = ++_partSeed;
-      for (final section in songSections) {
+      for (final section in updatedSections) {
         for (final segment in section.segments) {
           final segmentChords = <Chord>[];
           for (var bar = 0; bar < segment.durationBars; bar++) {
-            final tick = bar * barTicks;
+            final tick = bar * current.ticksPerBar;
             HarmonyEvent? event;
             for (final candidate in segment.harmony) {
               if (candidate.startTick <= tick &&
@@ -1349,9 +1539,12 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             style: style,
             keyRoot: current.keyRoot,
             keyMode: current.keyMode,
-            keyScale: backingProject?.keyContext?.scale ?? _scaleForGenre(),
+            keyScale: project.keyContext?.scale ?? _scaleForGenre(),
             profile: section.profile,
-            seed: seed + segmentIndex,
+            seed: _segmentSeedFor(project.seed, segment.id),
+            trackSeeds: {
+              for (final state in segment.partStates) state.trackId: state.seed,
+            },
           );
           allPartNotes.addAll(
             generated.notes
@@ -1368,38 +1561,36 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 ),
           );
           offset += generated.loopEndTick;
-          segmentIndex++;
         }
       }
-      final updatedNotes =
-          [
-            ...current.notes.where((note) => note.trackId != trackId),
-            ...allPartNotes,
-          ]..sort((a, b) {
-            final tick = a.startTick.compareTo(b.startTick);
-            if (tick != 0) return tick;
-            final track = a.trackId.compareTo(b.trackId);
-            return track != 0 ? track : a.id.compareTo(b.id);
-          });
+
+      final updatedNotes = [
+        ...current.notes.where((note) => note.trackId != trackId),
+        ...allPartNotes,
+      ]..sort((a, b) {
+          final tick = a.startTick.compareTo(b.startTick);
+          if (tick != 0) return tick;
+          final track = a.trackId.compareTo(b.trackId);
+          return track != 0 ? track : a.id.compareTo(b.id);
+        });
       final updated = current.copyWith(notes: updatedNotes);
-      if (!updated.isValid)
+      if (!updated.isValid) {
         throw StateError('Згенерована партія має некоректну структуру.');
+      }
       if (!mounted) return;
       setState(() {
         arrangement = updated;
-        final project = backingProject;
-        if (project != null) {
-          backingProject = BackingProject(
-            id: project.id,
-            name: project.name,
-            arrangement: updated,
-            sections: project.sections,
-            genrePresetId: project.genrePresetId,
-            seed: project.seed,
-            generatorVersion: project.generatorVersion,
-            keyContext: project.keyContext,
-          );
-        }
+        songSections = updatedSections;
+        backingProject = BackingProject(
+          id: project.id,
+          name: project.name,
+          arrangement: updated,
+          sections: List<SongSection>.unmodifiable(updatedSections),
+          genrePresetId: project.genrePresetId,
+          seed: project.seed,
+          generatorVersion: '2',
+          keyContext: project.keyContext,
+        );
         arrangementDirty = false;
         generating = false;
       });
@@ -2492,6 +2683,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     progression: progression,
     chordsConfirmed: chordsConfirmed,
     chordsEverConfirmed: chordsEverConfirmed,
+    hasGeneratedHarmony: hasGeneratedHarmony,
     chordTokens: chordTokens,
     selectedChordIndex: selectedChordIndex,
     onChanged: (_) => _markChordsDirty(),
@@ -2513,6 +2705,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     ),
     onConfirm: confirmChords,
     error: error,
+    onGenerate: _generateRandomHarmony,
   );
 
   void _moveFretboardOverlay(
@@ -2606,7 +2799,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 setState(() {
                   meter = int.parse(parts[0]);
                   meterDenominator = int.parse(parts[1]);
-                  songSections = _rescaleSectionHarmony();
+                  songSections = _markPartStatesStale(
+                    _rescaleSectionHarmony(),
+                  );
                 });
                 invalidateArrangement();
               },
@@ -2636,6 +2831,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                   setState(() {
                     style = option;
                     scale = _scaleForGenre();
+                    songSections = _markPartStatesStale(songSections);
                   });
                   invalidateArrangement();
                 },
@@ -2687,6 +2883,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                         setState(() {
                           root = value;
                           scale = _scaleForGenre();
+                          songSections = _markPartStatesStale(songSections);
                         });
                         invalidateArrangement();
                       },
@@ -2708,6 +2905,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                           scale = minorMode
                               ? MusicalScale.naturalMinor
                               : MusicalScale.major;
+                          songSections = _markPartStatesStale(songSections);
                         });
                         invalidateArrangement();
                       },
@@ -2896,6 +3094,34 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       ],
     ],
   );
+
+  void _generateRandomHarmony() {
+    if (playing) unawaited(stopPlayback());
+    final nextSeed = ++_structureSeed;
+    final key = KeyContext(
+      root: root,
+      scale: minorMode ? MusicalScale.naturalMinor : MusicalScale.major,
+    );
+    final generated = HarmonyProgressionGenerator.generateProcedural(
+      key: key,
+      seed: nextSeed,
+      length: 4,
+    );
+    progression.text = generated.map((chord) => chord.label).join(' ');
+    progression.selection = TextSelection.collapsed(
+      offset: progression.text.length,
+    );
+    setState(() {
+      chordsConfirmed = false;
+      hasGeneratedHarmony = true;
+      selectedChordIndex = 0;
+      songSections = _markPartStatesStale(
+        _refreshAutomaticSectionHarmony(),
+      );
+      error = null;
+    });
+    invalidateArrangement();
+  }
 
   void _generateSongStructure() {
     final progressionChords = chordTokens

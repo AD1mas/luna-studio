@@ -6,6 +6,7 @@ class HarmonyEditor extends StatelessWidget {
     required this.progression,
     required this.chordsConfirmed,
     required this.chordsEverConfirmed,
+    required this.hasGeneratedHarmony,
     required this.chordTokens,
     required this.selectedChordIndex,
     required this.onChanged,
@@ -15,12 +16,14 @@ class HarmonyEditor extends StatelessWidget {
     required this.onMoveChord,
     required this.onEditChord,
     required this.onConfirm,
+    required this.onGenerate,
     required this.error,
   });
 
   final TextEditingController progression;
   final bool chordsConfirmed;
   final bool chordsEverConfirmed;
+  final bool hasGeneratedHarmony;
   final List<String> chordTokens;
   final int selectedChordIndex;
   final ValueChanged<String> onChanged;
@@ -30,6 +33,7 @@ class HarmonyEditor extends StatelessWidget {
   final ValueChanged<int> onMoveChord;
   final VoidCallback onEditChord;
   final VoidCallback onConfirm;
+  final VoidCallback onGenerate;
   final String? error;
 
   @override
@@ -55,7 +59,7 @@ class HarmonyEditor extends StatelessWidget {
                 label: Text(
                   chordsConfirmed
                       ? 'Підтверджено'
-                      : chordsEverConfirmed
+                      : chordsEverConfirmed || hasGeneratedHarmony
                       ? 'Не підтверджено'
                       : 'Не обрано',
                 ),
@@ -145,6 +149,11 @@ class HarmonyEditor extends StatelessWidget {
             spacing: 10,
             runSpacing: 8,
             children: [
+              OutlinedButton.icon(
+                onPressed: onGenerate,
+                icon: const Icon(Icons.casino_outlined),
+                label: const Text('Згенерувати акорди'),
+              ),
               OutlinedButton.icon(
                 onPressed: onConfirm,
                 icon: const Icon(Icons.verified_outlined),

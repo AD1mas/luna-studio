@@ -44,33 +44,43 @@ void main() {
       },
     );
 
-    test(
-      'same seed is repeatable and reroll produces another coherent form',
-      () {
-        List<String> signature(List<SongSection> sections) => [
-          for (final section in sections)
-            '${section.role.name}:${section.segments.first.durationBars}',
-        ];
+    test('same seed repeats while a seed range produces many distinct forms', () {
+      List<String> signature(List<SongSection> sections) => [
+        for (final section in sections)
+          '${section.role.name}:${section.segments.first.durationBars}',
+      ];
+      final first = SongStructureGenerator.generate(
+        chords: ['Am', 'F', 'C', 'G'], seed: 4,
+      );
+      final repeat = SongStructureGenerator.generate(
+        chords: ['Am', 'F', 'C', 'G'], seed: 4,
+      );
+      final forms = {
+        for (var seed = 0; seed < 32; seed++)
+          signature(SongStructureGenerator.generate(
+            chords: ['Am', 'F', 'C', 'G'], seed: seed,
+          )).join('|'),
+      };
+      expect(signature(repeat), signature(first));
+      expect(forms.length, greaterThan(3));
+      expect(first.first.role, SongSectionRole.intro);
+      expect(first.last.role, SongSectionRole.outro);
+    });
 
-        final first = SongStructureGenerator.generate(
-          chords: ['Am', 'F', 'C', 'G'],
-          seed: 4,
-        );
-        final repeat = SongStructureGenerator.generate(
-          chords: ['Am', 'F', 'C', 'G'],
-          seed: 4,
-        );
-        final reroll = SongStructureGenerator.generate(
-          chords: ['Am', 'F', 'C', 'G'],
-          seed: 5,
-        );
-
-        expect(signature(repeat), signature(first));
-        expect(signature(reroll), isNot(signature(first)));
-        expect(reroll.first.role, SongSectionRole.intro);
-        expect(reroll.last.role, SongSectionRole.outro);
-      },
-    );
+    test('uses barsPerSection as the exact length for short intro and outro', () {
+      final sections = SongStructureGenerator.generate(
+        chords: ['Am', 'F', 'C', 'G'],
+        seed: 9,
+        barsPerSection: 2,
+      );
+      expect(sections.first.segments.single.durationBars, 2);
+      expect(sections.last.segments.single.durationBars, 2);
+      expect(
+        sections.where((section) => section.role == SongSectionRole.verse)
+            .every((section) => section.segments.single.durationBars >= 4),
+        isTrue,
+      );
+    });
 
     test('rejects invalid chord progressions and section lengths', () {
       expect(

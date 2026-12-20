@@ -421,5 +421,43 @@ void main() {
         );
       },
     );
+    test('track seeds change only their own generated MIDI events', () {
+      MusicArrangement create(int bassSeed) => GenrePatternGenerator.generate(
+        id: 'isolated-seeds',
+        songId: 'song',
+        name: 'Independent tracks',
+        chords: [Chord.parse('Am')!, Chord.parse('F')!, Chord.parse('C')!],
+        bpm: 104,
+        beatsPerBar: 4,
+        style: BackingStyle.acoustic,
+        barsPerChord: 1,
+        keyRoot: 9,
+        keyMode: MusicalMode.minor,
+        seed: 99,
+        trackSeeds: {
+          'bass': bassSeed,
+          'harmony': 22,
+          'melody': 33,
+          'percussion': 44,
+        },
+      );
+
+      List<String> signature(MusicArrangement value, String trackId) =>
+          value.notes
+              .where((note) => note.trackId == trackId)
+              .map(
+                (note) =>
+                    '${note.id}:${note.startTick}:${note.durationTicks}:${note.midi}:${note.velocity}',
+              )
+              .toList();
+
+      final first = create(1);
+      final bassReroll = create(2);
+      expect(signature(first, 'bass'), isNot(signature(bassReroll, 'bass')));
+      for (final trackId in ['harmony', 'melody', 'percussion']) {
+        expect(signature(first, trackId), signature(bassReroll, trackId));
+      }
+    });
+
   });
 }

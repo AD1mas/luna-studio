@@ -21,7 +21,6 @@ const project = 'luna-studio-22a1d';
 FirebaseOptions optionsFor(
   Map<String, dynamic> m, {
   String fallback = const String.fromEnvironment('LUNA_WEB_APP_ID'),
-  String? hostingAuthDomain,
 }) {
   final id = m['appId'] == null || m['appId'] == '' ? fallback : m['appId'];
   if (m['projectId'] != project ||
@@ -37,7 +36,7 @@ FirebaseOptions optionsFor(
     appId: id,
     messagingSenderId: '132608602194',
     projectId: project,
-    authDomain: hostingAuthDomain ?? m['authDomain'],
+    authDomain: m['authDomain'],
   );
 }
 
@@ -77,10 +76,7 @@ Future<void> connect() async {
     if (decoded is! Map<String, dynamic>) {
       throw const FormatException('Invalid Firebase config response');
     }
-    options = optionsFor(
-      decoded,
-      hostingAuthDomain: kIsWeb && !isLocal ? host : null,
-    );
+    options = optionsFor(decoded);
   } catch (error, stack) {
     Error.throwWithStackTrace(
       AuthStartupException('Firebase config validation', error),
@@ -198,16 +194,9 @@ class _LoginState extends State<Login> {
       final mail = email.text.trim();
       if (action == 'google') {
         if (kIsWeb) {
-          final host = Uri.base.host;
-          final isLocal =
-              host == 'localhost' || host == '127.0.0.1' || host == '::1';
-          if (isLocal) {
-            // Keep the local development flow convenient. Production uses a
-            // same-origin redirect because COOP intentionally isolates popups.
-            await auth.signInWithPopup(GoogleAuthProvider());
-          } else {
-            await auth.signInWithRedirect(GoogleAuthProvider());
-          }
+          // Hosting no longer applies COOP/COEP isolation headers, so restore
+          // the original popup flow on every Web origin.
+          await auth.signInWithPopup(GoogleAuthProvider());
         } else {
           await auth.signInWithProvider(GoogleAuthProvider());
         }
@@ -628,36 +617,6 @@ class _CloudState extends State<CloudPage> {
     try {
       await connect();
       final auth = FirebaseAuth.instance;
-      if (kIsWeb) {
-        // A redirect can restore currentUser even if the SDK cannot return
-        // the redirect credential (for example, browser storage restrictions).
-        // Never sign out a restored user just because getRedirectResult failed.
-        stage = 'Google redirect result';
-        try {
-          final redirect = await auth
-              .getRedirectResult()
-              .timeout(const Duration(seconds: 15));
-          if (redirect.user != null) return;
-        } catch (error, stack) {
-          User? restoredUser;
-          try {
-            restoredUser = await auth.authStateChanges().first.timeout(
-              const Duration(seconds: 10),
-            );
-          } catch (_) {
-            // Preserve the original redirect error for the diagnostic screen.
-          }
-          if (restoredUser != null) {
-            debugPrint('[LunaAuth] Redirect result failed but Firebase restored '
-                'the user: $error\n$stack');
-            return;
-          }
-          Error.throwWithStackTrace(
-            AuthStartupException(stage, error),
-            stack,
-          );
-        }
-      }
       stage = 'Firebase session restoration';
       final user = await auth.authStateChanges().first.timeout(
         const Duration(seconds: 10),

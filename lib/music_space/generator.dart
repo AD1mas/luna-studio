@@ -2,6 +2,7 @@ import '../music/music.dart';
 import 'arrangement.dart';
 import 'song_project.dart';
 import 'engine.dart';
+import 'seeded_random.dart';
 
 /// Creates the backing-track arrangement itself: independent, editable note
 /// events for drums, bass, harmony and a generated top-line phrase.
@@ -78,6 +79,7 @@ class GenrePatternGenerator {
     MusicalScale? keyScale,
     SectionGenerationProfile? profile,
     int seed = 0,
+    Map<String, int> trackSeeds = const {},
   }) {
     if (chords.isEmpty || chords.length > 128) {
       throw ArgumentError.value(chords.length, 'chords');
@@ -127,8 +129,18 @@ class GenrePatternGenerator {
     final loopEndTick = chords.length * barsPerChord * barTicks;
     final compoundSixEight = meterDenominator == 8 && beatsPerBar == 6;
     final notes = <ArrangementNote>[];
-    var eventNumber = 0;
-    final grooveVariant = seed.abs() % 4;
+    final eventNumbers = {for (final track in tracks) track.id: 0};
+    final bassRandom = SeededRandom(trackSeeds['bass'] ?? seed).fork('bass');
+    final harmonyRandom = SeededRandom(trackSeeds['harmony'] ?? seed)
+        .fork('harmony');
+    final percussionRandom = SeededRandom(
+      trackSeeds['percussion'] ?? seed,
+    ).fork('percussion');
+    final melodyRandom = SeededRandom(trackSeeds['melody'] ?? seed)
+        .fork('melody');
+    final bassVariant = bassRandom.nextInt(4);
+    final harmonyVariant = harmonyRandom.nextInt(4);
+    final percussionVariant = percussionRandom.nextInt(4);
 
     final scale = style == BackingStyle.blues
         ? _blues
@@ -183,9 +195,11 @@ class GenrePatternGenerator {
           ? fitMelodyToKey(shiftedMidi)
           : shiftedMidi;
       final energyScale = .48 + energy * .52;
+      final eventNumber = eventNumbers[trackId]!;
+      eventNumbers[trackId] = eventNumber + 1;
       notes.add(
         ArrangementNote(
-          id: 'event_${eventNumber++}',
+          id: '${trackId}_event_$eventNumber',
           trackId: trackId,
           startTick: startTick,
           durationTicks: duration,
@@ -205,9 +219,7 @@ class GenrePatternGenerator {
       required bool strum,
     }) {
       for (var voice = 0; voice < tones.length && voice < 4; voice++) {
-        final toneIndex = grooveVariant.isOdd
-            ? tones.length - 1 - voice
-            : voice;
+        final toneIndex = (voice + harmonyVariant) % tones.length;
         add(
           trackId: 'harmony',
           startTick: tick + (strum ? voice * (beatTicks ~/ 48) : 0),
@@ -264,7 +276,7 @@ class GenrePatternGenerator {
                   ? bassRoot + const [0, 7, 9, 10, 7, 10, 9][beat % 7]
                   : isRoot
                   ? bassRoot
-                  : bassFifth + (grooveVariant.isOdd ? 12 : 0),
+                  : bassFifth + (bassVariant >= 2 ? 12 : 0),
               velocity: style == BackingStyle.rock
                   ? .86
                   : style == BackingStyle.blues
@@ -294,6 +306,21 @@ class GenrePatternGenerator {
                       .round(),
               velocity: style == BackingStyle.rock ? .7 : .58,
               strum: style == BackingStyle.acoustic,
+            );
+          }
+
+          // A seeded upper-octave response adds a second voice to selected
+          // offbeats without changing the underlying chord or key.
+          if (harmonyVariant == 0 &&
+              beat.isOdd &&
+              (style == BackingStyle.acoustic ||
+                  style == BackingStyle.ballad)) {
+            add(
+              trackId: 'harmony',
+              startTick: at + beatTicks ~/ 2,
+              durationTicks: beatTicks ~/ 3,
+              midi: chordTones.last + 12,
+              velocity: .24,
             );
           }
 
@@ -347,9 +374,7 @@ class GenrePatternGenerator {
               MelodicMotion.arch => 0,
             };
             // Prefer chord tones that connect smoothly to the previous phrase note.
-            final targetClass =
-                chordPitchClasses[(beat + bar + grooveVariant) %
-                    chordPitchClasses.length];
+            final targetClass = melodyRandom.choose(chordPitchClasses);
             final registerTarget =
                 68 +
                 targetClass +
@@ -424,7 +449,7 @@ class GenrePatternGenerator {
               (compoundSixEight
                   ? beat == 0
                   : beat == 0 || (beatsPerBar >= 4 && beat == midpoint)) ||
-              (grooveVariant == 1 && beat == beatsPerBar - 1);
+              (percussionVariant == 1 && beat == beatsPerBar - 1);
           final snare = compoundSixEight
               ? beat == midpoint
               : beatsPerBar >= 4
@@ -516,7 +541,7 @@ class GenrePatternGenerator {
                 velocity: .25,
               );
             }
-            if (grooveVariant == 2 &&
+            if (percussionVariant == 2 &&
                 meterDenominator == 4 &&
                 beat == beatsPerBar - 1 &&
                 chordIndex < chords.length - 1) {
@@ -528,7 +553,7 @@ class GenrePatternGenerator {
                 velocity: .3,
               );
             }
-            if (grooveVariant == 3 && meterDenominator == 4 && beat == 0) {
+            if (percussionVariant == 3 && meterDenominator == 4 && beat == 0) {
               add(
                 trackId: 'percussion',
                 startTick: at + beatTicks ~/ 2,
@@ -542,7 +567,7 @@ class GenrePatternGenerator {
       }
 
       // Place the chromatic pickup explicitly before the next chord boundary.
-      if (grooveVariant == 2 &&
+      if (bassVariant >= 2 &&
           meterDenominator == 4 &&
           chordIndex < chords.length - 1) {
         final nextBassRoot =
@@ -554,9 +579,11 @@ class GenrePatternGenerator {
         final pickupDuration = (beatTicks * .42).round();
         // A pickup is a deliberate phrase event: it must survive sparse
         // density pruning just like a downbeat, so insert it explicitly.
+        final eventNumber = eventNumbers['bass']!;
+        eventNumbers['bass'] = eventNumber + 1;
         notes.add(
           ArrangementNote(
-            id: 'event_${eventNumber++}',
+            id: 'bass_event_$eventNumber',
             trackId: 'bass',
             startTick: pickupTick,
             durationTicks: pickupDuration,

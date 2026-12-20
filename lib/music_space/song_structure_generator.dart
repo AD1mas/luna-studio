@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../music/music.dart';
 import 'arrangement.dart';
 import 'song_project.dart';
+import 'seeded_random.dart';
 
 /// Builds a complete, coherent song form. The seed changes the arrangement
 /// of sections and their musical profiles, not merely their display names.
@@ -29,119 +30,125 @@ class SongStructureGenerator {
       );
     }
 
-    final variation = seed.abs() % 3;
+    final random = SeededRandom(seed).fork('song-form');
+    final includePreChorus = !random.chance(.18);
+    final includePostChorus = random.chance(.28);
+    final includeInstrumental = random.chance(.42);
+    final verseBars = barsPerSection * (random.chance(.22) ? 3 : 2);
+    final chorusBars = barsPerSection * (random.chance(.18) ? 3 : 2);
+    final bridgeBars = barsPerSection * (random.chance(.25) ? 2 : 1);
     final specs = <_SectionSpec>[
-      const _SectionSpec(
+      _SectionSpec(
         'intro',
         'Інтро',
         SongSectionRole.intro,
         .28,
         .18,
         .28,
-        4,
+        barsPerSection,
         MelodicMotion.sparse,
       ),
-      const _SectionSpec(
+      _SectionSpec(
         'verse_1',
         'Куплет 1',
         SongSectionRole.verse,
         .42,
         .30,
         .48,
-        8,
+        verseBars,
         MelodicMotion.balanced,
       ),
-      if (variation != 1)
-        const _SectionSpec(
+      if (includePreChorus)
+        _SectionSpec(
           'pre_chorus',
           'Передприспів',
           SongSectionRole.preChorus,
           .64,
           .62,
           .62,
-          4,
+          barsPerSection,
           MelodicMotion.ascending,
         ),
-      const _SectionSpec(
+      _SectionSpec(
         'chorus_1',
         'Приспів 1',
         SongSectionRole.chorus,
         .88,
         .72,
         .82,
-        8,
+        chorusBars,
         MelodicMotion.arch,
       ),
-      const _SectionSpec(
+      _SectionSpec(
         'verse_2',
         'Куплет 2',
         SongSectionRole.verse,
         .50,
         .34,
         .52,
-        8,
+        verseBars,
         MelodicMotion.balanced,
       ),
-      if (variation == 2)
-        const _SectionSpec(
+      if (includePostChorus)
+        _SectionSpec(
           'post_chorus',
           'Післяприспів',
           SongSectionRole.postChorus,
           .76,
           .58,
           .70,
-          4,
+          barsPerSection,
           MelodicMotion.leaping,
         ),
-      const _SectionSpec(
+      _SectionSpec(
         'chorus_2',
         'Приспів 2',
         SongSectionRole.chorus,
         .92,
         .76,
         .88,
-        8,
+        chorusBars,
         MelodicMotion.arch,
       ),
-      if (variation != 0)
-        const _SectionSpec(
+      if (includeInstrumental)
+        _SectionSpec(
           'instrumental',
           'Інструментал',
           SongSectionRole.instrumental,
           .68,
           .48,
           .58,
-          4,
+          barsPerSection,
           MelodicMotion.leaping,
         ),
-      const _SectionSpec(
+      _SectionSpec(
         'bridge',
         'Брідж',
         SongSectionRole.bridge,
         .54,
         .82,
         .46,
-        4,
+        bridgeBars,
         MelodicMotion.descending,
       ),
-      const _SectionSpec(
+      _SectionSpec(
         'final_chorus',
         'Фінальний приспів',
         SongSectionRole.finalChorus,
         1,
         .92,
         .94,
-        8,
+        chorusBars,
         MelodicMotion.arch,
       ),
-      const _SectionSpec(
+      _SectionSpec(
         'outro',
         'Аутро',
         SongSectionRole.outro,
         .22,
         .12,
         .24,
-        4,
+        barsPerSection,
         MelodicMotion.descending,
       ),
     ];
@@ -152,7 +159,6 @@ class SongStructureGenerator {
           specs[index],
           index,
           progression,
-          barsPerSection,
           ticksPerBar,
           seed,
         ),
@@ -163,11 +169,10 @@ class SongStructureGenerator {
     _SectionSpec spec,
     int sectionIndex,
     List<String> progression,
-    int barsPerSection,
     int ticksPerBar,
     int seed,
   ) {
-    final bars = spec.bars == 4 ? barsPerSection : spec.bars;
+    final bars = spec.bars;
     final totalTicks = bars * ticksPerBar;
     final chordCount = math.min(progression.length, math.min(4, bars)).toInt();
     final harmony = <HarmonyEvent>[
