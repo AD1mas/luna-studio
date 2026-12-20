@@ -1649,6 +1649,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         masterVolume: volume,
       );
       if (mounted) {
+        setState(() => _audioError = null);
         _setPlaying(audio.isPlaying);
         if (audio.isPlaying) _startPositionUpdates();
       }
@@ -2823,14 +2824,16 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   Widget _soundFontModule() => ExpansionTile(
     leading: const Icon(Icons.piano),
     title: const Text('Тембри та інструменти'),
-    subtitle: Text(soundFontFilename ?? 'Процедурні тембри'),
+    subtitle: Text(soundFontFilename ?? audio.soundFontBank?.name ?? 'GeneralUser GS 2.0.3 · вбудований тембр'),
     childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
     children: [
       Row(
         children: [
           Expanded(
             child: Text(
-              soundFontFilename ?? 'SoundFont SF2 / SF3 не завантажено',
+              soundFontFilename ?? (audio.soundFontBank == null
+                  ? 'GeneralUser GS 2.0.3 завантажиться під час першого відтворення'
+                  : audio.soundFontBank!.name),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -2846,7 +2849,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 : const Icon(Icons.folder_open),
             label: Text(loadingSoundFont ? 'Завантаження…' : 'Відкрити'),
           ),
-          if (audio.soundFontBank != null)
+          if (soundFontFilename != null)
             IconButton(
               onPressed: clearSoundFont,
               tooltip: 'Вивантажити SoundFont',

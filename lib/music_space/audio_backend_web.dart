@@ -60,7 +60,7 @@ class ArrangementAudioBackend {
   Preset? presetForTrack(String trackId) => _trackPresets[trackId];
 
   void _log(String message) {
-    final line = '\${DateTime.now().toIso8601String()} $message';
+    final line = '${DateTime.now().toIso8601String()} $message';
     _diagnostics.add(line);
     if (_diagnostics.length > 240) _diagnostics.removeRange(0, _diagnostics.length - 240);
     debugPrint('[LumaAudio/SpessaSynth] $line');
@@ -123,7 +123,7 @@ class ArrangementAudioBackend {
       final bank = _bankFromResponse(result, fallbackName: 'GeneralUser GS 2.0.3', isBuiltIn: true);
       _defaultBank = bank;
       _soundFontBank = _customBank ?? bank;
-      _log('Default SoundFont loaded: \${bank.name}; presets=\${bank.presets.length}.');
+      _log('Default SoundFont loaded: ${bank.name}; presets=${bank.presets.length}.');
     }();
     _defaultBankLoading = loading;
     try {
@@ -176,7 +176,7 @@ class ArrangementAudioBackend {
     await _call('setMasterVolume', {'volume': masterVolume});
     await _call('play');
     _lastPositionTick = startTick;
-    _log('Playback started: arrangement=\${arrangement.id}, tracks=\${arrangement.tracks.length}, notes=\${arrangement.notes.length}, channels=\${channels.length}, loop=$looping, fromTick=$startTick.');
+    _log('Playback started: arrangement=${arrangement.id}, tracks=${arrangement.tracks.length}, notes=${arrangement.notes.length}, channels=${channels.length}, loop=$looping, fromTick=$startTick.');
   }
 
   void _applyTrackState(List<ArrangementTrack> tracks) {
@@ -270,7 +270,7 @@ class ArrangementAudioBackend {
     _customBank = bank;
     _soundFontBank = bank;
     _trackPresets.clear();
-    _log('Custom SoundFont loaded: \${bank.name}; presets=\${bank.presets.length}.');
+    _log('Custom SoundFont loaded: ${bank.name}; presets=${bank.presets.length}.');
     return bank;
   }
 
@@ -301,7 +301,7 @@ class ArrangementAudioBackend {
     final state = response['state'];
     if (state is Map) {
       for (final entry in state.entries) {
-        _log('\${entry.key}: \${entry.value}');
+        _log('${entry.key}: ${entry.value}');
       }
     }
     final events = response['events'];

@@ -17,14 +17,14 @@ cp "node_modules/spessasynth_lib/dist/spessasynth_processor.min.js" \
   web/assets/audio/spessasynth_processor.min.js
 
 curl --fail --location --retry 3 \
-  "https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/\${GENERALUSER_REVISION}/GeneralUser-GS.sf2" \
+  "https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/${GENERALUSER_REVISION}/GeneralUser-GS.sf2" \
   --output web/assets/soundfonts/generaluser-gs-2.0.3.sf2
-echo "\${GENERALUSER_SHA256}  web/assets/soundfonts/generaluser-gs.sf2" | sha256sum --check
+echo "${GENERALUSER_SHA256}  web/assets/soundfonts/generaluser-gs-2.0.3.sf2" | sha256sum --check
 
 curl --fail --location --retry 3 \
-  "https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/\${GENERALUSER_REVISION}/documentation/LICENSE.txt" \
+  "https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/${GENERALUSER_REVISION}/documentation/LICENSE.txt" \
   --output web/assets/soundfonts/GENERALUSER-LICENSE.txt
-echo "\${GENERALUSER_LICENSE_SHA256}  web/assets/soundfonts/GENERALUSER-LICENSE.txt" | sha256sum --check
+echo "${GENERALUSER_LICENSE_SHA256}  web/assets/soundfonts/GENERALUSER-LICENSE.txt" | sha256sum --check
 
 printf 'Prepared SpessaSynth %s and GeneralUser GS at %s\n' \
-  "\${SPESSA_VERSION}" "\${GENERALUSER_REVISION}"
+  "${SPESSA_VERSION}" "${GENERALUSER_REVISION}"
