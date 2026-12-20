@@ -58,3 +58,8 @@ Luna*.json
 .firebase/
 firebase-debug*.log
 gha-creds-*.json
+
+# Generated Web audio tooling and assets
+/node_modules/
+/web/assets/audio/
+/web/assets/soundfonts/
