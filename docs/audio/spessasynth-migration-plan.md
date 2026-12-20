@@ -2,7 +2,7 @@
 
 ## Product priority
 
-Luma Studio is Web-first. The live audio engine is SpessaSynth `WorkletSynthesizer` + `Sequencer` on the browser's AudioWorklet thread. SoLoud and `soundfont_kit` are removed completely; there is no retained SoLoud path on Android or Web.
+Luma Studio is Web-first. SpessaSynth `WorkletSynthesizer` performs synthesis and audio rendering in the browser's AudioWorklet. Its `Sequencer` schedules MIDI events on the browser JavaScript main thread and dispatches them to the worklet; this migration intentionally does not add a separate sequencer Worker. SoLoud and `soundfont_kit` are removed completely; there is no retained SoLoud path on Android or Web.
 
 The UI is intentionally kept stable during this migration. Existing play/stop/pause, mixer, instrument selection, fretboard audition, and diagnostic surfaces continue to call the Luma-owned adapter.
 
@@ -11,7 +11,7 @@ The UI is intentionally kept stable during this migration. Existing play/stop/pa
 - `MusicArrangement` and `GenrePatternGenerator` remain the canonical musical model and generator.
 - `ArrangementMidiCodec` converts arrangements into SMF format 1; SpessaSynth is an execution backend, not the source of truth.
 - Each active Luma track receives its own MIDI port. This allows independent controllers and gives each percussion track its own channel 10 (zero-based channel 9), without collapsing multiple drum tracks onto one mixer channel.
-- SpessaSynth `Sequencer` owns note scheduling and playback timing. Dart does not run a note scheduler on the Flutter UI isolate.
+- SpessaSynth `Sequencer` owns note scheduling and playback timing. Dart does not run a note scheduler; the Sequencer's JavaScript scheduling remains on the browser main thread, while DSP and audio rendering run in AudioWorklet. This is the accepted initial trade-off instead of the more complex `WorkerSynthesizer`/worker-sequencer architecture.
 - GeneralUser GS 2.0.3 is the built-in default SF2 bank. It is fetched from a pinned source revision during build, SHA-256 verified, included in Hosting output, and loaded lazily on first audio use.
 - Custom SF2/SF3 files can be loaded through the existing SoundFont picker. Preset bank MSB, bank LSB, and program are preserved in MIDI.
 - The bridge is bundled locally with esbuild; neither runtime code nor the SoundFont depends on a CDN.

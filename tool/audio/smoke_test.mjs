@@ -119,7 +119,9 @@ try {
     try {
       await invoke('prepare');
       await invoke('resume');
-      const bank = await invoke('loadDefaultSoundFont');
+      const bank = await invoke('loadDefaultSoundFont', {
+        url: 'assets/soundfonts/generaluser-gs-2.0.3.sf2',
+      });
       bankPresetCount = bank.presets?.length || 0;
 
       const track = [
