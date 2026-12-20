@@ -52,22 +52,52 @@ Future<void> connect() async {
   final configUri = isLocal
       ? Uri.https('$project.web.app', '/__/firebase/init.json')
       : Uri.base.resolve('/__/firebase/init.json');
-  final response = await http
-      .get(configUri)
-      .timeout(const Duration(seconds: 8));
+
+  late final http.Response response;
+  try {
+    response = await http
+        .get(configUri)
+        .timeout(const Duration(seconds: 8));
+  } catch (error, stack) {
+    Error.throwWithStackTrace(
+      AuthStartupException('Firebase config download (8s)', error),
+      stack,
+    );
+  }
   if (response.statusCode != 200) {
-    throw FormatException('Firebase config HTTP ${response.statusCode}');
+    throw AuthStartupException(
+      'Firebase config response',
+      FormatException('HTTP ${response.statusCode} from $configUri'),
+    );
   }
-  final decoded = jsonDecode(response.body);
-  if (decoded is! Map<String, dynamic>) {
-    throw const FormatException('Invalid Firebase config response');
-  }
-  await Firebase.initializeApp(
-    options: optionsFor(
+
+  late final FirebaseOptions options;
+  try {
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Invalid Firebase config response');
+    }
+    options = optionsFor(
       decoded,
       hostingAuthDomain: kIsWeb && !isLocal ? host : null,
-    ),
-  );
+    );
+  } catch (error, stack) {
+    Error.throwWithStackTrace(
+      AuthStartupException('Firebase config validation', error),
+      stack,
+    );
+  }
+
+  try {
+    await Firebase.initializeApp(options: options).timeout(
+      const Duration(seconds: 20),
+    );
+  } catch (error, stack) {
+    Error.throwWithStackTrace(
+      AuthStartupException('Firebase.initializeApp (20s)', error),
+      stack,
+    );
+  }
 }
 
 class AuthStartupException implements Exception {
@@ -596,7 +626,7 @@ class _CloudState extends State<CloudPage> {
   Future<void> freshLogin() async {
     var stage = 'Firebase initialization';
     try {
-      await connect().timeout(const Duration(seconds: 15));
+      await connect();
       final auth = FirebaseAuth.instance;
       if (kIsWeb) {
         // A redirect can restore currentUser even if the SDK cannot return
