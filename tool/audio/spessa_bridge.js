@@ -48,29 +48,36 @@ async function ensureSynth() {
   const Ctor = globalThis.AudioContext || globalThis.webkitAudioContext;
   if (!Ctor) throw new Error('Web Audio API is not available in this browser.');
   context = new Ctor({ latencyHint: 'interactive' });
-  await context.audioWorklet.addModule(new URL('./spessasynth_processor.min.js', import.meta.url));
-  synth = new WorkletSynthesizer(context);
-  masterGain = context.createGain();
-  masterGain.gain.value = 1;
-  synth.connect(masterGain);
-  masterGain.connect(context.destination);
-  await synth.isReady;
-  sequencer = new Sequencer(synth);
-  sequencer.autoNextSong = false;
-  sequencer.eventHandler.addEvent('songChange', 'luma-audio', () => {
-    recordEvent('songChange');
-    if (pendingSongChange) { pendingSongChange.resolve(); pendingSongChange = undefined; }
-  });
-  sequencer.eventHandler.addEvent('songEnded', 'luma-audio', () => recordEvent('songEnded'));
-  synth.eventHandler.addEvent('soundBankError', 'luma-audio', error => {
-    const message = error?.message || String(error);
-    soundBankErrors.push(message);
-    if (soundBankErrors.length > 12) soundBankErrors.shift();
-    recordEvent('soundBankError', message);
-  });
-  synth.eventHandler.addEvent('noteOn', 'luma-audio', event => recordEvent('noteOn', event?.midiNote ?? event?.note ?? ''));
-  synth.eventHandler.addEvent('noteOff', 'luma-audio', () => recordEvent('noteOff'));
-  recordEvent('synthReady', 'WorkletSynthesizer');
+  try {
+    await context.audioWorklet.addModule(new URL('./spessasynth_processor.min.js', import.meta.url));
+    synth = new WorkletSynthesizer(context);
+    masterGain = context.createGain();
+    masterGain.gain.value = 1;
+    synth.connect(masterGain);
+    masterGain.connect(context.destination);
+    await synth.isReady;
+    sequencer = new Sequencer(synth);
+    sequencer.autoNextSong = false;
+    sequencer.eventHandler.addEvent('songChange', 'luma-audio', () => {
+      recordEvent('songChange');
+      if (pendingSongChange) { pendingSongChange.resolve(); pendingSongChange = undefined; }
+    });
+    sequencer.eventHandler.addEvent('songEnded', 'luma-audio', () => recordEvent('songEnded'));
+    synth.eventHandler.addEvent('soundBankError', 'luma-audio', error => {
+      const message = error?.message || String(error);
+      soundBankErrors.push(message);
+      if (soundBankErrors.length > 12) soundBankErrors.shift();
+      recordEvent('soundBankError', message);
+    });
+    synth.eventHandler.addEvent('noteOn', 'luma-audio', event => recordEvent('noteOn', event?.midiNote ?? event?.note ?? ''));
+    synth.eventHandler.addEvent('noteOff', 'luma-audio', () => recordEvent('noteOff'));
+    recordEvent('synthReady', 'WorkletSynthesizer');
+  } catch (error) {
+    try { synth?.destroy(); } catch (_) {}
+    try { if (context && context.state !== 'closed') await context.close(); } catch (_) {}
+    context = synth = sequencer = masterGain = undefined;
+    throw error;
+  }
 }
 async function ensureDefaultSoundFont(url) {
   await ensureSynth();
@@ -145,8 +152,13 @@ async function invoke(action, payload) {
         sequencer.pause();
         const loaded = makeSongChangePromise();
         const bytes = decodeBase64(payload.midiBase64);
-        sequencer.loadNewSongList([{ binary: bytes, fileName: 'luma-arrangement.mid' }]);
-        await loaded;
+        try {
+          sequencer.loadNewSongList([{ binary: bytes, fileName: 'luma-arrangement.mid' }]);
+          await loaded;
+        } catch (error) {
+          if (pendingSongChange) pendingSongChange.reject(error);
+          throw error;
+        }
         looping = payload.looping === true;
         sequencer.loopCount = looping ? Infinity : 0;
         sequencer.currentTime = Math.max(0, Number(payload.startSeconds) || 0);

@@ -148,6 +148,7 @@ class ArrangementMidiCodec {
     ];
 
     for (final note in arrangement.notes.where((note) => note.trackId == track.id)) {
+      if (note.velocity <= 0) continue;
       final start = note.startTick - arrangement.loopStartTick;
       final end = (start + note.durationTicks).clamp(0, endTick).toInt();
       final velocity = (note.velocity * 127).round().clamp(1, 127).toInt();

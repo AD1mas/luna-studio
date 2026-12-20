@@ -57,7 +57,7 @@ jobs:
           for (const asset of [
             'web/assets/audio/spessa_bridge.js',
             'web/assets/audio/spessasynth_processor.min.js',
-            'web/assets/soundfonts/generaluser-gs.sf2',
+            'web/assets/soundfonts/generaluser-gs-2.0.3.sf2',
             'web/assets/soundfonts/GENERALUSER-LICENSE.txt',
           ]) {
             if (!fs.existsSync(asset) || fs.statSync(asset).size === 0) {

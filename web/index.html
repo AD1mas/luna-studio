@@ -95,7 +95,7 @@
       globalThis.__lumaSpessaReadyReject = reject;
     });
   </script>
-  <script type="module" src="audio_loader.js"></script>
+  <script type="module" src="audio_loader.js" onerror="globalThis.__lumaSpessaReadyReject(new Error('SpessaSynth bootstrap failed to load.'))"></script>
   <script src="vault.js"></script>
   <script src="flutter_bootstrap.js" defer onerror="slowStart()"></script>
 </body>

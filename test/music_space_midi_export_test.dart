@@ -41,7 +41,7 @@ void main() {
         tracks: [
           ArrangementTrack(id: 'drums', name: 'Drums', kind: ArrangementTrackKind.percussion),
           ArrangementTrack(id: 'one', name: 'One', kind: ArrangementTrackKind.melody),
-          ArrangementTrack(id: 'two', name: 'Two', kind: ArrangementTrackKind.bass),
+          ArrangementTrack(id: 'two', name: 'Drums 2', kind: ArrangementTrackKind.percussion),
         ],
         notes: [
           ArrangementNote(id: 'd', trackId: 'drums', startTick: 0, durationTicks: 120, midi: 36),
@@ -50,7 +50,7 @@ void main() {
         ],
       );
       expect(ArrangementMidiCodec.channelMap(arrangement), {
-        'drums': 9, 'one': 16, 'two': 32,
+        'drums': 9, 'one': 16, 'two': 41,
       });
     });
 
@@ -66,6 +66,18 @@ void main() {
         ],
       );
       expect(ArrangementMidiCodec.channelMap(arrangement), {'active': 9});
+    });
+
+
+    test('does not route zero-velocity notes as audible tracks', () {
+      const arrangement = MusicArrangement(
+        id: 'silent', songId: 'song', name: 'Silent', loopEndTick: 960,
+        tracks: [ArrangementTrack(id: 'silent-track', name: 'Silent', kind: ArrangementTrackKind.melody)],
+        notes: [ArrangementNote(id: 'silent-note', trackId: 'silent-track', startTick: 0, durationTicks: 120, midi: 60, velocity: 0)],
+      );
+      expect(ArrangementMidiCodec.channelMap(arrangement), isEmpty);
+      final midi = ArrangementMidiCodec.encode(arrangement);
+      expect(midi, isNot(contains(0x90)));
     });
 
     test('encodes custom SoundFont bank select and program values', () {

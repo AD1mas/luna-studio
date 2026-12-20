@@ -18,7 +18,7 @@ external JSString _readState();
 
 /// Flutter-facing adapter. Sequencer owns every musical event and its timing.
 class ArrangementAudioBackend {
-  static const _defaultSoundFontUrl = 'assets/soundfonts/generaluser-gs.sf2';
+  static const _defaultSoundFontUrl = 'assets/soundfonts/generaluser-gs-2.0.3.sf2';
   final StreamController<String> _deviceFailures = StreamController<String>.broadcast();
   final List<String> _diagnostics = [];
   final Map<String, Preset> _trackPresets = {};
@@ -93,15 +93,21 @@ class ArrangementAudioBackend {
   Future<void> prepare() {
     final pending = _preparing;
     if (pending != null) return pending;
-    final preparing = _call('prepare').then((_) {
-      _log('AudioWorklet synthesizer ready; default SoundFont remains lazy.');
-    }).catchError((Object error, StackTrace stackTrace) {
-      _log('Audio initialization failed: $error\n$stackTrace');
-      if (!_deviceFailures.isClosed) _deviceFailures.add(error.toString());
-      throw error;
-    });
+    final preparing = _prepareEngine();
     _preparing = preparing;
     return preparing;
+  }
+
+  Future<void> _prepareEngine() async {
+    try {
+      await _call('prepare');
+      _log('AudioWorklet synthesizer ready; default SoundFont remains lazy.');
+    } catch (error, stackTrace) {
+      _preparing = null;
+      _log('Audio initialization failed: $error\n$stackTrace');
+      if (!_deviceFailures.isClosed) _deviceFailures.add(error.toString());
+      rethrow;
+    }
   }
 
   Future<SoundFontBank> _ensureDefaultSoundFont() async {

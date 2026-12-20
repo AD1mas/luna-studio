@@ -18,7 +18,7 @@ cp "node_modules/spessasynth_lib/dist/spessasynth_processor.min.js" \
 
 curl --fail --location --retry 3 \
   "https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/\${GENERALUSER_REVISION}/GeneralUser-GS.sf2" \
-  --output web/assets/soundfonts/generaluser-gs.sf2
+  --output web/assets/soundfonts/generaluser-gs-2.0.3.sf2
 echo "\${GENERALUSER_SHA256}  web/assets/soundfonts/generaluser-gs.sf2" | sha256sum --check
 
 curl --fail --location --retry 3 \
