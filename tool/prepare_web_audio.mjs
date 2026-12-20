@@ -98,14 +98,14 @@ async function downloadVerified(file) {
 
 await ensureDependencies();
 
-const esbuild = resolve(root, 'node_modules/esbuild/bin/esbuild');
+const esbuild = resolve(root, 'node_modules/.bin/esbuild' + (process.platform === 'win32' ? '.cmd' : ''));
 const bridge = resolve(root, 'tool/audio/spessa_bridge.js');
 const bundle = resolve(root, 'web/assets/audio/spessa_bridge.js');
 const processor = resolve(root, 'node_modules/spessasynth_lib/dist/spessasynth_processor.min.js');
 const processorOutput = resolve(root, 'web/assets/audio/spessasynth_processor.min.js');
 await mkdir(dirname(bundle), { recursive: true });
 await mkdir(dirname(processorOutput), { recursive: true });
-run(process.execPath, [esbuild, bridge, '--bundle', '--minify', '--format=esm', '--platform=browser', '--outfile=' + bundle], 'SpessaSynth bridge bundling');
+run(esbuild, [bridge, '--bundle', '--minify', '--format=esm', '--platform=browser', '--outfile=' + bundle], 'SpessaSynth bridge bundling');
 await writeFile(processorOutput, await readFile(processor));
 for (const file of files) await downloadVerified(file);
 
