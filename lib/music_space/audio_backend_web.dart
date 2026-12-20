@@ -25,6 +25,9 @@ class ArrangementAudioBackend {
   final Map<String, int> _trackChannels = {};
   final Map<String, double> _trackVolumes = {};
   final Map<String, bool> _trackAudible = {};
+  int _presetRevision = 0;
+  int _loadedPresetRevision = -1;
+  bool _looping = true;
   Future<void>? _preparing;
   Future<void>? _defaultBankLoading;
   MusicArrangement? _arrangement;
@@ -155,8 +158,29 @@ class ArrangementAudioBackend {
 
   Future<void> start(MusicArrangement arrangement, {bool looping = true, int? fromTick, double masterVolume = 1}) async {
     if (!arrangement.isValid) throw ArgumentError('Некоректне аранжування.');
-    if (arrangement.notes.isEmpty) throw StateError('В аранжуванні поки немає нот для відтворення.');
+    if (!arrangement.notes.any((note) => note.velocity > 0)) {
+      throw StateError('В аранжуванні поки немає чутних нот для відтворення.');
+    }
     if (!masterVolume.isFinite || masterVolume < 0 || masterVolume > 1) throw ArgumentError.value(masterVolume, 'masterVolume');
+    final requestedTick = fromTick ?? arrangement.loopStartTick;
+    final state = _safeState();
+    final canResumeLoadedSequence =
+        identical(_arrangement, arrangement) &&
+        state['paused'] == true &&
+        state['songFinished'] != true &&
+        ((state['duration'] as num?)?.toDouble() ?? 0) > 0 &&
+        _looping == looping &&
+        _loadedPresetRevision == _presetRevision &&
+        requestedTick == _lastPositionTick;
+    if (canResumeLoadedSequence) {
+      await _call('resume');
+      await _call('setMasterVolume', {'volume': masterVolume});
+      await _pushTrackMix();
+      await _call('play');
+      _log('Playback resumed from tick $_lastPositionTick without reloading MIDI or SoundFont.');
+      return;
+    }
+
     await prepare();
     // Invoke resume immediately from the play gesture, before the SF2 fetch.
     final resume = _call('resume');
@@ -170,6 +194,8 @@ class ArrangementAudioBackend {
     await _call('loadMidi', {'midiBase64': base64Encode(midi), 'looping': looping, 'startSeconds': startSeconds});
     await resume;
     _arrangement = arrangement;
+    _looping = looping;
+    _loadedPresetRevision = _presetRevision;
     _trackChannels..clear()..addAll(channels);
     _applyTrackState(arrangement.tracks);
     await _pushTrackMix();
@@ -270,6 +296,7 @@ class ArrangementAudioBackend {
     _customBank = bank;
     _soundFontBank = bank;
     _trackPresets.clear();
+    _presetRevision++;
     _log('Custom SoundFont loaded: ${bank.name}; presets=${bank.presets.length}.');
     return bank;
   }
@@ -280,6 +307,7 @@ class ArrangementAudioBackend {
     } else {
       _trackPresets[trackId] = preset;
     }
+    _presetRevision++;
   }
 
   Future<void> clearSoundFont() async {
@@ -289,6 +317,7 @@ class ArrangementAudioBackend {
       _customBank = null;
     }
     _trackPresets.clear();
+    _presetRevision++;
     _soundFontBank = _defaultBank;
     _log('Custom SoundFont cleared; built-in GeneralUser GS remains available.');
   }

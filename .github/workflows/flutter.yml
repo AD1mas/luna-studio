@@ -77,6 +77,10 @@ jobs:
           base64 -w0 pubspec.lock
           echo
           echo LOCKFILE_END
+          echo NPM_LOCKFILE_START
+          base64 -w0 package-lock.json
+          echo
+          echo NPM_LOCKFILE_END
       - name: Format and export updated Dart sources
         run: |
           dart format --language-version=3.8 lib/library/vault.dart lib/music/book.dart lib/music_space/arrangement.dart lib/music_space/page.dart lib/music_space/audio_backend.dart lib/music_space/audio_backend_web.dart lib/music_space/audio_backend_stub.dart lib/music_space/soundfont_bank.dart lib/music_space/arrangement_timeline.dart lib/music_space/arrangement_library.dart lib/music_space/fretboard_workspace.dart lib/music_space/harmony_editor.dart lib/music_space/mixer_workspace.dart lib/music_space/modular_workspace.dart lib/music_space/song_project.dart lib/music_space/harmony_generator.dart lib/music_space/generator.dart lib/music_space/fretboard.dart lib/music_space/song_structure_timeline.dart lib/music_space/song_structure_generator.dart lib/music_space/piano_roll.dart lib/music_space/midi_export.dart lib/studio/editor.dart test/music_space_song_structure_generator_test.dart test/music_space_piano_roll_test.dart test/music_space_midi_export_test.dart test/music_test.dart test/music_space_generator_test.dart test/music_space_arrangement_test.dart test/music_space_page_test.dart test/music_space_transport_test.dart test/music_space_song_project_test.dart test/music_space_harmony_generator_test.dart test/workshop_test.dart lib/sync/cloud.dart test/cloud_auth_options_test.dart
@@ -94,6 +98,26 @@ jobs:
           APP_VERSION=$(grep '^version:' pubspec.yaml | cut -d' ' -f2 | cut -d+ -f1)
           APP_VERSION_CODE=$(grep '^version:' pubspec.yaml | cut -d+ -f2)
           flutter build web --no-web-resources-cdn --dart-define="LUNA_WEB_APP_ID=$LUNA_WEB_APP_ID" --dart-define="LUNA_VERSION=$APP_VERSION" --dart-define="LUNA_VERSION_CODE=$APP_VERSION_CODE" --dart-define="LUNA_BUILD=$GITHUB_RUN_NUMBER"
+          node <<'NODE'
+          const fs = require('node:fs');
+          const required = [
+            'build/web/audio_loader.js',
+            'build/web/assets/audio/spessa_bridge.js',
+            'build/web/assets/audio/spessasynth_processor.min.js',
+            'build/web/assets/soundfonts/generaluser-gs-2.0.3.sf2',
+            'build/web/assets/soundfonts/GENERALUSER-LICENSE.txt',
+          ];
+          for (const asset of required) {
+            if (!fs.existsSync(asset) || fs.statSync(asset).size === 0) {
+              throw new Error(`Missing built Hosting audio asset: ${asset}`);
+            }
+          }
+          const worker = 'build/web/flutter_service_worker.js';
+          if (fs.existsSync(worker) && fs.readFileSync(worker, 'utf8').includes('generaluser-gs-2.0.3.sf2')) {
+            throw new Error('The default SoundFont must be fetched lazily, not precached by the Flutter service worker.');
+          }
+          console.log('Verified lazy SoundFont asset and local AudioWorklet bundle in build/web.');
+          NODE
         env:
           LUNA_WEB_APP_ID: ${{ vars.LUNA_WEB_APP_ID }}
       - name: Package Firebase Hosting site

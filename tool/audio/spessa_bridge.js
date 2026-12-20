@@ -85,6 +85,7 @@ async function ensureDefaultSoundFont(url) {
   const response = await fetch(new URL(url, document.baseURI), { cache: 'force-cache' });
   if (!response.ok) throw new Error('Default SoundFont request failed: HTTP ' + response.status);
   const buffer = await response.arrayBuffer();
+  assertSoundFontBuffer(buffer, 'GeneralUser GS 2.0.3');
   const byteLength = buffer.byteLength;
   await synth.soundBankManager.addSoundBank(buffer, 'luma-default');
   await synth.isReady;
@@ -136,6 +137,7 @@ async function invoke(action, payload) {
       case 'loadCustomSoundFont': {
         await ensureSynth();
         const buffer = decodeBase64(payload.bytesBase64);
+        assertSoundFontBuffer(buffer, 'Custom SoundFont');
         const byteLength = buffer.byteLength;
         await synth.soundBankManager.addSoundBank(buffer, 'luma-custom');
         synth.soundBankManager.priorityOrder = ['luma-custom', 'luma-default'];
