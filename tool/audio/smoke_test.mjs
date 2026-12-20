@@ -170,8 +170,11 @@ try {
       resumed = JSON.parse(window.LumaSpessa.state());
 
       await invoke('stop');
-      await new Promise(resolve => setTimeout(resolve, 50));
-      stopped = JSON.parse(window.LumaSpessa.state());
+      for (let attempt = 0; attempt < 20; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+        stopped = JSON.parse(window.LumaSpessa.state());
+        if (stopped.voiceCount === 0) break;
+      }
     } finally {
       try {
         await invoke('destroy');

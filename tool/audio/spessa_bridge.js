@@ -196,7 +196,7 @@ async function invokeObject(action, rawPayload) {
         return { ok: true, currentTime: sequencer?.currentTime ?? 0, state: currentState() };
       case 'stop':
         if (sequencer) { sequencer.pause(); sequencer.currentTime = 0; }
-        synth?.stopAll();
+        synth?.stopAll(true);
         stopAudition();
         recordEvent('stop');
         return { ok: true, state: currentState() };
