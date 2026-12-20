@@ -361,6 +361,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       setState(() {
         backingProject = project;
         songSections = project.sections;
+        _partSeed = project.seed;
+        _structureSeed = project.seed;
         scale = project.keyContext?.scale ?? scale;
         minorMode = project.keyContext?.mode == MusicalMode.minor;
       });
@@ -443,6 +445,8 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         setState(() {
           backingProject = project;
           songSections = project.sections;
+          _partSeed = project.seed;
+          _structureSeed = project.seed;
           scale = project.keyContext?.scale ?? scale;
           minorMode = project.keyContext?.mode == MusicalMode.minor;
         });
