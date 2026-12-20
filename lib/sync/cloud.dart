@@ -9,7 +9,7 @@ import '../session_native.dart'
 
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -607,7 +607,7 @@ class _CloudState extends State<CloudPage> {
           }
           if (restoredUser != null) {
             debugPrint('[LunaAuth] Redirect result failed but Firebase restored '
-                'the user: $error\\n$stack');
+                'the user: $error\n$stack');
             return;
           }
           Error.throwWithStackTrace(
