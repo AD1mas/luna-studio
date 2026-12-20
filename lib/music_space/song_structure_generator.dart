@@ -38,7 +38,7 @@ class SongStructureGenerator {
     final chorusBars = barsPerSection * (random.chance(.18) ? 3 : 2);
     final bridgeBars = barsPerSection * (random.chance(.25) ? 2 : 1);
     final specs = <_SectionSpec>[
-      const _SectionSpec(
+      _SectionSpec(
         'intro',
         'Інтро',
         SongSectionRole.intro,
@@ -59,7 +59,7 @@ class SongStructureGenerator {
         MelodicMotion.balanced,
       ),
       if (includePreChorus)
-        const _SectionSpec(
+        _SectionSpec(
           'pre_chorus',
           'Передприспів',
           SongSectionRole.preChorus,
@@ -90,7 +90,7 @@ class SongStructureGenerator {
         MelodicMotion.balanced,
       ),
       if (includePostChorus)
-        const _SectionSpec(
+        _SectionSpec(
           'post_chorus',
           'Післяприспів',
           SongSectionRole.postChorus,
@@ -111,7 +111,7 @@ class SongStructureGenerator {
         MelodicMotion.arch,
       ),
       if (includeInstrumental)
-        const _SectionSpec(
+        _SectionSpec(
           'instrumental',
           'Інструментал',
           SongSectionRole.instrumental,
@@ -141,7 +141,7 @@ class SongStructureGenerator {
         chorusBars,
         MelodicMotion.arch,
       ),
-      const _SectionSpec(
+      _SectionSpec(
         'outro',
         'Аутро',
         SongSectionRole.outro,
