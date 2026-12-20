@@ -2,18 +2,20 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'arrangement.dart';
+import 'soundfont_bank.dart';
 
-/// Encodes a [MusicArrangement] as a Standard MIDI File (SMF, format 1).
+/// Encodes a Luma arrangement as a Standard MIDI File (SMF, format 1).
 ///
-/// The arrangement remains the source of truth. This codec only translates
-/// its integer-tick events into a portable MIDI representation for audio
-/// backends such as SpessaSynth.
+/// Each audible Luma track receives its own MIDI port. This keeps channel
+/// controllers independent and allows every percussion track to use its own
+/// channel 10 (zero-based channel 9) without collapsing its mixer controls.
 class ArrangementMidiCodec {
   const ArrangementMidiCodec._();
 
   static Uint8List encode(
     MusicArrangement arrangement, {
     Map<String, int> programs = const {},
+    Map<String, Preset> presets = const {},
   }) {
     if (!arrangement.isValid) {
       throw ArgumentError.value(arrangement, 'arrangement', 'Invalid arrangement.');
@@ -24,15 +26,19 @@ class ArrangementMidiCodec {
     final tracks = <List<int>>[
       _encodeTrack(_conductorEvents(arrangement), endTick),
       for (final track in arrangement.tracks)
-        _encodeTrack(
-          _trackEvents(
-            arrangement,
-            track,
-            channels[track.id]!,
-            programs[track.id] ?? _defaultProgram(track),
+        if (channels.containsKey(track.id))
+          _encodeTrack(
+            _trackEvents(
+              arrangement,
+              track,
+              channels[track.id]! % 16,
+              channels[track.id]! ~/ 16,
+              programs[track.id] ?? presets[track.id]?.program ?? _defaultProgram(track),
+              presets[track.id],
+              endTick,
+            ),
+            endTick,
           ),
-          endTick,
-        ),
     ];
 
     final header = <int>[
@@ -52,45 +58,35 @@ class ArrangementMidiCodec {
     return output.takeBytes();
   }
 
-  /// Returns the MIDI channel assigned to each arrangement track.
+  /// Maps active track IDs to SpessaSynth's expanded channel indexes.
   ///
-  /// General MIDI reserves channel 10 (zero-based channel 9) for percussion.
-  /// Melodic tracks are assigned the remaining channels in arrangement order.
+  /// A MIDI port contributes 16 channels. Tracks with notes are assigned
+  /// ports in arrangement order; empty tracks do not consume a port.
   static Map<String, int> channelMap(MusicArrangement arrangement) =>
       Map.unmodifiable(_channelsFor(arrangement));
 
   static Map<String, int> _channelsFor(MusicArrangement arrangement) {
-    final percussionTracks = arrangement.tracks
-        .where((track) => track.kind == ArrangementTrackKind.percussion)
-        .toList(growable: false);
-    if (percussionTracks.length > 1) {
-      throw UnsupportedError(
-        'MIDI export currently supports one independently mixed percussion track.',
-      );
+    final activeTracks = arrangement.tracks.where((track) => arrangement.notes.any(
+      (note) => note.trackId == track.id && note.velocity > 0,
+    )).toList(growable: false);
+
+    if (activeTracks.length > 128) {
+      throw UnsupportedError('SpessaSynth MIDI routing supports up to 128 independent MIDI ports.');
     }
 
-    const melodicChannels = <int>[
-      0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15,
-    ];
     final result = <String, int>{};
-    var melodicIndex = 0;
-    for (final track in arrangement.tracks) {
-      if (track.kind == ArrangementTrackKind.percussion) {
-        result[track.id] = 9;
-      } else {
-        if (melodicIndex >= melodicChannels.length) {
-          throw UnsupportedError('A MIDI arrangement can use at most 15 melodic tracks.');
-        }
-        result[track.id] = melodicChannels[melodicIndex++];
-      }
+    for (var port = 0; port < activeTracks.length; port++) {
+      final track = activeTracks[port];
+      final localChannel = track.kind == ArrangementTrackKind.percussion ? 9 : 0;
+      result[track.id] = port * 16 + localChannel;
     }
     return result;
   }
 
   static int _defaultProgram(ArrangementTrack track) => switch (track.kind) {
-    ArrangementTrackKind.bass => 32, // Acoustic Bass
-    ArrangementTrackKind.chords => 24, // Nylon Guitar
-    ArrangementTrackKind.melody => 48, // String Ensemble 1
+    ArrangementTrackKind.bass => 32,
+    ArrangementTrackKind.chords => 24,
+    ArrangementTrackKind.melody => 48,
     ArrangementTrackKind.percussion || ArrangementTrackKind.other => 0,
   };
 
@@ -124,38 +120,45 @@ class ArrangementMidiCodec {
     MusicArrangement arrangement,
     ArrangementTrack track,
     int channel,
+    int port,
     int program,
+    Preset? preset,
+    int endTick,
   ) {
     if (program < 0 || program > 127) {
       throw RangeError.range(program, 0, 127, 'program');
     }
+    if (port < 0 || port > 127) {
+      throw RangeError.range(port, 0, 127, 'MIDI port');
+    }
+    final channelStatus = 0xB0 | channel;
     final events = <_MidiEvent>[
-      _MidiEvent(0, -4, [
+      _MidiEvent(0, -6, [0xFF, 0x21, 0x01, port]),
+      _MidiEvent(0, -5, [
         0xFF,
         0x03,
         ..._variableLength(utf8.encode(track.name).length),
         ...utf8.encode(track.name),
       ]),
-      _MidiEvent(0, -3, [0xC0 | channel, program]),
-      _MidiEvent(
-        0,
-        -2,
-        [0xB0 | channel, 7, _initialVolume(arrangement, track)],
-      ),
-      _MidiEvent(0, -1, [0xB0 | channel, 10, 64]),
+      _MidiEvent(0, -4, [channelStatus, 0, preset?.bankMSB ?? 0]),
+      _MidiEvent(0, -3, [channelStatus, 32, preset?.bankLSB ?? 0]),
+      _MidiEvent(0, -2, [0xC0 | channel, program]),
+      _MidiEvent(0, -1, [channelStatus, 7, _initialVolume(arrangement, track)]),
+      _MidiEvent(0, 0, [channelStatus, 10, 64]),
     ];
 
     for (final note in arrangement.notes.where((note) => note.trackId == track.id)) {
       final start = note.startTick - arrangement.loopStartTick;
-      final end = start + note.durationTicks;
-      final velocity = (note.velocity * 127).round().clamp(1, 127);
+      final end = (start + note.durationTicks).clamp(0, endTick).toInt();
+      final velocity = (note.velocity * 127).round().clamp(1, 127).toInt();
+      if (start >= endTick || end <= start) continue;
       events
-        ..add(_MidiEvent(start, 1, [
+        ..add(_MidiEvent(start, 2, [
           0x90 | channel,
           note.midi,
           velocity,
         ]))
-        ..add(_MidiEvent(end, 0, [
+        ..add(_MidiEvent(end, 1, [
           0x80 | channel,
           note.midi,
           0,
@@ -164,12 +167,9 @@ class ArrangementMidiCodec {
     return events;
   }
 
-  static int _initialVolume(
-    MusicArrangement arrangement,
-    ArrangementTrack track,
-  ) {
+  static int _initialVolume(MusicArrangement arrangement, ArrangementTrack track) {
     if (!arrangement.isTrackAudible(track.id)) return 0;
-    return (track.volume * 127).round().clamp(0, 127);
+    return (track.volume * 127).round().clamp(0, 127).toInt();
   }
 
   static List<int> _encodeTrack(List<_MidiEvent> events, int endTick) {
@@ -217,12 +217,7 @@ class ArrangementMidiCodec {
   }
 
   static List<int> _ascii(String value) => value.codeUnits;
-
-  static List<int> _u16(int value) => [
-    (value >> 8) & 0xFF,
-    value & 0xFF,
-  ];
-
+  static List<int> _u16(int value) => [(value >> 8) & 0xFF, value & 0xFF];
   static List<int> _u32(int value) => [
     (value >> 24) & 0xFF,
     (value >> 16) & 0xFF,
@@ -235,6 +230,5 @@ class _MidiEvent {
   final int tick;
   final int order;
   final List<int> bytes;
-
   const _MidiEvent(this.tick, this.order, this.bytes);
 }

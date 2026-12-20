@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:soundfont_kit/soundfont_kit.dart' show Preset;
+import 'soundfont_bank.dart' show Preset;
 
 import '../music/music.dart';
 import 'arrangement.dart';

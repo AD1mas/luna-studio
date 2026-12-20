@@ -22,6 +22,11 @@ jobs:
         with:
           flutter-version: '3.50.3'
           channel: stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare bundled SpessaSynth and GeneralUser GS assets
+        run: bash tool/prepare_web_audio.sh
       - run: flutter pub get
       - name: Verify Web AudioWorklet hosting configuration
         run: |
@@ -38,9 +43,26 @@ jobs:
               throw new Error(`Unexpected cross-origin isolation header: ${key}`);
             }
           }
+          const pubspec = fs.readFileSync('pubspec.yaml', 'utf8');
+          if (/flutter_soloud|soundfont_kit/.test(pubspec)) {
+            throw new Error('SoLoud and soundfont_kit must be removed from pubspec.yaml.');
+          }
           const index = fs.readFileSync('web/index.html', 'utf8');
-          if (!index.includes('assets/packages/flutter_soloud/web/init_soloud.js')) {
-            throw new Error('Missing flutter_soloud Web bootstrap loader');
+          if (!index.includes('audio_loader.js')) {
+            throw new Error('Missing SpessaSynth Web bootstrap loader');
+          }
+          if (index.includes('flutter_soloud') || index.includes('init_soloud.js')) {
+            throw new Error('Legacy SoLoud bootstrap must be removed from Web.');
+          }
+          for (const asset of [
+            'web/assets/audio/spessa_bridge.js',
+            'web/assets/audio/spessasynth_processor.min.js',
+            'web/assets/soundfonts/generaluser-gs.sf2',
+            'web/assets/soundfonts/GENERALUSER-LICENSE.txt',
+          ]) {
+            if (!fs.existsSync(asset) || fs.statSync(asset).size === 0) {
+              throw new Error(`Missing prepared Web audio asset: ${asset}`);
+            }
           }
           NODE
       - name: Export resolved lockfile for verification
@@ -51,9 +73,9 @@ jobs:
           echo LOCKFILE_END
       - name: Format and export updated Dart sources
         run: |
-          dart format --language-version=3.8 lib/library/vault.dart lib/music/book.dart lib/music_space/arrangement.dart lib/music_space/page.dart lib/music_space/audio_backend.dart lib/music_space/arrangement_timeline.dart lib/music_space/arrangement_library.dart lib/music_space/fretboard_workspace.dart lib/music_space/harmony_editor.dart lib/music_space/mixer_workspace.dart lib/music_space/modular_workspace.dart lib/music_space/song_project.dart lib/music_space/harmony_generator.dart lib/music_space/generator.dart lib/music_space/fretboard.dart lib/music_space/song_structure_timeline.dart lib/music_space/song_structure_generator.dart lib/music_space/piano_roll.dart lib/music_space/midi_export.dart lib/studio/editor.dart test/music_space_song_structure_generator_test.dart test/music_space_piano_roll_test.dart test/music_space_midi_export_test.dart test/music_test.dart test/music_space_generator_test.dart test/music_space_arrangement_test.dart test/music_space_page_test.dart test/music_space_transport_test.dart test/music_space_song_project_test.dart test/music_space_harmony_generator_test.dart test/workshop_test.dart lib/sync/cloud.dart test/cloud_auth_options_test.dart
+          dart format --language-version=3.8 lib/library/vault.dart lib/music/book.dart lib/music_space/arrangement.dart lib/music_space/page.dart lib/music_space/audio_backend.dart lib/music_space/audio_backend_web.dart lib/music_space/audio_backend_stub.dart lib/music_space/soundfont_bank.dart lib/music_space/arrangement_timeline.dart lib/music_space/arrangement_library.dart lib/music_space/fretboard_workspace.dart lib/music_space/harmony_editor.dart lib/music_space/mixer_workspace.dart lib/music_space/modular_workspace.dart lib/music_space/song_project.dart lib/music_space/harmony_generator.dart lib/music_space/generator.dart lib/music_space/fretboard.dart lib/music_space/song_structure_timeline.dart lib/music_space/song_structure_generator.dart lib/music_space/piano_roll.dart lib/music_space/midi_export.dart lib/studio/editor.dart test/music_space_song_structure_generator_test.dart test/music_space_piano_roll_test.dart test/music_space_midi_export_test.dart test/music_test.dart test/music_space_generator_test.dart test/music_space_arrangement_test.dart test/music_space_page_test.dart test/music_space_transport_test.dart test/music_space_song_project_test.dart test/music_space_harmony_generator_test.dart test/workshop_test.dart lib/sync/cloud.dart test/cloud_auth_options_test.dart
           dart format --language-version=3.8 --output=none --set-exit-if-changed lib test
-          for file in lib/library/vault.dart lib/music/book.dart lib/music_space/arrangement.dart lib/music_space/page.dart lib/music_space/audio_backend.dart lib/music_space/arrangement_timeline.dart lib/music_space/arrangement_library.dart lib/music_space/fretboard_workspace.dart lib/music_space/harmony_editor.dart lib/music_space/mixer_workspace.dart lib/music_space/modular_workspace.dart lib/music_space/song_project.dart lib/music_space/harmony_generator.dart lib/music_space/generator.dart lib/music_space/fretboard.dart lib/music_space/song_structure_timeline.dart test/music_test.dart test/music_space_generator_test.dart test/music_space_arrangement_test.dart test/music_space_page_test.dart test/music_space_transport_test.dart test/music_space_song_project_test.dart test/music_space_harmony_generator_test.dart test/workshop_test.dart test/music_space_piano_roll_test.dart test/music_space_song_structure_generator_test.dart lib/studio/editor.dart lib/music_space/piano_roll.dart lib/music_space/song_structure_generator.dart lib/music_space/midi_export.dart test/music_space_midi_export_test.dart; do
+          for file in lib/music_space/audio_backend_web.dart lib/music_space/audio_backend_stub.dart lib/music_space/soundfont_bank.dart lib/music_space/midi_export.dart test/music_space_midi_export_test.dart lib/library/vault.dart lib/music/book.dart lib/music_space/arrangement.dart lib/music_space/page.dart lib/music_space/audio_backend.dart lib/music_space/arrangement_timeline.dart lib/music_space/arrangement_library.dart lib/music_space/fretboard_workspace.dart lib/music_space/harmony_editor.dart lib/music_space/mixer_workspace.dart lib/music_space/modular_workspace.dart lib/music_space/song_project.dart lib/music_space/harmony_generator.dart lib/music_space/generator.dart lib/music_space/fretboard.dart lib/music_space/song_structure_timeline.dart test/music_test.dart test/music_space_generator_test.dart test/music_space_arrangement_test.dart test/music_space_page_test.dart test/music_space_transport_test.dart test/music_space_song_project_test.dart test/music_space_harmony_generator_test.dart test/workshop_test.dart test/music_space_piano_roll_test.dart test/music_space_song_structure_generator_test.dart lib/studio/editor.dart lib/music_space/piano_roll.dart lib/music_space/song_structure_generator.dart ; do
             echo "FILE_START:$file"
             base64 -w0 "$file"
             echo
