@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../lib/sync/cloud.dart';
@@ -20,6 +21,43 @@ void main() {
     expect(options.authDomain, 'luna-studio-22a1d.web.app');
     expect(options.projectId, 'luna-studio-22a1d');
   });
+
+  test('reports Firebase redirect errors with their stage and code', () {
+    final error = AuthStartupException(
+      'Google redirect result',
+      FirebaseAuthException(
+        code: 'network-request-failed',
+        message: 'A network request failed.',
+      ),
+    );
+
+    expect(authErrorDetails(error), contains('Етап: Google redirect result'));
+    expect(authErrorDetails(error), contains('Код: network-request-failed'));
+    expect(
+      problem(authErrorCause(error)),
+      'Перевір підключення до інтернету.',
+    );
+  });
+
+  test(
+    'reports non-Firebase startup failures without calling them network errors',
+    () {
+      final error = AuthStartupException(
+        'Firebase initialization',
+        const FormatException('Invalid Firebase config response'),
+      );
+
+      expect(authErrorDetails(error), contains('FormatException'));
+      expect(
+        authErrorDetails(error),
+        contains('Invalid Firebase config response'),
+      );
+      expect(
+        problem(authErrorCause(error)),
+        contains('Не вдалося виконати запит'),
+      );
+    },
+  );
 
   test('keeps the Firebase default authDomain when not overridden', () {
     final options = optionsFor(config);
