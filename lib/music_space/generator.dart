@@ -129,7 +129,7 @@ class GenrePatternGenerator {
     final loopEndTick = chords.length * barsPerChord * barTicks;
     final compoundSixEight = meterDenominator == 8 && beatsPerBar == 6;
     final notes = <ArrangementNote>[];
-    var eventNumber = 0;
+    final eventNumbers = {for (final track in tracks) track.id: 0};
     final bassRandom = SeededRandom(trackSeeds['bass'] ?? seed).fork('bass');
     final harmonyRandom = SeededRandom(trackSeeds['harmony'] ?? seed)
         .fork('harmony');
@@ -197,7 +197,7 @@ class GenrePatternGenerator {
       final energyScale = .48 + energy * .52;
       notes.add(
         ArrangementNote(
-          id: 'event_${eventNumber++}',
+          id: '${trackId}_event_${eventNumbers[trackId]++}',
           trackId: trackId,
           startTick: startTick,
           durationTicks: duration,
@@ -579,7 +579,7 @@ class GenrePatternGenerator {
         // density pruning just like a downbeat, so insert it explicitly.
         notes.add(
           ArrangementNote(
-            id: 'event_${eventNumber++}',
+            id: 'bass_event_${eventNumbers['bass']++}',
             trackId: 'bass',
             startTick: pickupTick,
             durationTicks: pickupDuration,
