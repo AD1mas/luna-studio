@@ -19,6 +19,7 @@ external JSString _readState();
 /// Flutter-facing adapter. Sequencer owns every musical event and its timing.
 class ArrangementAudioBackend {
   static const _defaultSoundFontUrl = 'assets/soundfonts/generaluser-gs-2.0.3.sf2';
+  // GM program 24 is Nylon Guitar. Fretboard audition is independent of the melody track preset.
   final StreamController<String> _deviceFailures = StreamController<String>.broadcast();
   final List<String> _diagnostics = [];
   final Map<String, Preset> _trackPresets = {};
@@ -277,13 +278,12 @@ class ArrangementAudioBackend {
     await _call('resume');
     await _ensureDefaultSoundFont();
     if (!_fretboardAudible || request != _auditionRequest) return;
-    final preset = _trackPresets['melody'];
     await _call('audition', {
       'midi': midi,
       'volume': volume.clamp(0.0, 1.0),
-      'program': preset?.program ?? 48,
-      'bankMSB': preset?.bankMSB ?? 0,
-      'bankLSB': preset?.bankLSB ?? 0,
+      'program': 24,
+      'bankMSB': 0,
+      'bankLSB': 0,
     });
   }
 

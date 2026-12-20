@@ -31,7 +31,7 @@ jobs:
             npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           fi
       - name: Prepare bundled SpessaSynth and GeneralUser GS assets
-        run: bash tool/prepare_web_audio.sh
+        run: npm run prepare:web-audio
       - run: flutter pub get
       - name: Verify Web AudioWorklet hosting configuration
         run: |

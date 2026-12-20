@@ -226,7 +226,7 @@ async function invokeObject(action, rawPayload) {
         auditionTimer = setTimeout(() => {
           if (auditionNote !== undefined) { synth.noteOff(15, auditionNote); auditionNote = undefined; }
         }, 650);
-        recordEvent('audition', auditionNote);
+        recordEvent('audition', 'midi=' + auditionNote + ',program=' + (Number(payload.program) || 0));
         return { ok: true };
       case 'stopAudition':
         stopAudition();
