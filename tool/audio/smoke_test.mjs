@@ -5,8 +5,10 @@ import { extname, resolve, sep } from 'node:path';
 import puppeteer from 'puppeteer-core';
 
 const root = resolve('build/web');
+const soundFontPath = resolve(root, 'assets/soundfonts/generaluser-gs-2.0.3.sf2');
+if (!existsSync(soundFontPath)) throw new Error('Built SoundFont is missing: ' + soundFontPath);
 const smokeHtml = [
-  '<!doctype html><meta charset="utf-8">',
+  '<!doctype html><meta charset="utf-8"><base href="/">',
   '<script>',
   'globalThis.LumaSpessaReady = new Promise((resolve, reject) => {',
   '  globalThis.__lumaSpessaReadyResolve = resolve;',
@@ -32,7 +34,9 @@ const server = createServer(async (request, response) => {
     return;
   }
 
-  const filePath = resolve(root, '.' + decodeURIComponent(pathname));
+  const decodedPath = decodeURIComponent(pathname);
+  const relativePath = decodedPath.startsWith('/') ? decodedPath.slice(1) : decodedPath;
+  const filePath = resolve(root, relativePath);
   if (filePath !== root && !filePath.startsWith(root + sep)) {
     response.writeHead(403);
     response.end('Forbidden');
@@ -40,6 +44,7 @@ const server = createServer(async (request, response) => {
   }
   const info = await stat(filePath).catch(() => null);
   if (!info?.isFile()) {
+    console.error('[audio-smoke] 404', pathname, filePath);
     response.writeHead(404);
     response.end('Not found');
     return;
@@ -58,6 +63,7 @@ await new Promise((resolveListen, rejectListen) => {
 });
 const address = server.address();
 const origin = 'http://127.0.0.1:' + address.port;
+console.log('[audio-smoke] Serving built web output from ' + root);
 
 const candidates = [
   process.env.CHROME_PATH,
