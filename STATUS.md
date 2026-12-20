@@ -169,3 +169,14 @@ PR #16 мав успішний CI run `49771793779`: форматування, a
 У коді вже є: прихований за замовчуванням та ізольований гриф, збільшений розмір і панель налаштувань праворуч; оптимізоване оновлення playhead лише під час playback; картка проєкту з погодженими полями та статусами гармонії; inline-розгортання сегментів і підсвічування активного; маркери частин на повній звуковій доріжці; візуальний перемикач ймовірної тональності; 120 BPM для нових пісень і backing-проєктів.
 
 Ручна перевірка UI на різних ширинах та профілювання продуктивності ще не виконані. Повний перелік і критерії: `MUSIC_SPACE_UX_PLAN.md`.
+
+
+## Google OAuth redirect recovery · PR in progress
+
+- Production Web continues to use same-tab Google redirect; localhost keeps popup for development.
+- The profile startup screen no longer labels every initialization exception as an internet outage. It displays the user-facing Firebase explanation plus a selectable diagnostic containing the failing stage, Firebase error code/message, or exception type.
+- If `getRedirectResult()` fails but Firebase has already restored `currentUser`, the restored user is kept and shown for confirmation instead of being signed out.
+- Redirect-result and initial auth-state waits have explicit timeouts; startup failures are logged with their stack trace for browser diagnostics.
+- COOP `same-origin` and COEP `require-corp` remain required for the Web AudioWorklet and are not changed.
+- Automated tests cover Firebase and non-Firebase startup diagnostics. CI and a live production Google OAuth round-trip are still required; the actual root cause of the user's production failure is not confirmed until the displayed diagnostic is observed.
+- Local songs and Firestore data are not migrated, overwritten, or deleted by this change. No merge or production deployment is performed by this PR.
