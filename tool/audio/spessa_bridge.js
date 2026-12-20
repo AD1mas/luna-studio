@@ -119,8 +119,11 @@ function stopAudition() {
   if (auditionNote !== undefined && synth) synth.noteOff(15, auditionNote);
   auditionNote = undefined;
 }
-async function invokeObject(action, payload) {
+async function invokeObject(action, rawPayload) {
   try {
+    const payload = rawPayload
+      ? (typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload)
+      : {};
     switch (action) {
       case 'prepare':
         await ensureSynth();
