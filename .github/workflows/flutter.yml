@@ -25,6 +25,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Resolve the pinned JavaScript dependency lockfile
+        run: |
+          if [ ! -f package-lock.json ]; then
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          fi
       - name: Prepare bundled SpessaSynth and GeneralUser GS assets
         run: bash tool/prepare_web_audio.sh
       - run: flutter pub get

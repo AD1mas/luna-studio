@@ -110,7 +110,7 @@ void main() {
         notes: [ArrangementNote(id: 'note', trackId: 'melody', startTick: 840, durationTicks: 120, midi: 64)],
       );
       final midi = ArrangementMidiCodec.encode(arrangement);
-      expect(midi, containsAllInOrder([0x86, 0x28, 0x90, 64, 102, 0x78, 0x80, 64, 0]));
+      expect(midi, containsAllInOrder([0x86, 0x48, 0x90, 64, 102, 0x78, 0x80, 64, 0]));
     });
 
     test('rejects invalid arrangements rather than emitting malformed MIDI', () {

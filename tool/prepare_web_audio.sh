@@ -6,7 +6,7 @@ GENERALUSER_REVISION="684543d5e5efaef08d02be50dcda8d552478fa60"
 GENERALUSER_SHA256="9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe"
 GENERALUSER_LICENSE_SHA256="7b32efefdf95ce38a043799f0659853ddc00fbaa14d8c50f0aca16b9b8b405be"
 
-npm install --no-audit --no-fund --no-package-lock
+npm ci --no-audit --no-fund
 mkdir -p web/assets/audio web/assets/soundfonts
 
 ./node_modules/.bin/esbuild tool/audio/spessa_bridge.js \
