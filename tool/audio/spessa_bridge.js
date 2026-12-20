@@ -119,7 +119,7 @@ function stopAudition() {
   if (auditionNote !== undefined && synth) synth.noteOff(15, auditionNote);
   auditionNote = undefined;
 }
-async function invoke(action, payload) {
+async function invokeObject(action, payload) {
   try {
     switch (action) {
       case 'prepare':
@@ -244,4 +244,8 @@ async function invoke(action, payload) {
     return { ok: false, error: error?.stack || error?.message || String(error) };
   }
 }
+async function invoke(action, payload) {
+  return JSON.stringify(await invokeObject(action, payload));
+}
+
 globalThis.LumaSpessa = { invoke, state: () => JSON.stringify(currentState()) };

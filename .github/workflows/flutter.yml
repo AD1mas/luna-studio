@@ -120,6 +120,8 @@ jobs:
           NODE
         env:
           LUNA_WEB_APP_ID: ${{ vars.LUNA_WEB_APP_ID }}
+      - name: Run browser-level SpessaSynth audio smoke test
+        run: node tool/audio/smoke_test.mjs
       - name: Package Firebase Hosting site
         run: |
           test -s build/web/index.html
