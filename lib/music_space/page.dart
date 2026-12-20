@@ -1207,8 +1207,14 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       final chords = BackingTrackEngine.parseProgression(progression.text);
       final candidates = MusicalKeyDetector.detectChords(chords);
       final best = candidates.isEmpty ? null : candidates.first;
+      final keyChanged = automaticKey &&
+          best != null &&
+          (root != best.root || minorMode != (best.mode == MusicalMode.minor));
       setState(() {
-        songSections = _refreshAutomaticSectionHarmony();
+        final refreshedSections = _refreshAutomaticSectionHarmony();
+        songSections = keyChanged
+            ? _markPartStatesStale(refreshedSections)
+            : refreshedSections;
         chordsConfirmed = true;
         chordsEverConfirmed = true;
         arrangementDirty = true;
@@ -2825,6 +2831,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                   setState(() {
                     style = option;
                     scale = _scaleForGenre();
+                    songSections = _markPartStatesStale(songSections);
                   });
                   invalidateArrangement();
                 },
@@ -2876,6 +2883,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                         setState(() {
                           root = value;
                           scale = _scaleForGenre();
+                          songSections = _markPartStatesStale(songSections);
                         });
                         invalidateArrangement();
                       },
@@ -2897,6 +2905,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                           scale = minorMode
                               ? MusicalScale.naturalMinor
                               : MusicalScale.major;
+                          songSections = _markPartStatesStale(songSections);
                         });
                         invalidateArrangement();
                       },
