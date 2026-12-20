@@ -159,7 +159,6 @@ class SongStructureGenerator {
           specs[index],
           index,
           progression,
-          barsPerSection,
           ticksPerBar,
           seed,
         ),
@@ -170,7 +169,6 @@ class SongStructureGenerator {
     _SectionSpec spec,
     int sectionIndex,
     List<String> progression,
-    int barsPerSection,
     int ticksPerBar,
     int seed,
   ) {
