@@ -195,9 +195,11 @@ class GenrePatternGenerator {
           ? fitMelodyToKey(shiftedMidi)
           : shiftedMidi;
       final energyScale = .48 + energy * .52;
+      final eventNumber = eventNumbers[trackId]!;
+      eventNumbers[trackId] = eventNumber + 1;
       notes.add(
         ArrangementNote(
-          id: '${trackId}_event_${eventNumbers[trackId]++}',
+          id: '${trackId}_event_$eventNumber',
           trackId: trackId,
           startTick: startTick,
           durationTicks: duration,
@@ -577,9 +579,11 @@ class GenrePatternGenerator {
         final pickupDuration = (beatTicks * .42).round();
         // A pickup is a deliberate phrase event: it must survive sparse
         // density pruning just like a downbeat, so insert it explicitly.
+        final eventNumber = eventNumbers['bass']!;
+        eventNumbers['bass'] = eventNumber + 1;
         notes.add(
           ArrangementNote(
-            id: 'bass_event_${eventNumbers['bass']++}',
+            id: 'bass_event_$eventNumber',
             trackId: 'bass',
             startTick: pickupTick,
             durationTicks: pickupDuration,
