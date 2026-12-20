@@ -622,7 +622,7 @@ class _CloudState extends State<CloudPage> {
       );
       if (user != null) await auth.signOut();
     } catch (error, stack) {
-      debugPrint('[LunaAuth] Startup failed during $stage: $error\\n$stack');
+      debugPrint('[LunaAuth] Startup failed during $stage: $error\n$stack');
       if (error is AuthStartupException) rethrow;
       Error.throwWithStackTrace(AuthStartupException(stage, error), stack);
     }
