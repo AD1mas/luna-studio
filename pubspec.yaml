@@ -1,5 +1,5 @@
 name: luna_studio
-version: 0.5.3+53
+version: 0.5.4+54
 environment:
   sdk: ^3.12.2
 dependencies:
