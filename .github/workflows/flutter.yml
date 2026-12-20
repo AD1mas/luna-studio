@@ -6,12 +6,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      deploy_production:
-        description: "Deploy the verified build to Firebase Hosting"
-        type: boolean
-        required: true
-        default: true
 permissions:
   contents: read
 jobs:
@@ -19,7 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
-      group: luna-verify-${{ github.ref }}
+      # Keep manual verification separate from the production push pipeline.
+      group: luna-verify-${{ github.ref }}-${{ github.event_name }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
@@ -145,7 +140,8 @@ jobs:
 
   deploy:
     needs: verify
-    if: (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy_production == true)) && github.ref == 'refs/heads/main' && github.repository == 'AD1mas/luna-studio' && vars.LUNA_DEPLOY == 'true'
+    # Production deploys only from the verified push to main. Manual runs are verification-only.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'AD1mas/luna-studio' && vars.LUNA_DEPLOY == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
