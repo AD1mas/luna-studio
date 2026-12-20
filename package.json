@@ -4,6 +4,6 @@
   "devDependencies": {
     "esbuild": "0.27.2",
     "spessasynth_lib": "4.4.13",
-    "spessasynth_core": "4.4.13"
+    "spessasynth_core": "4.4.16"
   }
 }

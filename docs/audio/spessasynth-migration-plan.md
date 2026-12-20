@@ -27,7 +27,7 @@ Web is the primary supported live synthesis target. Non-Web builds compile again
 
 ## Build and validation
 
-`tool/prepare_web_audio.sh` installs pinned `spessasynth_lib` 4.4.13 and esbuild, bundles the bridge, copies the matching AudioWorklet processor, downloads GeneralUser GS from a pinned commit, and verifies both SoundFont and license hashes.
+`tool/prepare_web_audio.sh` installs pinned `spessasynth_lib` 4.4.13, its required `spessasynth_core` 4.4.16, and esbuild, bundles the bridge, copies the matching AudioWorklet processor, downloads GeneralUser GS from a pinned commit, and verifies both SoundFont and license hashes.
 
 CI must run the preparation script and verify every generated asset exists; Dart formatting, analysis, and all Flutter tests; a complete Flutter Web build and Hosting artifact packaging; and a check that COOP/COEP headers and SoLoud bootstrap references remain absent.
 

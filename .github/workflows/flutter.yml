@@ -27,7 +27,7 @@ jobs:
           node-version: '22'
       - name: Resolve the pinned JavaScript dependency lockfile
         run: |
-          if [ ! -f package-lock.json ]; then
+          if [ ! -f package-lock.json ] || ! node -e "const p=require('./package.json').devDependencies; const l=require('./package-lock.json').packages?.['']?.devDependencies; if (!l || Object.keys(p).length !== Object.keys(l).length || Object.entries(p).some(([k,v]) => l[k] !== v)) process.exit(1)"; then
             npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           fi
       - name: Prepare bundled SpessaSynth and GeneralUser GS assets
