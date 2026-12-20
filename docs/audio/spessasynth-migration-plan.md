@@ -4,7 +4,7 @@
 
 Replace the current Flutter Web audio execution path that depends on SoLoud's multithreaded WASM/cross-origin isolation with a browser-native audio architecture based on SpessaSynth, while preserving Luma Studio's existing music-generation model and keeping Android on its current native audio backend initially.
 
-The primary product requirement is that audio playback continues independently of Flutter's main/UI thread and that a complete arrangement can play as simultaneous, independently controlled musical parts (melody, chords, bass, and multiple drum parts).
+The primary product requirement is that synthesis and audio rendering run in the browser's AudioWorklet thread, independently of Flutter's UI thread, and that a complete arrangement can play as simultaneous, independently controlled musical parts (melody, chords, bass, and percussion).
 
 ## Architecture principles
 
@@ -12,14 +12,16 @@ The primary product requirement is that audio playback continues independently o
 - Keep `MusicArrangement` as the canonical, platform-independent source of musical data.
 - Keep Luma's track identity, instrument catalog, arrangement format, tempo, meter, ticks, loop points, and editing semantics independent from SpessaSynth.
 - Add an adapter boundary between Dart/Luma and the JavaScript SpessaSynth API. Do not let SpessaSynth classes leak into the domain model.
-- Use SpessaSynth's AudioWorklet-based synthesizer and Sequencer for browser playback where supported; verify the actual built bundle does not require SharedArrayBuffer or cross-origin isolation.
+- Use SpessaSynth `WorkletSynthesizer` plus its MIDI `Sequencer` for browser playback. The synthesis/rendering runs in AudioWorklet, separate from Flutter's UI thread; do not add WorkerSynthesizer complexity unless real device tests justify it.
+- Bundle GeneralUser GS 2.0.3 as the default SF2 bank, pin its source revision and SHA-256, and lazy-load it on first audio use. Keep its license alongside the asset.
+- Convert `MusicArrangement` to Standard MIDI File format 1 using Luma's PPQ and tempo/meter metadata. Keep this conversion in a tested Dart codec, independent of SpessaSynth.
 - Keep the Android native backend unchanged during the initial migration.
 - Prefer adapting existing components over rewriting working music-generation logic.
 - Remove legacy audio paths only after equivalent behavior is demonstrated and regression-tested.
 
-## Phase 0 — Restore ordinary hosting isolation policy (first task)
+## Phase 0 — Restore ordinary hosting isolation policy (completed in this PR branch)
 
-- Remove the global `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` headers from Firebase Hosting.
+- The global `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` headers have been removed from Firebase Hosting.
 - Preserve the existing Cache-Control header and Hosting rewrites.
 - Verify the deployed response headers no longer enable cross-origin isolation.
 - Verify `crossOriginIsolated` is false in the browser.
@@ -32,12 +34,12 @@ Acceptance criteria:
 - Google authentication/redirect recovery still works.
 - This phase does not introduce a replacement audio engine yet; the current SoLoud web multithreaded path may no longer initialize until the later audio migration. Treat that as an expected intermediate state and do not reintroduce global isolation headers to work around it.
 
-## Phase 1 — SpessaSynth feasibility prototype
+## Phase 1 — MIDI bridge and SpessaSynth integration
 
-Build a small isolated browser prototype before replacing production playback.
+Build the replacement directly behind the web audio adapter; the existing arrangement model and Android backend remain intact.
 
 - Integrate a pinned `spessasynth_lib` version and its matching `spessasynth_core` dependency.
-- Start with `WorkletSynthesizer` and an SF2 bank; do not begin with WorkerSynthesizer or SF3.
+- Start with `WorkletSynthesizer` and GeneralUser GS 2.0.3 (SF2); do not begin with WorkerSynthesizer or SF3.
 - Verify AudioWorklet operation without COOP/COEP, SharedArrayBuffer, or WASM pthreads in the actual production build.
 - Load one SoundFont and verify readiness, audio output, lifecycle, and disposal.
 - Play simultaneous independent parts: melody, chords, bass, kick, snare, closed hi-hat, and open hi-hat.
@@ -58,9 +60,9 @@ Acceptance criteria:
 ## Phase 2 — Luma-to-SpessaSynth adapter
 
 - Define a narrow adapter API for initialization, SoundFont loading, instrument/program assignment, playback, transport, track controls, and disposal.
-- Convert `MusicArrangement` into a MIDI event sequence without changing the canonical arrangement model.
+- Convert `MusicArrangement` into a Standard MIDI File through `ArrangementMidiCodec`, without changing the canonical arrangement model.
 - Preserve Luma's tick resolution (currently 960 PPQ) and map tempo/time-signature data correctly.
-- Map each Luma track to MIDI channels/programs deliberately; handle the General MIDI percussion channel and the case of multiple independent drum parts.
+- Map each Luma track to a MIDI channel/program deliberately. The current model has one percussion track mapped to GM channel 10 (zero-based 9); fail explicitly if multiple independently mixed percussion tracks are introduced until a multi-kit routing strategy is implemented.
 - Preserve note velocity, duration, overlaps, note-off behavior, controllers, and track ordering.
 - Translate loop start/end ticks and verify exact boundary behavior (including notes crossing loop boundaries).
 - Keep UI playhead/position updates separate from the audio event scheduler; use Sequencer time/state as the playback clock where appropriate.
