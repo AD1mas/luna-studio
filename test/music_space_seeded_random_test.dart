@@ -3,6 +3,13 @@ import 'package:luna_studio/music_space/seeded_random.dart';
 
 void main() {
   group('SeededRandom', () {
+    test('matches the xorshift32 reference vector', () {
+      final random = SeededRandom(1);
+      expect(
+        List.generate(4, (_) => random.nextUint32()),
+        [270369, 67634689, 2647435461, 307599695],
+      );
+    });
     test('repeats the same sequence for the same seed', () {
       final a = SeededRandom(42);
       final b = SeededRandom(42);
@@ -25,6 +32,7 @@ void main() {
       }
       expect(() => random.weightedIndex([0, 0]), throwsArgumentError);
       expect(() => random.nextInt(0), throwsArgumentError);
+      expect(() => random.nextInt(0x100000001), throwsArgumentError);
     });
   });
 }
