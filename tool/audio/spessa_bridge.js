@@ -15,6 +15,18 @@ function decodeBase64(value) {
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return bytes.buffer;
 }
+function assertSoundFontBuffer(buffer, label) {
+  if (!(buffer instanceof ArrayBuffer) || buffer.byteLength < 12) {
+    throw new Error(label + ' is empty or too small to be a SoundFont.');
+  }
+  const header = new Uint8Array(buffer, 0, 12);
+  const riff = String.fromCharCode(...header.slice(0, 4));
+  const form = String.fromCharCode(...header.slice(8, 12));
+  if (riff !== 'RIFF' || form !== 'sfbk') {
+    throw new Error(label + ' is not a valid RIFF SoundFont (expected RIFF/sfbk header).');
+  }
+}
+
 function presetSnapshot() {
   const presets = synth?.soundBankManager?.presetList || synth?.presetList || [];
   return presets.map(p => ({ name: p.name, program: p.program, bankMSB: p.bankMSB || 0, bankLSB: p.bankLSB || 0, isDrum: p.isDrum === true }));

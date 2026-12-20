@@ -185,7 +185,7 @@ try {
     throw new Error('GeneralUser GS preset list is unexpectedly small: ' + report.bankPresetCount);
   }
   if (!(report.midiDuration > 0)) throw new Error('The smoke MIDI sequence has no duration.');
-  if (report.playing?.audioContextState !== 'running') {
+  if (report.playing?.contextState !== 'running') {
     throw new Error('AudioContext did not enter the running state: ' + JSON.stringify(report.playing));
   }
   if (report.playing?.playing !== true || !(report.playing?.eventCounts?.noteOn > 0)) {
@@ -209,7 +209,7 @@ try {
     browser: await browser.version(),
     bankPresetCount: report.bankPresetCount,
     midiDuration: report.midiDuration,
-    audioContextState: report.playing.audioContextState,
+    contextState: report.playing.contextState,
     noteOnEvents: report.playing.eventCounts.noteOn,
     activeVoices: report.playing.voiceCount,
     pauseResume: report.paused.paused && report.resumed.playing,
