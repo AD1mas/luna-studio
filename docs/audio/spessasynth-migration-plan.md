@@ -19,7 +19,7 @@ The UI is intentionally kept stable during this migration. Existing play/stop/pa
 
 ## Current implementation contract
 
-The Flutter adapter provides lazy synth preparation and default SoundFont loading; arrangement playback, pause, stop, seek-by-restart, loop and non-loop modes; simultaneous bass, harmony, melody, percussion, and additional independent tracks; track volume, mute, solo, master volume and MIDI channel control; fretboard note audition on a dedicated channel; custom SoundFont import, preset selection and clearing; bounded diagnostic history with AudioContext, AudioWorklet, voice, SoundFont, sequencer and error information.
+The Flutter adapter provides lazy synth preparation and default SoundFont loading; fretboard audition uses GM Nylon Guitar (program 24) independently of the melody track preset; arrangement playback, pause, stop, seek-by-restart, loop and non-loop modes; simultaneous bass, harmony, melody, percussion, and additional independent tracks; track volume, mute, solo, master volume and MIDI channel control; fretboard note audition on a dedicated channel; custom SoundFont import, preset selection and clearing; bounded diagnostic history with AudioContext, AudioWorklet, voice, SoundFont, sequencer and error information.
 
 ## Platform status
 
@@ -27,8 +27,8 @@ Web is the primary supported live synthesis target. Non-Web builds compile again
 
 ## Build and validation
 
-`tool/prepare_web_audio.sh` installs pinned `spessasynth_lib` 4.4.13, its required `spessasynth_core` 4.4.16, and esbuild, bundles the bridge, copies the matching AudioWorklet processor, downloads GeneralUser GS from a pinned commit, and verifies both SoundFont and license hashes.
+`tool/prepare_web_audio.mjs` installs pinned `spessasynth_lib` 4.4.13, its required `spessasynth_core` 4.4.16, and esbuild, bundles the bridge, copies the matching AudioWorklet processor, downloads GeneralUser GS from a pinned commit, and verifies both SoundFont and license hashes.
 
-CI must run the preparation script and verify every generated asset exists; Dart formatting, analysis, and all Flutter tests; a complete Flutter Web build and Hosting artifact packaging; and a check that COOP/COEP headers and SoLoud bootstrap references remain absent.
+Local development and CI share the cross-platform Node.js preparation command `npm run prepare:web-audio`. Use `npm run web -- run -d chrome` to prepare assets automatically before Flutter Web. The preparation script installs pinned npm dependencies when needed, bundles the bridge, copies the processor, downloads the SoundFont and license, and verifies SHA-256 hashes. CI runs the same command and verifies every generated asset exists; Dart formatting, analysis, and all Flutter tests; a complete Flutter Web build and Hosting artifact packaging; and a check that COOP/COEP headers and SoLoud bootstrap references remain absent.
 
 Do not merge or deploy automatically. The PR is ready for user testing only after the complete replacement is implemented and CI is green. The first real browser playback test is the user's feedback stage, not a substitute for static and automated validation.
