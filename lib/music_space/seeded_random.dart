@@ -11,7 +11,7 @@ class SeededRandom {
   int nextUint32() {
     var value = _state;
     value ^= (value << 13) & _mask;
-    value ^= value >> 17;
+    value ^= value >>> 17;
     value ^= (value << 5) & _mask;
     _state = value & _mask;
     return _state;
@@ -20,8 +20,17 @@ class SeededRandom {
   double nextDouble() => nextUint32() / 0x100000000;
 
   int nextInt(int maxExclusive) {
-    if (maxExclusive <= 0) throw ArgumentError.value(maxExclusive, 'maxExclusive');
-    return nextUint32() % maxExclusive;
+    if (maxExclusive <= 0 || maxExclusive > 0x100000000) {
+      throw ArgumentError.value(maxExclusive, 'maxExclusive');
+    }
+    // Rejection sampling avoids modulo bias and stays identical on VM/Web.
+    final range = 0x100000000;
+    final limit = range - (range % maxExclusive);
+    var value = nextUint32();
+    while (value >= limit) {
+      value = nextUint32();
+    }
+    return value % maxExclusive;
   }
 
   bool chance(double probability) {
@@ -62,6 +71,9 @@ class SeededRandom {
     final crossProduct = highLeft * lowRight + lowLeft * highRight;
     return (lowProduct + ((crossProduct & 0xffff) << 16)) & _mask;
   }
+
+  /// Derives a stable 32-bit seed without consuming this stream.
+  int deriveSeed(String label) => fork(label).nextUint32();
 
   /// Creates a named independent stream without consuming this stream.
   SeededRandom fork(String label) {
