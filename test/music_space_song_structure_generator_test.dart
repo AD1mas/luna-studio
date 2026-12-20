@@ -67,6 +67,21 @@ void main() {
       expect(first.last.role, SongSectionRole.outro);
     });
 
+    test('uses barsPerSection as the exact length for short intro and outro', () {
+      final sections = SongStructureGenerator.generate(
+        chords: ['Am', 'F', 'C', 'G'],
+        seed: 9,
+        barsPerSection: 2,
+      );
+      expect(sections.first.segments.single.durationBars, 2);
+      expect(sections.last.segments.single.durationBars, 2);
+      expect(
+        sections.where((section) => section.role == SongSectionRole.verse)
+            .every((section) => section.segments.single.durationBars >= 4),
+        isTrue,
+      );
+    });
+
     test('rejects invalid chord progressions and section lengths', () {
       expect(
         () => SongStructureGenerator.generate(chords: ['not-a-chord']),

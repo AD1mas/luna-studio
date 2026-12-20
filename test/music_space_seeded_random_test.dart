@@ -12,6 +12,7 @@ void main() {
     test('forked streams are stable and independent', () {
       final random = SeededRandom(7);
       final expected = random.fork('melody').nextUint32();
+      expect(expected, 2214721450);
       random.nextUint32();
       random.nextUint32();
       expect(random.fork('melody').nextUint32(), expected);
