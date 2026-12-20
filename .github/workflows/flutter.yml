@@ -6,6 +6,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      deploy_production:
+        description: "Deploy the verified build to Firebase Hosting"
+        type: boolean
+        required: true
+        default: true
 permissions:
   contents: read
 jobs:
@@ -139,7 +145,7 @@ jobs:
 
   deploy:
     needs: verify
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'AD1mas/luna-studio' && vars.LUNA_DEPLOY == 'true'
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy_production == true && github.ref == 'refs/heads/main' && github.repository == 'AD1mas/luna-studio' && vars.LUNA_DEPLOY == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
