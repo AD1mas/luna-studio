@@ -70,9 +70,13 @@ void main() {
     expect(authErrorDetails(error), contains('TimeoutException'));
   });
 
-  test('keeps the Firebase default authDomain when not overridden', () {
-    final options = optionsFor(config);
-
-    expect(options.authDomain, 'luna-studio-22a1d.firebaseapp.com');
+  test('rejects the old Hosting-origin authDomain override', () {
+    expect(
+      () => optionsFor({
+        ...config,
+        'authDomain': 'luna-studio-22a1d.web.app',
+      }),
+      throwsFormatException,
+    );
   });
 }
