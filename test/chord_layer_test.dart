@@ -48,6 +48,22 @@ void main() {
     expect(document.toInline(), 'новий [G]третій');
   });
 
+  test('selected text replacement preserves anchors outside the selection', () {
+    final document = ChordLayerDocument.fromInline('one [Am]one [F]last');
+    final before = document.lyrics;
+
+    document.applyTextEdit(
+      before,
+      'x one last',
+      replacedStart: 0,
+      replacedEnd: 3,
+      insertedLength: 1,
+    );
+
+    expect(document.anchors.map((a) => a.offset), [2, 6]);
+    expect(document.toInline(), 'x [Am]one [F]last');
+  });
+
   test('undo snapshot can restore anchors removed by a text edit', () {
     final document = ChordLayerDocument.fromInline('слово [Am]далі');
     final originalLyrics = document.lyrics;
