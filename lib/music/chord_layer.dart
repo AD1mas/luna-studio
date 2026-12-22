@@ -130,13 +130,18 @@ class ChordLayerDocument {
 
   String toInline([String? currentLyrics]) {
     final source = currentLyrics ?? lyrics;
-    final ordered = anchors
-        .where((a) => a.offset >= 0 && a.offset <= source.length)
+    final ordered = anchors.indexed
+        .where((entry) =>
+            entry.$2.offset >= 0 && entry.$2.offset <= source.length)
         .toList()
-      ..sort((a, b) => a.offset.compareTo(b.offset));
+      ..sort((a, b) {
+        final byOffset = a.$2.offset.compareTo(b.$2.offset);
+        return byOffset != 0 ? byOffset : a.$1.compareTo(b.$1);
+      });
     final result = StringBuffer();
     var cursor = 0;
-    for (final anchor in ordered) {
+    for (final entry in ordered) {
+      final anchor = entry.$2;
       result.write(source.substring(cursor, anchor.offset));
       result.write('[${anchor.chord}]');
       cursor = anchor.offset;
@@ -145,5 +150,14 @@ class ChordLayerDocument {
     return result.toString();
   }
 
-  void _sort() => anchors.sort((a, b) => a.offset.compareTo(b.offset));
+  void _sort() {
+    final ordered = anchors.indexed.toList()
+      ..sort((a, b) {
+        final byOffset = a.$2.offset.compareTo(b.$2.offset);
+        return byOffset != 0 ? byOffset : a.$1.compareTo(b.$1);
+      });
+    anchors
+      ..clear()
+      ..addAll(ordered.map((entry) => entry.$2));
+  }
 }
