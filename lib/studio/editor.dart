@@ -260,9 +260,9 @@ class _EditorState extends State<Editor> {
     replace(start, start, '$line\n');
   }
 
-  Future<void> chooseChord(int start, {int? end, String? name}) async {
+  Future<void> chooseChord(int start, {ChordAnchor? target}) async {
     String root = 'Am', kind = '', bass = '';
-    final parsed = Chord.parse(name ?? root) ?? Chord.parse('Am')!;
+    final parsed = Chord.parse(target?.chord ?? root) ?? Chord.parse('Am')!;
     final parts = parsed.label.split('/');
     root = parts.first.substring(0, parts.first.length - parsed.kind.length);
     kind = parsed.kind;
@@ -368,18 +368,28 @@ class _EditorState extends State<Editor> {
         },
       ),
     );
-    if (mounted && result != null) replace(start, end ?? start, result);
+    if (mounted && result != null) {
+      recordUndo();
+      if (result.isEmpty) {
+        if (target != null) chordLayer.remove(target);
+      } else {
+        final chord = result.substring(1, result.length - 1);
+        if (target == null) {
+          chordLayer.add(start, chord);
+        } else {
+          chordLayer.update(target, chord);
+        }
+      }
+      change();
+    }
   }
 
   void editAtCursor() {
     final at = cursor;
-    for (final m in token.allMatches(body.text)) {
-      if (at >= m.start && at < m.end) {
-        chooseChord(m.start, end: m.end, name: m[1]);
-        return;
-      }
-    }
-    chooseChord(at);
+    final existing = chordLayer.anchors
+        .where((anchor) => anchor.offset == at)
+        .firstOrNull;
+    chooseChord(at, target: existing);
   }
 
   Future<void> sections() async {
