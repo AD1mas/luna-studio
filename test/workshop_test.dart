@@ -142,8 +142,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Акорди'));
+      await tester.ensureVisible(find.text('Візуальне розташування акордів'));
+      await tester.tap(find.text('Візуальне розташування акордів'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('тихий'));
       await tester.tap(find.text('тихий'));
       await tester.pumpAndSettle();
       expect(find.text('Басова нота'), findsOneWidget);
