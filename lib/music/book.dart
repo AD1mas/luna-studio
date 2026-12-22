@@ -10,9 +10,12 @@ const songGenreLabels = <String, String>{
 
 String songGenreLabel(String? genre) => songGenreLabels[genre] ?? 'Не задано';
 
+String bpmLabel(int? bpm) => bpm == null ? 'Темп не задано' : '$bpm BPM';
+
 class Song {
   String title, body, memo;
-  int shift, bpm, meterNumerator, meterDenominator;
+  int shift, meterNumerator, meterDenominator;
+  int? bpm;
   String rhythmType;
   String? genre;
   int? keyRoot;
@@ -26,7 +29,7 @@ class Song {
     this.body,
     this.memo, {
     this.shift = 0,
-    this.bpm = 120,
+    this.bpm,
     this.meterNumerator = 4,
     this.meterDenominator = 4,
     this.rhythmType = 'strum',
@@ -234,7 +237,7 @@ List<Song> unpack(String raw) {
         s['body'],
         s['memo'],
         shift: s['shift'] ?? 0,
-        bpm: s['bpm'] ?? 84,
+        bpm: s['bpm'] as int?,
         meterNumerator: s['meterNumerator'] ?? 4,
         meterDenominator: s['meterDenominator'] ?? 4,
         rhythmType: s['rhythmType'] ?? 'strum',
@@ -256,8 +259,7 @@ List<Song> unpack(String raw) {
       songs.any(
         (s) =>
             s.title.trim().isEmpty ||
-            s.bpm < 40 ||
-            s.bpm > 200 ||
+            (s.bpm != null && (s.bpm! < 40 || s.bpm! > 200)) ||
             s.shift.abs() > 12 ||
             (s.keyRoot != null && (s.keyRoot! < 0 || s.keyRoot! > 11)) ||
             ((s.keyRoot == null) != (s.keyMode == null)) ||
