@@ -553,7 +553,30 @@ class _EditorState extends State<Editor> {
       final offset = lineOffset;
       lineOffset += line.length + 1;
       if (line.trim().isEmpty) {
-        rows.add(const SizedBox(height: 12));
+        final chordOnly = chordLayer.anchors
+            .where((a) => a.offset == offset)
+            .toList();
+        rows.add(
+          showChords && chordOnly.isNotEmpty
+              ? Wrap(
+                  spacing: 4,
+                  children: [
+                    for (final anchor in chordOnly)
+                      LongPressDraggable<ChordAnchor>(
+                        data: anchor,
+                        feedback: Material(
+                          color: Colors.transparent,
+                          child: Chip(label: Text(anchor.chord)),
+                        ),
+                        child: ActionChip(
+                          label: Text(readableNotes(anchor.chord)),
+                          onPressed: () => chooseChord(anchor.offset, target: anchor),
+                        ),
+                      ),
+                  ],
+                )
+              : const SizedBox(height: 12),
+        );
         continue;
       }
       if (RegExp(r'^ *#+ *.+$').hasMatch(line)) {
