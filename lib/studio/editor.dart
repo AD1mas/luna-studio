@@ -192,6 +192,7 @@ class _EditorState extends State<Editor> {
       _segments = cloneSegments(updated.segments!);
       replay = true;
       final parsed = ChordLayerDocument.fromInline(updated.body);
+      chordLayer.setLyrics(parsed.lyrics);
       chordLayer.restoreAnchors(parsed.anchors);
       body.text = parsed.lyrics;
       replay = false;
@@ -228,6 +229,7 @@ class _EditorState extends State<Editor> {
       _segments = null;
       replay = true;
       final parsed = ChordLayerDocument.fromInline(flattened);
+      chordLayer.setLyrics(parsed.lyrics);
       chordLayer.restoreAnchors(parsed.anchors);
       body.text = parsed.lyrics;
       replay = false;
@@ -285,6 +287,7 @@ class _EditorState extends State<Editor> {
       }
     }
     replay = true;
+    chordLayer.setLyrics(parsed.lyrics);
     chordLayer.restoreAnchors(merged.anchors);
     body.text = parsed.lyrics;
     replay = false;
