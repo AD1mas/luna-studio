@@ -361,12 +361,12 @@ class _EditorState extends State<Editor> {
                         icon: const Icon(Icons.check),
                         onPressed: () => Navigator.pop(ctx, '[$chord]'),
                         label: Text(
-                          name == null
+                          target == null
                               ? 'Вставити $chord'
                               : 'Замінити на $chord',
                         ),
                       ),
-                      if (name != null)
+                      if (target != null)
                         TextButton(
                           onPressed: () => Navigator.pop(ctx, ''),
                           child: const Text('Прибрати акорд'),
@@ -838,14 +838,14 @@ class _EditorState extends State<Editor> {
                         ),
                       ],
                       IconButton(
-                        tooltip: 'Скасувати зміну тексту',
+                        tooltip: 'Скасувати зміну',
                         onPressed: undo.isEmpty || _segments != null
                             ? null
                             : () => history(true),
                         icon: const Icon(Icons.undo),
                       ),
                       IconButton(
-                        tooltip: 'Повторити зміну тексту',
+                        tooltip: 'Повторити зміну',
                         onPressed: redo.isEmpty || _segments != null
                             ? null
                             : () => history(false),
