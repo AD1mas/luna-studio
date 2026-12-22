@@ -42,7 +42,7 @@ void main() {
   test('anchors inside replaced text are removed and later anchors shift', () {
     final document = ChordLayerDocument.fromInline('[Am]перший [F]другий [G]третій');
     final before = document.lyrics;
-    document.applyTextEdit(before, 'новий [G]третій');
+    document.applyTextEdit(before, 'новий третій');
 
     expect(document.anchors.map((a) => a.chord), ['G']);
     expect(document.toInline(), 'новий [G]третій');
