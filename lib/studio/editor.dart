@@ -257,9 +257,21 @@ class _EditorState extends State<Editor> {
 
   void setInlineScore(String source) {
     recordUndo();
+    final before = body.text;
     final parsed = ChordLayerDocument.fromInline(source);
+    final merged = ChordLayerDocument.fromInline(before)
+      ..restoreAnchors(chordLayer.copyAnchors())
+      ..applyTextEdit(before, parsed.lyrics);
+    for (final anchor in parsed.anchors) {
+      if (!merged.anchors.any(
+        (existing) =>
+            existing.offset == anchor.offset && existing.chord == anchor.chord,
+      )) {
+        merged.add(anchor.offset, anchor.chord);
+      }
+    }
     replay = true;
-    chordLayer.restoreAnchors(parsed.anchors);
+    chordLayer.restoreAnchors(merged.anchors);
     body.text = parsed.lyrics;
     replay = false;
     previous = body.value;
