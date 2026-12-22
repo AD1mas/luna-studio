@@ -325,7 +325,7 @@ extension _StudioLibraryView on _StudioState {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (line.contains('['))
+                if (showChords && line.contains('['))
                   SizedBox(
                     height: 31,
                     child: has
