@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luna_studio/sync/cloud.dart';
 import 'package:luna_studio/music/book.dart';
+import 'package:luna_studio/music/music.dart';
 
 void main() {
   testWidgets('login and registration on a narrow screen', (tester) async {
@@ -46,16 +47,25 @@ void main() {
     );
     expect(() => optionsFor({...cfg, 'apiKey': ''}), throwsFormatException);
   });
-  test('song round trip without internal metadata', () {
-    final demo = examples().first;
-    expect(
-      readSong({
-        ...demo.toJson(),
-        'rev': 1,
-        'updatedAt': Timestamp(42, 0),
-      }).toJson(),
-      demo.toJson(),
+  test('song round trip preserves optional BPM, genre and key metadata', () {
+    final demo = Song(
+      'Хмарна пісня',
+      '[Am]Текст',
+      '',
+      genre: 'rock',
+      keyRoot: 9,
+      keyMode: MusicalMode.minor,
     );
+    final restored = readSong({
+      ...demo.toJson(),
+      'rev': 1,
+      'updatedAt': Timestamp(42, 0),
+    });
+    expect(restored.toJson(), demo.toJson());
+    expect(restored.bpm, isNull);
+    expect(restored.genre, 'rock');
+    expect(restored.keyRoot, 9);
+    expect(restored.keyMode, MusicalMode.minor);
     expect(
       () => readSong({...demo.toJson(), 'shift': 13}),
       throwsFormatException,

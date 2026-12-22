@@ -77,6 +77,18 @@ void main() {
     expect(result.hasConflicts, isFalse);
   });
 
+  test('clearing an optional BPM merges independently from lyric edits', () {
+    final base = song('Текст', bpm: 84);
+    final local = Song('Пісня', 'Текст', '', bpm: null);
+    final incoming = song('Новий текст', bpm: 84);
+
+    final result = mergeSongs(base, local, incoming);
+
+    expect(result.merged.bpm, isNull);
+    expect(result.merged.body, 'Новий текст');
+    expect(result.hasConflicts, isFalse);
+  });
+
   test('same metadata field changed differently becomes a conflict', () {
     final base = song('Текст', bpm: 84);
     final local = song('Текст', bpm: 96);
