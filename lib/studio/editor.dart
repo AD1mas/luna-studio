@@ -618,7 +618,7 @@ class _EditorState extends State<Editor> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Text(
-                    word[0]! + ' ',
+                    word[0]!,
                     style: TextStyle(
                       fontSize: 17,
                       color: candidates.isEmpty ? null : ctx.sea,
@@ -641,7 +641,7 @@ class _EditorState extends State<Editor> {
             ),
         ]));
       }
-      rows.add(Wrap(spacing: 2, runSpacing: 8, children: wordWidgets));
+      rows.add(Wrap(spacing: 8, runSpacing: 8, children: wordWidgets));
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: rows);
   }
