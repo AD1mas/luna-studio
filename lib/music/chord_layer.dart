@@ -80,7 +80,7 @@ class ChordLayerDocument {
       } else if (anchor.offset >= oldEnd) {
         moved.add(
           ChordAnchor(
-            (anchor.offset + delta).clamp(0, newUnits.length),
+            (anchor.offset + delta).clamp(0, newUnits.length).toInt(),
             anchor.chord,
           ),
         );
@@ -98,7 +98,7 @@ class ChordLayerDocument {
   void add(int offset, String chord) {
     final clean = chord.trim();
     if (Chord.parse(clean) == null) return;
-    anchors.add(ChordAnchor(offset.clamp(0, lyrics.length), clean));
+    anchors.add(ChordAnchor(offset.clamp(0, lyrics.length).toInt(), clean));
     _sort();
   }
 
@@ -122,7 +122,7 @@ class ChordLayerDocument {
     final index = anchors.indexWhere((item) => identical(item, target));
     if (index < 0) return;
     anchors[index] = ChordAnchor(
-      offset.clamp(0, lyrics.length),
+      offset.clamp(0, lyrics.length).toInt(),
       target.chord,
     );
     _sort();
