@@ -2,6 +2,7 @@ import '../shared/appearance.dart';
 import '../shared/art.dart';
 import 'package:material_ui/material_ui.dart';
 import '../music/book.dart';
+import '../music/chord_layer.dart';
 import '../library/vault.dart';
 import '../library/models.dart';
 import 'dart:async';
@@ -70,11 +71,18 @@ class Editor extends StatefulWidget {
   State<Editor> createState() => _EditorState();
 }
 
+class _EditorSnapshot {
+  final TextEditingValue value;
+  final List<ChordAnchor> anchors;
+  _EditorSnapshot(this.value, this.anchors);
+}
+
 class _EditorState extends State<Editor> {
-  late final title = TextEditingController(text: widget.song.title),
-      body = ScoreController(text: widget.song.body),
-      memo = TextEditingController(text: widget.song.memo),
-      bpm = TextEditingController(text: widget.song.bpm?.toString() ?? '');
+  late final title = TextEditingController(text: widget.song.title);
+  late final chordLayer = ChordLayerDocument.fromInline(widget.song.body);
+  late final body = TextEditingController(text: chordLayer.lyrics);
+  late final memo = TextEditingController(text: widget.song.memo);
+  late final bpm = TextEditingController(text: widget.song.bpm?.toString() ?? '');
   final key = GlobalKey<FormState>();
   Timer? timer;
   bool dirty = false, failed = false, leaving = false;
@@ -86,7 +94,7 @@ class _EditorState extends State<Editor> {
       MusicalKeyDetector.detectChords(value.chords);
   Song get value => Song(
     title.text,
-    body.text,
+    chordLayer.toInline(body.text),
     memo.text,
     shift: widget.song.shift,
     bpm: bpm.text.trim().isEmpty
@@ -104,8 +112,9 @@ class _EditorState extends State<Editor> {
   );
   final focus = FocusNode();
   bool showChords = true;
-  final undo = <TextEditingValue>[], redo = <TextEditingValue>[];
+  final undo = <_EditorSnapshot>[], redo = <_EditorSnapshot>[];
   late TextEditingValue previous = body.value;
+  late List<ChordAnchor> previousChords = chordLayer.copyAnchors();
   bool replay = false;
 
   @override
@@ -118,13 +127,16 @@ class _EditorState extends State<Editor> {
         ? null
         : cloneSegments(widget.song.segments!);
     previous = body.value;
+    previousChords = chordLayer.copyAnchors();
     body.addListener(() {
-      if (!replay && previous.text != body.text) {
-        undo.add(previous);
+      if (previous.text != body.text && !replay) {
+        undo.add(_EditorSnapshot(previous, previousChords));
         if (undo.length > 60) undo.removeAt(0);
         redo.clear();
+        chordLayer.applyTextEdit(previous.text, body.text);
       }
       previous = body.value;
+      previousChords = chordLayer.copyAnchors();
     });
   }
 
@@ -164,7 +176,13 @@ class _EditorState extends State<Editor> {
     if (!mounted || updated == null) return;
     setState(() {
       _segments = cloneSegments(updated.segments!);
-      body.text = updated.body;
+      replay = true;
+      final parsed = ChordLayerDocument.fromInline(updated.body);
+      chordLayer.restoreAnchors(parsed.anchors);
+      body.text = parsed.lyrics;
+      replay = false;
+      previous = body.value;
+      previousChords = chordLayer.copyAnchors();
       dirty = true;
     });
     change();
@@ -194,18 +212,34 @@ class _EditorState extends State<Editor> {
     final flattened = value.renderedBody;
     setState(() {
       _segments = null;
-      body.text = flattened;
+      replay = true;
+      final parsed = ChordLayerDocument.fromInline(flattened);
+      chordLayer.restoreAnchors(parsed.anchors);
+      body.text = parsed.lyrics;
+      replay = false;
+      previous = body.value;
+      previousChords = chordLayer.copyAnchors();
     });
     change();
+  }
+
+  void recordUndo() {
+    undo.add(_EditorSnapshot(body.value, chordLayer.copyAnchors()));
+    if (undo.length > 60) undo.removeAt(0);
+    redo.clear();
   }
 
   void history(bool back) {
     final source = back ? undo : redo;
     if (source.isEmpty) return;
-    (back ? redo : undo).add(body.value);
+    (back ? redo : undo).add(_EditorSnapshot(body.value, chordLayer.copyAnchors()));
+    final snapshot = source.removeLast();
     replay = true;
-    body.value = source.removeLast();
+    chordLayer.restoreAnchors(snapshot.anchors);
+    body.value = snapshot.value;
     replay = false;
+    previous = body.value;
+    previousChords = chordLayer.copyAnchors();
     change();
   }
 
