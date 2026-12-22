@@ -514,7 +514,7 @@ class _EditorState extends State<Editor> {
         rows.add(const SizedBox(height: 12));
         continue;
       }
-      if (RegExp(r'^ *#+ *.+.hasMatch(line)) {
+      if (RegExp(r'^ *#+ *.+$').hasMatch(line)) {
         rows.add(Padding(
           padding: const EdgeInsets.only(top: 8, bottom: 4),
           child: Text(
