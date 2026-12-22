@@ -190,6 +190,8 @@ class _EditorState extends State<Editor> {
     if (!mounted || updated == null) return;
     setState(() {
       _segments = cloneSegments(updated.segments!);
+      undo.clear();
+      redo.clear();
       replay = true;
       final parsed = ChordLayerDocument.fromInline(updated.body);
       chordLayer.setLyrics(parsed.lyrics);
@@ -227,6 +229,8 @@ class _EditorState extends State<Editor> {
     final flattened = value.renderedBody;
     setState(() {
       _segments = null;
+      undo.clear();
+      redo.clear();
       replay = true;
       final parsed = ChordLayerDocument.fromInline(flattened);
       chordLayer.setLyrics(parsed.lyrics);
@@ -554,7 +558,7 @@ class _EditorState extends State<Editor> {
       lineOffset += line.length + 1;
       if (line.trim().isEmpty) {
         final chordOnly = chordLayer.anchors
-            .where((a) => a.offset == offset)
+            .where((a) => a.offset >= offset && a.offset <= offset + line.length)
             .toList();
         rows.add(
           showChords && chordOnly.isNotEmpty
