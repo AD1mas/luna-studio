@@ -50,28 +50,57 @@ class ChordLayerDocument {
   /// the edited range. Anchors in deleted/replaced text are removed; anchors
   /// after it move by the exact UTF-16 length delta. For a pure insertion,
   /// anchors at the insertion point follow the original text to the right.
-  void applyTextEdit(String before, String after) {
+  void applyTextEdit(
+    String before,
+    String after, {
+    int? replacedStart,
+    int? replacedEnd,
+    int? insertedLength,
+  }) {
     if (before == after) return;
     final oldUnits = before.codeUnits;
     final newUnits = after.codeUnits;
     var prefix = 0;
-    final shortest = oldUnits.length < newUnits.length
-        ? oldUnits.length
-        : newUnits.length;
-    while (prefix < shortest && oldUnits[prefix] == newUnits[prefix]) {
-      prefix++;
-    }
+    var oldEnd = 0;
+    var newEnd = 0;
 
-    var suffix = 0;
-    while (suffix < oldUnits.length - prefix &&
-        suffix < newUnits.length - prefix &&
-        oldUnits[oldUnits.length - suffix - 1] ==
-            newUnits[newUnits.length - suffix - 1]) {
-      suffix++;
-    }
+    final start = replacedStart;
+    final end = replacedEnd;
+    final inserted = insertedLength;
+    final exactEdit = start != null &&
+        end != null &&
+        inserted != null &&
+        start >= 0 &&
+        end >= start &&
+        end <= before.length &&
+        inserted >= 0 &&
+        start + inserted <= after.length &&
+        before.substring(0, start) == after.substring(0, start) &&
+        before.substring(end) == after.substring(start + inserted);
 
-    final oldEnd = oldUnits.length - suffix;
-    final newEnd = newUnits.length - suffix;
+    if (exactEdit) {
+      prefix = start;
+      oldEnd = end;
+      newEnd = start + inserted;
+    } else {
+      final shortest = oldUnits.length < newUnits.length
+          ? oldUnits.length
+          : newUnits.length;
+      while (prefix < shortest && oldUnits[prefix] == newUnits[prefix]) {
+        prefix++;
+      }
+
+      var suffix = 0;
+      while (suffix < oldUnits.length - prefix &&
+          suffix < newUnits.length - prefix &&
+          oldUnits[oldUnits.length - suffix - 1] ==
+              newUnits[newUnits.length - suffix - 1]) {
+        suffix++;
+      }
+
+      oldEnd = oldUnits.length - suffix;
+      newEnd = newUnits.length - suffix;
+    }
     final delta = newEnd - oldEnd;
     final moved = <ChordAnchor>[];
     for (final anchor in anchors) {
