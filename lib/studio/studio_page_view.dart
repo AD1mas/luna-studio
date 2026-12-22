@@ -318,9 +318,10 @@ extension _StudioPageView on _StudioState {
                                       ? 'Сховати акорди'
                                       : 'Показати акорди',
                                 ),
-                                onPressed: () => updateState(
-                                  () => showChords = !showChords,
-                                ),
+                                onPressed: () => updateState(() {
+                                  showChords = !showChords;
+                                  if (!showChords) mobileChordExpanded = false;
+                                }),
                               ),
                             ],
                           ),
