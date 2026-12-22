@@ -124,6 +124,9 @@ extension _StudioPageView on _StudioState {
       ),
     );
     final list = song.chords;
+    final chordSummary = showChords
+        ? '   /   ${uniqueChordCountLabel(song.uniqueChordCount)}'
+        : '';
     final tools = list.isEmpty || !showChords ? const SizedBox() : lab(list[pos]);
     final header = ClipRRect(
       borderRadius: BorderRadius.circular(20),
@@ -136,7 +139,7 @@ extension _StudioPageView on _StudioState {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${bpmLabel(song.bpm)}   /   ${song.meterNumerator}/${song.meterDenominator}${showChords ? '   /   ${uniqueChordCountLabel(song.uniqueChordCount)}' : ''}',
+                '${bpmLabel(song.bpm)}   /   ${song.meterNumerator}/${song.meterDenominator}$chordSummary',
                 style: TextStyle(
                   color: accent,
                   fontSize: 11,
