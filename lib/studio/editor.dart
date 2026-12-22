@@ -386,9 +386,13 @@ class _EditorState extends State<Editor> {
 
   void editAtCursor() {
     final at = cursor;
-    final existing = chordLayer.anchors
-        .where((anchor) => anchor.offset == at)
-        .firstOrNull;
+    ChordAnchor? existing;
+    for (final anchor in chordLayer.anchors) {
+      if (anchor.offset == at) {
+        existing = anchor;
+        break;
+      }
+    }
     chooseChord(at, target: existing);
   }
 
