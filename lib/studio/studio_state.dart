@@ -24,6 +24,8 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
   bool busy = false;
   final filter = TextEditingController();
   int current = 0, pos = 0;
+  int? practiceBpm;
+  bool showChords = true;
   bool playing = false, all = false, ready = false, blocked = false;
   String sortMode = 'recent';
   Timer? timer, scrollTimer;
@@ -142,6 +144,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
     scrollControlsVisible = false;
     mobileChordExpanded = false;
     playing = false;
+    practiceBpm = null;
     pos = 0;
     if (page.hasClients) page.jumpTo(0);
     if (neck.hasClients) neck.jumpTo(0);

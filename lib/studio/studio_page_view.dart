@@ -136,7 +136,7 @@ extension _StudioPageView on _StudioState {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${song.bpm} BPM   /   ${song.meterNumerator}/${song.meterDenominator}   /   ${uniqueChordCountLabel(song.uniqueChordCount)}',
+                '${bpmLabel(song.bpm)}   /   ${song.meterNumerator}/${song.meterDenominator}   /   ${uniqueChordCountLabel(song.uniqueChordCount)}',
                 style: TextStyle(
                   color: accent,
                   fontSize: 11,
@@ -317,7 +317,22 @@ extension _StudioPageView on _StudioState {
                                   await save();
                                 },
                               ),
-                              if (capoOf(song.body) > 0)
+                              ActionChip(
+                                avatar: Icon(
+                                  showChords
+                                      ? Icons.visibility
+                                      : Icons.visibility_off,
+                                ),
+                                label: Text(
+                                  showChords
+                                      ? 'Сховати акорди'
+                                      : 'Показати акорди',
+                                ),
+                                onPressed: () => updateState(
+                                  () => showChords = !showChords,
+                                ),
+                              ),
+                              if (capoOf(song.body) > 0
                                 Chip(
                                   label: Text('Капо · ${capoOf(song.body)}'),
                                 ),
@@ -325,12 +340,22 @@ extension _StudioPageView on _StudioState {
                                 updateState(() => song.shift = v);
                                 save();
                               }),
-                              step('BPM', song.bpm, 40, 200, (v) {
-                                if (playing) loop();
-                                updateState(() => song.bpm = v);
-                                if (metronomeOn) startMetronome();
-                                save();
-                              }),
+                              if (song.bpm == null)
+                                OutlinedButton.icon(
+                                  onPressed: editSongTempo,
+                                  icon: const Icon(Icons.speed),
+                                  label: const Text('Задати BPM'),
+                                )
+                              else
+                                step('BPM', song.bpm!, 40, 200, (v) {
+                                  if (playing) loop();
+                                  updateState(() {
+                                    song.bpm = v;
+                                    practiceBpm = null;
+                                  });
+                                  if (metronomeOn) startMetronome(v);
+                                  save();
+                                }),
                               Container(
                                 padding: const EdgeInsets.all(4),
                                 decoration: BoxDecoration(
@@ -418,7 +443,7 @@ extension _StudioPageView on _StudioState {
                       ],
                     ),
                   ),
-                  if (!wide && list.isNotEmpty)
+                  if (!wide && list.isNotEmpty && showChords)
                     Positioned(
                       left: 8,
                       right: 8,
