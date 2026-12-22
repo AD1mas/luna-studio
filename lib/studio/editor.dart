@@ -254,6 +254,18 @@ class _EditorState extends State<Editor> {
   }
 
   void whole(String text) => replace(0, body.text.length, text);
+
+  void setInlineScore(String source) {
+    recordUndo();
+    final parsed = ChordLayerDocument.fromInline(source);
+    replay = true;
+    chordLayer.restoreAnchors(parsed.anchors);
+    body.text = parsed.lyrics;
+    replay = false;
+    previous = body.value;
+    previousChords = chordLayer.copyAnchors();
+    change();
+  }
   void insertLine(String line) {
     final offset = cursor;
     final start = offset == 0 ? 0 : body.text.lastIndexOf('\n', offset - 1) + 1;
@@ -608,6 +620,8 @@ class _EditorState extends State<Editor> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: rows);
   }
   void change() {
+    previous = body.value;
+    previousChords = chordLayer.copyAnchors();
     if (mounted) setState(() => dirty = true);
     timer?.cancel();
     timer = Timer(const Duration(milliseconds: 350), draft);
@@ -885,55 +899,53 @@ class _EditorState extends State<Editor> {
                       maxLines: null,
                       decoration: InputDecoration(
                         labelText: widget.paste
-                            ? 'Встав текст пісні'
+                            ? 'Встав слова пісні'
                             : 'Текст пісні',
                         alignLabelWithHint: true,
-                        hintText: 'Куплет або рядки з акордами…',
+                        hintText: 'Встав сюди слова пісні…',
                       ),
                     ),
                     TextButton.icon(
                       onPressed: body.text.isEmpty
                           ? null
                           : () {
-                              final next = convertScore(body.text);
-                              if (next != body.text) whole(next);
+                              final converted = convertScore(body.text);
+                              if (converted != body.text) setInlineScore(converted);
                             },
                       icon: const Icon(Icons.auto_awesome),
-                      label: const Text('Розпізнати акорди'),
+                      label: const Text('Розпізнати акорди з тексту'),
                     ),
                     Text(
-                      'Постав курсор перед складом і натисни «Акорд». Рядки типу Am, C, F, E можна розпізнати автоматично.',
+                      'Слова — це звичайний текст. Додай акорд біля курсора або торкнися слова в акордовому шарі.',
                       style: TextStyle(color: context.soft),
                     ),
-                    if (token.hasMatch(body.text))
-                      ExpansionTile(
-                        tilePadding: EdgeInsets.zero,
-                        title: const Text('Візуальне розташування акордів'),
-                        subtitle: const Text(
-                          'Додатковий перегляд — текст вище залишається основним редактором.',
-                        ),
-                        children: [
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: ActionChip(
-                              avatar: Icon(
-                                showChords
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                              ),
-                              label: Text(
-                                showChords
-                                    ? 'Сховати акорди'
-                                    : 'Показати акорди',
-                              ),
-                              onPressed: () => setState(
-                                () => showChords = !showChords,
-                              ),
+                    ExpansionTile(
+                      initiallyExpanded: chordLayer.anchors.isNotEmpty,
+                      tilePadding: EdgeInsets.zero,
+                      title: Text('Акордовий шар · ${chordLayer.anchors.length}'),
+                      subtitle: const Text(
+                        'Акорди прив’язані до позицій у словах і не змішуються з текстом.',
+                      ),
+                      children: [
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: ActionChip(
+                            avatar: Icon(
+                              showChords
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                            ),
+                            label: Text(
+                              showChords ? 'Сховати акорди' : 'Показати акорди',
+                            ),
+                            onPressed: () => setState(
+                              () => showChords = !showChords,
                             ),
                           ),
-                          visual(),
-                        ],
-                      ),
+                        ),
+                        visual(),
+                      ],
+                    ),
                   ],
                   if (token
                       .allMatches(body.text)
