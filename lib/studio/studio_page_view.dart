@@ -337,7 +337,7 @@ extension _StudioPageView on _StudioState {
                               runSpacing: 10,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                if (list.isNotEmpty)
+                                if (list.isNotEmpty && showChords)
                                   FilledButton.tonalIcon(
                                     icon: Icon(
                                       lib.muted
@@ -359,11 +359,11 @@ extension _StudioPageView on _StudioState {
                                       await save();
                                     },
                                   ),
-                                if (capoOf(song.body) > 0)
+                                if (showChords && capoOf(song.body) > 0)
                                   Chip(
                                     label: Text('Капо · ${capoOf(song.body)}'),
                                   ),
-                                if (list.isNotEmpty)
+                                if (list.isNotEmpty && showChords)
                                   step('Тон', song.shift, -12, 12, (v) {
                                     updateState(() => song.shift = v);
                                     save();
