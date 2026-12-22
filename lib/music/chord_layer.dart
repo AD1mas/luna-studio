@@ -82,9 +82,9 @@ class ChordLayerDocument {
         before.substring(end) == after.substring(start + inserted);
 
     if (exactEdit) {
-      prefix = start!;
-      oldEnd = end!;
-      newEnd = start! + inserted!;
+      prefix = start;
+      oldEnd = end;
+      newEnd = start + inserted;
     } else {
       final shortest = oldUnits.length < newUnits.length
           ? oldUnits.length
