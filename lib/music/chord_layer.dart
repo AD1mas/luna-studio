@@ -48,9 +48,10 @@ class ChordLayerDocument {
 
   /// Reconcile a normal text-field edit with existing chord positions.
   ///
-  /// Flutter reports the complete new value. The common prefix/suffix isolate
-  /// the edited range. Anchors in deleted/replaced text are removed; anchors
-  /// after it move by the exact UTF-16 length delta. For a pure insertion,
+  /// Flutter reports the complete new value and the previous selection gives
+  /// the exact edit range when possible. A prefix/suffix diff is the fallback.
+  /// Anchors in deleted/replaced text are removed; anchors after it move by the
+  /// exact UTF-16 length delta. For a pure insertion,
   /// anchors at the insertion point follow the original text to the right.
   void applyTextEdit(
     String before,
