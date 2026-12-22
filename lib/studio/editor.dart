@@ -940,7 +940,12 @@ class _EditorState extends State<Editor> {
                           ? null
                           : () {
                               final converted = convertScore(body.text);
-                              if (converted != body.text) setInlineScore(converted);
+                              final hasInlineChords = token.allMatches(body.text).any(
+                                (match) => Chord.parse(match[1]!) != null,
+                              );
+                              if (converted != body.text || hasInlineChords) {
+                                setInlineScore(converted);
+                              }
                             },
                       icon: const Icon(Icons.auto_awesome),
                       label: const Text('Розпізнати акорди з тексту'),
