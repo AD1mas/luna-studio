@@ -33,6 +33,8 @@ class ChordLayerDocument {
     return ChordLayerDocument._(text.toString(), anchors);
   }
 
+  void setLyrics(String value) => lyrics = value;
+
   List<ChordAnchor> copyAnchors() => [
     for (final anchor in anchors) ChordAnchor(anchor.offset, anchor.chord),
   ];
