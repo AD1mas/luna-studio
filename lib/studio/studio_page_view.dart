@@ -356,6 +356,17 @@ extension _StudioPageView on _StudioState {
                                     updateState(() => song.shift = v);
                                     save();
                                   }),
+                                OutlinedButton.icon(
+                                  onPressed: () {
+                                    ensurePlaybackBpm(force: true);
+                                  },
+                                  icon: const Icon(Icons.speed),
+                                  label: Text(
+                                    practiceBpm == null
+                                        ? 'Темп репетиції'
+                                        : 'Репетиція · ${practiceBpm} BPM',
+                                  ),
+                                ),
                                 if (song.bpm == null)
                                   OutlinedButton.icon(
                                     onPressed: editSongTempo,

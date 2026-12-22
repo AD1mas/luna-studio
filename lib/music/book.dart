@@ -10,7 +10,7 @@ const songGenreLabels = <String, String>{
 
 String songGenreLabel(String? genre) => songGenreLabels[genre] ?? 'Не задано';
 
-String bpmLabel(int? bpm) => bpm == null ? 'Темп не задано' : '$bpm BPM';
+String bpmLabel(int? bpm) => bpm == null ? 'Темп не вказано' : '$bpm BPM';
 
 class Song {
   String title, body, memo;

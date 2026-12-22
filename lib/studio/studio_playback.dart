@@ -3,22 +3,30 @@ part of 'studio.dart';
 extension _StudioPlayback on _StudioState {
   int? get playbackBpm => practiceBpm ?? song.bpm;
 
-  Future<int?> ensurePlaybackBpm() async {
+  Future<int?> ensurePlaybackBpm({bool force = false}) async {
     final currentTempo = playbackBpm;
-    if (currentTempo != null) return currentTempo;
-    final controller = TextEditingController(text: '100');
+    if (currentTempo != null && !force) return currentTempo;
+    final controller = TextEditingController(
+      text: (currentTempo ?? 100).toString(),
+    );
     String? error;
     final selected = await showDialog<int>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, updateDialog) => AlertDialog(
-          title: const Text('Тимчасовий темп репетиції'),
+          title: Text(
+            song.bpm == null
+                ? 'Тимчасовий темп репетиції'
+                : 'Темп цієї репетиції',
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Цей темп потрібен лише для метронома й автоматичного переходу між акордами. BPM самої пісні залишиться невизначеним.',
+              Text(
+                song.bpm == null
+                    ? 'Цей темп потрібен лише для метронома й автоматичного переходу між акордами. BPM самої пісні залишиться невизначеним.'
+                    : 'Це тимчасова швидкість для поточної репетиції. Збережений темп пісні не зміниться.',
               ),
               const SizedBox(height: 12),
               TextField(
@@ -38,6 +46,11 @@ extension _StudioPlayback on _StudioState {
               onPressed: () => Navigator.pop(ctx),
               child: const Text('Не зараз'),
             ),
+            if (song.bpm != null)
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, -1),
+                child: const Text('Темп пісні'),
+              ),
             FilledButton(
               onPressed: () {
                 final value = int.tryParse(controller.text.trim());
@@ -57,6 +70,10 @@ extension _StudioPlayback on _StudioState {
     );
     controller.dispose();
     if (selected == null || !mounted) return null;
+    if (selected < 0) {
+      updateState(() => practiceBpm = null);
+      return song.bpm;
+    }
     updateState(() => practiceBpm = selected);
     return selected;
   }
