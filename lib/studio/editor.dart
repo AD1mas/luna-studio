@@ -251,6 +251,7 @@ class _EditorState extends State<Editor> {
     (back ? redo : undo).add(_EditorSnapshot(body.value, chordLayer.copyAnchors()));
     final snapshot = source.removeLast();
     replay = true;
+    chordLayer.setLyrics(snapshot.value.text);
     chordLayer.restoreAnchors(snapshot.anchors);
     body.value = snapshot.value;
     replay = false;
