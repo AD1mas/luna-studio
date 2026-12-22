@@ -124,7 +124,7 @@ extension _StudioPageView on _StudioState {
       ),
     );
     final list = song.chords;
-    final tools = list.isEmpty ? const SizedBox() : lab(list[pos]);
+    final tools = list.isEmpty || !showChords ? const SizedBox() : lab(list[pos]);
     final header = ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: CustomPaint(
@@ -155,16 +155,24 @@ extension _StudioPageView on _StudioState {
                 ),
               ),
               const SizedBox(height: 8),
-              Text(
-                list.isEmpty
-                    ? 'Без акордів'
-                    : list.map((c) => c.label).toSet().join('   •   '),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  shadows: [Shadow(color: ink, blurRadius: 6)],
+              if (list.isEmpty)
+                const Text(
+                  'Без акордів',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    shadows: [Shadow(color: ink, blurRadius: 6)],
+                  ),
+                )
+              else if (showChords)
+                Text(
+                  list.map((c) => c.label).toSet().join('   •   '),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    shadows: [Shadow(color: ink, blurRadius: 6)],
+                  ),
                 ),
-              ),
               if (song.rhythmPattern.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
