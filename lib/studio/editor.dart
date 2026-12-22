@@ -133,7 +133,21 @@ class _EditorState extends State<Editor> {
         undo.add(_EditorSnapshot(previous, previousChords));
         if (undo.length > 60) undo.removeAt(0);
         redo.clear();
-        chordLayer.applyTextEdit(previous.text, body.text);
+        if (previous.selection.isValid && body.selection.isValid) {
+          final start = previous.selection.start;
+          final end = previous.selection.end;
+          final insertedLength =
+              body.text.length - (previous.text.length - (end - start));
+          chordLayer.applyTextEdit(
+            previous.text,
+            body.text,
+            replacedStart: start,
+            replacedEnd: end,
+            insertedLength: insertedLength,
+          );
+        } else {
+          chordLayer.applyTextEdit(previous.text, body.text);
+        }
       }
       previous = body.value;
       previousChords = chordLayer.copyAnchors();
