@@ -136,7 +136,7 @@ extension _StudioPageView on _StudioState {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${bpmLabel(song.bpm)}   /   ${song.meterNumerator}/${song.meterDenominator}   /   ${uniqueChordCountLabel(song.uniqueChordCount)}',
+                '${bpmLabel(song.bpm)}   /   ${song.meterNumerator}/${song.meterDenominator}${showChords ? '   /   ${uniqueChordCountLabel(song.uniqueChordCount)}' : ''}',
                 style: TextStyle(
                   color: accent,
                   fontSize: 11,
