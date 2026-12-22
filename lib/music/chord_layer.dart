@@ -1,0 +1,149 @@
+import 'music.dart';
+
+/// An editor-only chord event anchored to a UTF-16 offset in plain lyrics.
+///
+/// Songs continue to serialize as the legacy inline [Am] notation. This
+/// document keeps the editing surface separate without changing the stored
+/// Song schema or breaking older imports, exports, sync, and playback.
+class ChordAnchor {
+  final int offset;
+  final String chord;
+
+  const ChordAnchor(this.offset, this.chord);
+}
+
+class ChordLayerDocument {
+  String lyrics;
+  final List<ChordAnchor> anchors;
+
+  ChordLayerDocument._(this.lyrics, this.anchors);
+
+  factory ChordLayerDocument.fromInline(String source) {
+    final text = StringBuffer();
+    final anchors = <ChordAnchor>[];
+    var cursor = 0;
+    for (final match in token.allMatches(source)) {
+      final chord = match[1]!.trim();
+      if (Chord.parse(chord) == null) continue;
+      text.write(source.substring(cursor, match.start));
+      anchors.add(ChordAnchor(text.length, chord));
+      cursor = match.end;
+    }
+    text.write(source.substring(cursor));
+    return ChordLayerDocument._(text.toString(), anchors);
+  }
+
+  List<ChordAnchor> copyAnchors() => [
+    for (final anchor in anchors) ChordAnchor(anchor.offset, anchor.chord),
+  ];
+
+  void restoreAnchors(Iterable<ChordAnchor> snapshot) {
+    anchors
+      ..clear()
+      ..addAll(snapshot.map((a) => ChordAnchor(a.offset, a.chord)));
+    _sort();
+  }
+
+  /// Reconcile a normal text-field edit with existing chord positions.
+  ///
+  /// Flutter reports the complete new value. The common prefix/suffix isolate
+  /// the edited range. Anchors in deleted/replaced text are removed; anchors
+  /// after it move by the exact UTF-16 length delta. For a pure insertion,
+  /// anchors at the insertion point follow the original text to the right.
+  void applyTextEdit(String before, String after) {
+    if (before == after) return;
+    final oldUnits = before.codeUnits;
+    final newUnits = after.codeUnits;
+    var prefix = 0;
+    final shortest = oldUnits.length < newUnits.length
+        ? oldUnits.length
+        : newUnits.length;
+    while (prefix < shortest && oldUnits[prefix] == newUnits[prefix]) {
+      prefix++;
+    }
+
+    var suffix = 0;
+    while (suffix < oldUnits.length - prefix &&
+        suffix < newUnits.length - prefix &&
+        oldUnits[oldUnits.length - suffix - 1] ==
+            newUnits[newUnits.length - suffix - 1]) {
+      suffix++;
+    }
+
+    final oldEnd = oldUnits.length - suffix;
+    final newEnd = newUnits.length - suffix;
+    final delta = newEnd - oldEnd;
+    final moved = <ChordAnchor>[];
+    for (final anchor in anchors) {
+      if (anchor.offset < prefix) {
+        moved.add(anchor);
+      } else if (anchor.offset >= oldEnd) {
+        moved.add(
+          ChordAnchor(
+            (anchor.offset + delta).clamp(0, newUnits.length),
+            anchor.chord,
+          ),
+        );
+      }
+      // Anchors inside replaced text are deliberately discarded. Undo
+      // snapshots restore them if the user reverses the text edit.
+    }
+    lyrics = after;
+    anchors
+      ..clear()
+      ..addAll(moved);
+    _sort();
+  }
+
+  void add(int offset, String chord) {
+    final clean = chord.trim();
+    if (Chord.parse(clean) == null) return;
+    anchors.add(ChordAnchor(offset.clamp(0, lyrics.length), clean));
+    _sort();
+  }
+
+  void update(ChordAnchor target, String chord) {
+    final index = anchors.indexWhere((item) => identical(item, target));
+    if (index < 0) return;
+    final clean = chord.trim();
+    if (clean.isEmpty) {
+      anchors.removeAt(index);
+    } else if (Chord.parse(clean) != null) {
+      anchors[index] = ChordAnchor(target.offset, clean);
+    }
+    _sort();
+  }
+
+  void remove(ChordAnchor target) {
+    anchors.removeWhere((item) => identical(item, target));
+  }
+
+  void move(ChordAnchor target, int offset) {
+    final index = anchors.indexWhere((item) => identical(item, target));
+    if (index < 0) return;
+    anchors[index] = ChordAnchor(
+      offset.clamp(0, lyrics.length),
+      target.chord,
+    );
+    _sort();
+  }
+
+  String toInline([String? currentLyrics]) {
+    final source = currentLyrics ?? lyrics;
+    final ordered = anchors
+        .where((a) => a.offset >= 0 && a.offset <= source.length)
+        .toList()
+      ..sort((a, b) => a.offset.compareTo(b.offset));
+    final result = StringBuffer();
+    var cursor = 0;
+    for (final anchor in ordered) {
+      result.write(source.substring(cursor, anchor.offset));
+      result.write('[${anchor.chord}]');
+      cursor = anchor.offset;
+    }
+    result.write(source.substring(cursor));
+    return result.toString();
+  }
+
+  void _sort() => anchors.sort((a, b) => a.offset.compareTo(b.offset));
+}
