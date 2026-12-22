@@ -76,7 +76,7 @@ class _EditorState extends State<Editor> {
     segments: _segments,
   );
   final focus = FocusNode();
-  bool preview = false;
+  bool preview = false, showChords = true;
   final undo = <TextEditingValue>[], redo = <TextEditingValue>[];
   late TextEditingValue previous = body.value;
   bool replay = false;
@@ -103,7 +103,33 @@ class _EditorState extends State<Editor> {
 
   Future<void> openSegments() async {
     final source = value;
-    if (!source.usesSegments) source.enableSegments();
+    if (!source.usesSegments) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Увімкнути повторювані частини?'),
+          content: const Text(
+            'Це необов’язковий режим для композицій зі спільними куплетами або приспівами. '
+            'Звичайний текст буде перетворено на структуру, а повністю однакові блоки '
+            'можуть стати спільними повторами. У цьому режимі звичайне редагування тексту '
+            'та його undo/redo недоступні. Повернутися до тексту можна, але зв’язки повторів '
+            'будуть втрачені. Для простого збереження або виконання пісні це не потрібно.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Не зараз'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Продовжити'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      source.enableSegments();
+    }
     final updated = await Navigator.push<Song>(
       context,
       MaterialPageRoute(builder: (_) => SongSegmentsEditor(song: source)),
@@ -464,23 +490,25 @@ class _EditorState extends State<Editor> {
             if (line.trim().isEmpty) const SizedBox(height: 16),
             for (final m in RegExp(r'\[[^\]]*\]|[^\s\[]+|\[').allMatches(line))
               if (token.hasMatch(m[0]!))
-                LongPressDraggable<(int, int)>(
-                  data: (offset + m.start, offset + m.end),
-                  feedback: Material(
-                    color: Colors.transparent,
-                    child: Chip(label: Text(m[0]!)),
-                  ),
-                  child: ActionChip(
-                    label: Text(
-                      readableNotes(m[0]!.substring(1, m[0]!.length - 1)),
-                    ),
-                    onPressed: () => chooseChord(
-                      offset + m.start,
-                      end: offset + m.end,
-                      name: m[0]!.substring(1, m[0]!.length - 1),
-                    ),
-                  ),
-                )
+                (showChords
+                    ? LongPressDraggable<(int, int)>(
+                        data: (offset + m.start, offset + m.end),
+                        feedback: Material(
+                          color: Colors.transparent,
+                          child: Chip(label: Text(m[0]!)),
+                        ),
+                        child: ActionChip(
+                          label: Text(
+                            readableNotes(m[0]!.substring(1, m[0]!.length - 1)),
+                          ),
+                          onPressed: () => chooseChord(
+                            offset + m.start,
+                            end: offset + m.end,
+                            name: m[0]!.substring(1, m[0]!.length - 1),
+                          ),
+                        ),
+                      )
+                    : const SizedBox.shrink())
               else
                 DragTarget<(int, int)>(
                   onAcceptWithDetails: (details) {
@@ -742,11 +770,24 @@ class _EditorState extends State<Editor> {
                         ),
                         label: Text(
                           _segments == null
-                              ? 'Структура'
-                              : 'Сегменти · ${_segments!['order'].length}',
+                              ? 'Повтори · опційно'
+                              : 'Частини · ${_segments!['order'].length}',
                         ),
                         onPressed: openSegments,
                       ),
+                      if (preview && _segments == null)
+                        ActionChip(
+                          avatar: Icon(
+                            showChords
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                          ),
+                          label: Text(
+                            showChords ? 'Сховати акорди' : 'Показати акорди',
+                          ),
+                          onPressed: () =>
+                              setState(() => showChords = !showChords),
+                        ),
                       if (!preview && _segments == null) ...[
                         ActionChip(
                           avatar: const Icon(Icons.add),
@@ -818,8 +859,10 @@ class _EditorState extends State<Editor> {
                       body.text.isEmpty ? 'Порожня композиція' : body.text,
                     ),
                   ] else if (preview) ...[
-                    const Text(
-                      'Натисни слово, щоб додати акорд, або акорд, щоб змінити його. Затисни акорд, щоб перетягнути.',
+                    Text(
+                      showChords
+                          ? 'Натисни слово, щоб додати акорд, або акорд, щоб змінити його. Затисни акорд, щоб перетягнути.'
+                          : 'Показано лише слова. Акорди залишаються в пісні — увімкни їх знову, щоб переглянути або редагувати.',
                     ),
                     const SizedBox(height: 10),
                     visual(),
