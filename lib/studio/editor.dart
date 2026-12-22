@@ -25,7 +25,31 @@ class ScoreController extends TextEditingController {
         style: style,
         withComposing: withComposing,
       );
-    return TextSpan(style: style, text: readableNotes(text));
+    final colors = Theme.of(context).colorScheme;
+    final spans = <InlineSpan>[];
+    var cursor = 0;
+    for (final match in token.allMatches(text)) {
+      if (match.start > cursor) {
+        spans.add(
+          TextSpan(text: readableNotes(text.substring(cursor, match.start))),
+        );
+      }
+      final valid = Chord.parse(match[1]!) != null;
+      spans.add(
+        TextSpan(
+          text: readableNotes(match[0]!),
+          style: style?.copyWith(
+            color: valid ? colors.primary : colors.error,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      );
+      cursor = match.end;
+    }
+    if (cursor < text.length) {
+      spans.add(TextSpan(text: readableNotes(text.substring(cursor))));
+    }
+    return TextSpan(style: style, children: spans);
   }
 }
 
@@ -49,7 +73,8 @@ class Editor extends StatefulWidget {
 class _EditorState extends State<Editor> {
   late final title = TextEditingController(text: widget.song.title),
       body = ScoreController(text: widget.song.body),
-      memo = TextEditingController(text: widget.song.memo);
+      memo = TextEditingController(text: widget.song.memo),
+      bpm = TextEditingController(text: widget.song.bpm?.toString() ?? '');
   final key = GlobalKey<FormState>();
   Timer? timer;
   bool dirty = false, failed = false, leaving = false;
@@ -64,7 +89,9 @@ class _EditorState extends State<Editor> {
     body.text,
     memo.text,
     shift: widget.song.shift,
-    bpm: widget.song.bpm,
+    bpm: bpm.text.trim().isEmpty
+        ? null
+        : int.tryParse(bpm.text.trim()) ?? widget.song.bpm,
     meterNumerator: widget.song.meterNumerator,
     meterDenominator: widget.song.meterDenominator,
     rhythmType: widget.song.rhythmType,
@@ -76,7 +103,7 @@ class _EditorState extends State<Editor> {
     segments: _segments,
   );
   final focus = FocusNode();
-  bool preview = false, showChords = true;
+  bool showChords = true;
   final undo = <TextEditingValue>[], redo = <TextEditingValue>[];
   late TextEditingValue previous = body.value;
   bool replay = false;
@@ -679,6 +706,7 @@ class _EditorState extends State<Editor> {
     title.dispose();
     body.dispose();
     memo.dispose();
+    bpm.dispose();
     super.dispose();
   }
 
@@ -736,59 +764,12 @@ class _EditorState extends State<Editor> {
                     decoration: const InputDecoration(labelText: 'Назва пісні'),
                   ),
                   const SizedBox(height: 20),
-                  SegmentedButton<bool>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(
-                        value: false,
-                        label: Text('Текст'),
-                        icon: Icon(Icons.edit_outlined),
-                      ),
-                      ButtonSegment(
-                        value: true,
-                        label: Text('Акорди'),
-                        icon: Icon(Icons.music_note_outlined),
-                      ),
-                    ],
-                    selected: {preview},
-                    onSelectionChanged: (v) {
-                      focus.unfocus();
-                      setState(() => preview = v.first);
-                    },
-                  ),
-                  const SizedBox(height: 10),
                   Wrap(
                     spacing: 6,
                     runSpacing: 4,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      ActionChip(
-                        avatar: Icon(
-                          _segments == null
-                              ? Icons.account_tree_outlined
-                              : Icons.queue_music,
-                        ),
-                        label: Text(
-                          _segments == null
-                              ? 'Повтори · опційно'
-                              : 'Частини · ${_segments!['order'].length}',
-                        ),
-                        onPressed: openSegments,
-                      ),
-                      if (preview && _segments == null)
-                        ActionChip(
-                          avatar: Icon(
-                            showChords
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                          ),
-                          label: Text(
-                            showChords ? 'Сховати акорди' : 'Показати акорди',
-                          ),
-                          onPressed: () =>
-                              setState(() => showChords = !showChords),
-                        ),
-                      if (!preview && _segments == null) ...[
+                      if (_segments == null) ...[
                         ActionChip(
                           avatar: const Icon(Icons.add),
                           label: const Text('Акорд'),
@@ -858,14 +839,6 @@ class _EditorState extends State<Editor> {
                     SelectableText(
                       body.text.isEmpty ? 'Порожня композиція' : body.text,
                     ),
-                  ] else if (preview) ...[
-                    Text(
-                      showChords
-                          ? 'Натисни слово, щоб додати акорд, або акорд, щоб змінити його. Затисни акорд, щоб перетягнути.'
-                          : 'Показано лише слова. Акорди залишаються в пісні — увімкни їх знову, щоб переглянути або редагувати.',
-                    ),
-                    const SizedBox(height: 10),
-                    visual(),
                   ] else ...[
                     TextFormField(
                       controller: body,
@@ -887,7 +860,6 @@ class _EditorState extends State<Editor> {
                           : () {
                               final next = convertScore(body.text);
                               if (next != body.text) whole(next);
-                              setState(() => preview = true);
                             },
                       icon: const Icon(Icons.auto_awesome),
                       label: const Text('Розпізнати акорди'),
@@ -896,6 +868,35 @@ class _EditorState extends State<Editor> {
                       'Постав курсор перед складом і натисни «Акорд». Рядки типу Am, C, F, E можна розпізнати автоматично.',
                       style: TextStyle(color: context.soft),
                     ),
+                    if (token.hasMatch(body.text))
+                      ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        title: const Text('Візуальне розташування акордів'),
+                        subtitle: const Text(
+                          'Додатковий перегляд — текст вище залишається основним редактором.',
+                        ),
+                        children: [
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: ActionChip(
+                              avatar: Icon(
+                                showChords
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
+                              label: Text(
+                                showChords
+                                    ? 'Сховати акорди'
+                                    : 'Показати акорди',
+                              ),
+                              onPressed: () => setState(
+                                () => showChords = !showChords,
+                              ),
+                            ),
+                          ),
+                          visual(),
+                        ],
+                      ),
                   ],
                   if (token
                       .allMatches(body.text)
@@ -904,144 +905,69 @@ class _EditorState extends State<Editor> {
                       'Не розпізнано · ${token.allMatches(body.text).where((m) => Chord.parse(m[1]!) == null).map((m) => m[0]).toSet().join(' ')}. Залишаю як текст.',
                       style: TextStyle(color: context.colors.error),
                     ),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Жанр пісні'),
-                          const SizedBox(height: 6),
-                          DropdownButtonFormField<String?>(
-                            key: ValueKey('song-genre-$selectedGenre'),
-                            initialValue: selectedGenre,
-                            isExpanded: true,
-                            decoration: const InputDecoration(
-                              isDense: true,
-                              labelText: 'Жанр',
-                            ),
-                            hint: const Text('Не задано'),
-                            items: [
-                              const DropdownMenuItem<String?>(
-                                value: null,
-                                child: Text('Не задано'),
-                              ),
-                              for (final entry in songGenreLabels.entries)
-                                DropdownMenuItem<String?>(
-                                  value: entry.key,
-                                  child: Text(entry.value),
-                                ),
-                            ],
-                            onChanged: (value) {
-                              setState(() => selectedGenre = value);
-                              change();
-                            },
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    title: const Text('Додатково'),
+                    subtitle: const Text(
+                      'Темп, жанр, тональність, нотатки та повтори — усе необов’язково.',
+                    ),
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        child: TextFormField(
+                          controller: bpm,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'Темп пісні · BPM',
+                            helperText: 'Не знаєш темп — залиш порожнім.',
                           ),
-                          const SizedBox(height: 14),
-                          const Text('Тональність пісні'),
-                          const SizedBox(height: 4),
-                          Text(
-                            selectedKeyRoot == null
-                                ? 'Автоматичний контекст · тональність не зафіксована'
-                                : 'Вручну задана тональність',
-                            style: TextStyle(color: context.soft),
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: DropdownButtonFormField<int>(
-                                  key: ValueKey(
-                                    'song-key-root-$selectedKeyRoot',
-                                  ),
-                                  initialValue: selectedKeyRoot ?? -1,
-                                  isExpanded: true,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Тоніка',
-                                  ),
-                                  items: [
-                                    const DropdownMenuItem(
-                                      value: -1,
-                                      child: Text('Автоматично'),
-                                    ),
-                                    for (var i = 0; i < notes.length; i++)
-                                      DropdownMenuItem(
-                                        value: i,
-                                        child: Text(notes[i]),
-                                      ),
-                                  ],
-                                  onChanged: (value) {
-                                    setState(() {
-                                      selectedKeyRoot =
-                                          value == null || value < 0
-                                          ? null
-                                          : value;
-                                      if (selectedKeyRoot == null) {
-                                        selectedKeyMode = null;
-                                      } else {
-                                        selectedKeyMode ??= MusicalMode.major;
-                                      }
-                                    });
-                                    change();
-                                  },
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: DropdownButtonFormField<MusicalMode>(
-                                  key: ValueKey(
-                                    'song-key-mode-$selectedKeyMode',
-                                  ),
-                                  initialValue:
-                                      selectedKeyMode ?? MusicalMode.major,
-                                  isExpanded: true,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Лад',
-                                  ),
-                                  items: const [
-                                    DropdownMenuItem(
-                                      value: MusicalMode.major,
-                                      child: Text('Мажор'),
-                                    ),
-                                    DropdownMenuItem(
-                                      value: MusicalMode.minor,
-                                      child: Text('Мінор'),
-                                    ),
-                                  ],
-                                  onChanged: selectedKeyRoot == null
-                                      ? null
-                                      : (value) {
-                                          setState(
-                                            () => selectedKeyMode = value,
-                                          );
-                                          change();
-                                        },
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (selectedKeyRoot == null &&
-                              keySuggestions.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              'Попередня оцінка за акордами: '
-                              '${notes[keySuggestions.first.root]} '
-                              '${keySuggestions.first.mode == MusicalMode.major ? 'мажор' : 'мінор'}',
-                              style: TextStyle(color: context.soft),
-                            ),
-                          ],
-                        ],
+                          validator: (raw) {
+                            final value = raw?.trim() ?? '';
+                            if (value.isEmpty) return null;
+                            final parsed = int.tryParse(value);
+                            if (parsed == null || parsed < 40 || parsed > 200) {
+                              return 'Вкажи 40–200 або залиш порожнім.';
+                            }
+                            return null;
+                          },
+                        ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  TextFormField(
-                    controller: memo,
-                    minLines: 2,
-                    maxLines: null,
-                    decoration: const InputDecoration(
-                      labelText: 'Нотатки до пісні',
-                    ),
+                      if (_segments == null)
+                        ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                          ),
+                          leading: const Icon(Icons.repeat),
+                          title: const Text('Повторювані частини'),
+                          subtitle: const Text(
+                            'Можна залишити звичайний текст — це не обов’язково.',
+                          ),
+                          trailing: TextButton(
+                            onPressed: openSegments,
+                            child: const Text('Налаштувати'),
+                          ),
+                        )
+                      else
+                        ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                          ),
+                          leading: const Icon(Icons.queue_music),
+                          title: Text(
+                            'Частини · ${_segments!['order'].length}',
+                          ),
+                          trailing: TextButton(
+                            onPressed: openSegments,
+                            child: const Text('Редагувати'),
+                          ),
+                        ),
+                      $cardBlock
+                      const SizedBox(height: 12),
+                      $memoBlock
+                    ],
                   ),
                 ],
               ),
