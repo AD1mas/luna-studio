@@ -500,120 +500,109 @@ class _EditorState extends State<Editor> {
   }
 
   Widget visual() {
+    final lines = body.text.split('\\n');
+    var lineOffset = 0;
     final rows = <Widget>[];
-    int index = 0;
-    final text = body.text;
-    final headers = RegExp(
-      r'^ *#+ *[^\[\]\n]+$',
-      multiLine: true,
-    ).allMatches(text).map((m) => m.start).toList();
-    for (final line in text.split('\n')) {
-      final offset = index;
-      index += line.length + 1;
-      final part = headers.indexOf(offset);
-      if (part >= 0) {
-        final end = part + 1 < headers.length ? headers[part + 1] : text.length;
-        final block = text.substring(offset, end);
-        rows.add(
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                line.replaceFirst(RegExp(r'^ *#+ *'), ''),
-                style: TextStyle(
-                  color: context.sea,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              IconButton(
-                tooltip: 'Дублювати частину',
-                onPressed: () => replace(
-                  end,
-                  end,
-                  '${block.endsWith('\n') ? '' : '\n'}$block',
-                ),
-                icon: const Icon(Icons.copy_outlined),
-              ),
-              if (part > 0)
-                IconButton(
-                  tooltip: 'Перемістити вище',
-                  onPressed: () {
-                    final start = headers[part - 1];
-                    final prior = text.substring(start, offset);
-                    replace(start, end, '${block.trimRight()}\n$prior');
-                  },
-                  icon: const Icon(Icons.arrow_upward),
-                ),
-            ],
+    for (final line in lines) {
+      final offset = lineOffset;
+      lineOffset += line.length + 1;
+      if (line.trim().isEmpty) {
+        rows.add(const SizedBox(height: 12));
+        continue;
+      }
+      if (RegExp(r'^ *#+ *[^\\[\\]\\n]+$').hasMatch(line)) {
+        rows.add(Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 4),
+          child: Text(
+            line.replaceFirst(RegExp(r'^ *#+ *'), ''),
+            style: TextStyle(color: context.sea, fontWeight: FontWeight.bold),
           ),
-        );
+        ));
         continue;
       }
       if (capoLine.hasMatch(line)) {
-        rows.add(Text('Капо · ${capoOf(line)}'));
+        rows.add(Text('Капо · ' + capoOf(line).toString()));
         continue;
       }
-      rows.add(
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 4,
-          children: [
-            if (line.trim().isEmpty) const SizedBox(height: 16),
-            for (final m in RegExp(r'\[[^\]]*\]|[^\s\[]+|\[').allMatches(line))
-              if (token.hasMatch(m[0]!))
-                (showChords
-                    ? LongPressDraggable<(int, int)>(
-                        data: (offset + m.start, offset + m.end),
+      final words = RegExp(r'\\S+').allMatches(line).toList();
+      final lineAnchors = chordLayer.anchors
+          .where((a) => a.offset >= offset && a.offset <= offset + line.length)
+          .toList();
+      final assigned = <ChordAnchor>{};
+      final wordWidgets = <Widget>[];
+      for (var i = 0; i < words.length; i++) {
+        final word = words[i];
+        final lower = i == 0 ? 0 : words[i - 1].end;
+        final upper = word.end;
+        final anchors = lineAnchors.where((a) =>
+          !assigned.contains(a) &&
+          a.offset >= offset + lower &&
+          (i == words.length - 1 ? a.offset <= offset + upper : a.offset < offset + upper)
+        ).toList();
+        assigned.addAll(anchors);
+        wordWidgets.add(DragTarget<ChordAnchor>(
+          onAcceptWithDetails: (details) {
+            recordUndo();
+            chordLayer.move(details.data, offset + word.start);
+            change();
+          },
+          builder: (ctx, candidates, _) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (showChords && anchors.isNotEmpty)
+                Wrap(
+                  spacing: 3,
+                  runSpacing: 2,
+                  children: [
+                    for (final anchor in anchors)
+                      LongPressDraggable<ChordAnchor>(
+                        data: anchor,
                         feedback: Material(
                           color: Colors.transparent,
-                          child: Chip(label: Text(m[0]!)),
+                          child: Chip(label: Text(anchor.chord)),
                         ),
                         child: ActionChip(
-                          label: Text(
-                            readableNotes(m[0]!.substring(1, m[0]!.length - 1)),
-                          ),
-                          onPressed: () => chooseChord(
-                            offset + m.start,
-                            end: offset + m.end,
-                            name: m[0]!.substring(1, m[0]!.length - 1),
-                          ),
-                        ),
-                      )
-                    : const SizedBox.shrink())
-              else
-                DragTarget<(int, int)>(
-                  onAcceptWithDetails: (details) {
-                    final (start, end) = details.data;
-                    final marker = text.substring(start, end);
-                    final to = offset + m.start;
-                    final at = to >= end ? to - marker.length : to;
-                    whole(
-                      text
-                          .replaceRange(start, end, '')
-                          .replaceRange(at, at, marker),
-                    );
-                  },
-                  builder: (ctx, candidates, _) => InkWell(
-                    onTap: () => chooseChord(offset + m.start),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: Text(
-                        m[0]!,
-                        style: TextStyle(
-                          fontSize: 17,
-                          color: candidates.isEmpty ? null : ctx.sea,
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          label: Text(readableNotes(anchor.chord)),
+                          onPressed: () => chooseChord(anchor.offset, target: anchor),
                         ),
                       ),
+                  ],
+                ),
+              InkWell(
+                onTap: () => chooseChord(offset + word.start),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text(
+                    word[0]! + ' ',
+                    style: TextStyle(
+                      fontSize: 17,
+                      color: candidates.isEmpty ? null : ctx.sea,
                     ),
                   ),
                 ),
-          ],
-        ),
-      );
+              ),
+            ],
+          ),
+        ));
+      }
+      final remaining = lineAnchors.where((a) => !assigned.contains(a));
+      if (showChords && remaining.isNotEmpty && wordWidgets.isNotEmpty) {
+        wordWidgets.add(Wrap(children: [
+          for (final anchor in remaining)
+            ActionChip(
+              visualDensity: VisualDensity.compact,
+              label: Text(readableNotes(anchor.chord)),
+              onPressed: () => chooseChord(anchor.offset, target: anchor),
+            ),
+        ]));
+      }
+      rows.add(Wrap(spacing: 2, runSpacing: 8, children: wordWidgets));
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: rows);
   }
-
   void change() {
     if (mounted) setState(() => dirty = true);
     timer?.cancel();
