@@ -478,14 +478,31 @@ extension _StudioPageView on _StudioState {
                                     child: Row(
                                       children: [
                                         const Icon(Icons.music_note),
-                                        const SizedBox(width: 10),
+                                        IconButton(
+                                          tooltip: 'Попередній акорд',
+                                          onPressed: list.length < 2
+                                              ? null
+                                              : () => hit(
+                                                  (pos - 1 + list.length) %
+                                                      list.length,
+                                                ),
+                                          icon: const Icon(Icons.chevron_left),
+                                        ),
                                         Expanded(
                                           child: Text(
                                             'Поточний акорд · ${list[pos.clamp(0, list.length - 1).toInt()].label}',
                                             style: Theme.of(
                                               context,
                                             ).textTheme.titleMedium,
+                                            textAlign: TextAlign.center,
                                           ),
+                                        ),
+                                        IconButton(
+                                          tooltip: 'Наступний акорд',
+                                          onPressed: list.length < 2
+                                              ? null
+                                              : () => hit((pos + 1) % list.length),
+                                          icon: const Icon(Icons.chevron_right),
                                         ),
                                         Icon(
                                           mobileChordExpanded
