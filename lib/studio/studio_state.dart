@@ -29,7 +29,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
   bool playing = false, all = false, ready = false, blocked = false;
   String sortMode = 'recent';
   Timer? timer, scrollTimer;
-  double textScale = 1.0, scrollSpeed = 12;
+  double textScale = 1.0, scrollSpeed = 6;
   bool autoScroll = false, scrollControlsVisible = false;
   bool mobileChordExpanded = false;
   Song get song => songs[current];
