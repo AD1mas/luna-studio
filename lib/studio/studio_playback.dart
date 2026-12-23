@@ -157,7 +157,6 @@ extension _StudioPlayback on _StudioState {
   void hit(int i) {
     final f = fingering(song.chords[i]);
     updateState(() => pos = i);
-    if (performanceMode) followChordInText(i);
     if (!lib.muted)
       sound([
         for (int j = 0; j < 6; j++)
@@ -195,7 +194,6 @@ extension _StudioPlayback on _StudioState {
   }
 
   void toggleAutoScroll() {
-    if (performanceMode) return;
     if (autoScroll) {
       scrollControlsVisible = true;
       stopAutoScroll();
@@ -267,79 +265,10 @@ extension _StudioPlayback on _StudioState {
     startMetronome(tempo);
   }
 
-  Duration chordStepDuration(int tempo) {
-    final compound =
-        song.meterDenominator == 8 &&
-        song.meterNumerator >= 6 &&
-        song.meterNumerator % 3 == 0;
-    final beatsPerBar = compound
-        ? song.meterNumerator ~/ 3
-        : song.meterNumerator;
-    final beatMilliseconds =
-        60000 / tempo * 4 / song.meterDenominator * (compound ? 3 : 1);
-    return Duration(
-      milliseconds: (beatMilliseconds * beatsPerBar)
-          .round()
-          .clamp(1, 60000)
-          .toInt(),
-    );
-  }
-
-  void followChordInText(int index) {
-    if (!performanceMode || index < 0 || index >= chordAnchors.length) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !performanceMode || index >= chordAnchors.length) return;
-      final target = chordAnchors[index].currentContext;
-      if (target == null) return;
-      Scrollable.ensureVisible(
-        target,
-        alignment: .28,
-        duration: const Duration(milliseconds: 320),
-        curve: Curves.easeInOut,
-      );
-    });
-  }
-
-  Future<void> togglePerformanceMode() async {
-    if (playing && performanceMode) {
-      timer?.cancel();
-      updateState(() {
-        playing = false;
-        performanceMode = false;
-      });
-      await player.stop();
-      return;
-    }
-    if (playing) {
-      timer?.cancel();
-      updateState(() => playing = false);
-      await player.stop();
-    }
-    if (song.chords.isEmpty) return;
-    final tempo = await ensurePlaybackBpm();
-    if (!mounted || tempo == null) return;
-    stopAutoScroll();
-    updateState(() {
-      playing = true;
-      performanceMode = true;
-      scrollControlsVisible = false;
-    });
-    hit(pos);
-    timer = Timer.periodic(chordStepDuration(tempo), (_) {
-      if (!mounted || !playing || !performanceMode || song.chords.isEmpty) {
-        return;
-      }
-      hit((pos + 1) % song.chords.length);
-    });
-  }
-
   Future<void> loop() async {
     if (playing) {
       timer?.cancel();
-      updateState(() {
-        playing = false;
-        performanceMode = false;
-      });
+      updateState(() => playing = false);
       await player.stop();
       stopAutoScroll();
       return;
@@ -348,13 +277,10 @@ extension _StudioPlayback on _StudioState {
     final tempo = await ensurePlaybackBpm();
     if (!mounted || tempo == null) return;
     timer?.cancel();
-    updateState(() {
-      playing = true;
-      performanceMode = false;
-    });
+    updateState(() => playing = true);
     hit(pos);
     timer = Timer.periodic(
-      chordStepDuration(tempo),
+      Duration(milliseconds: (240000 / tempo).round()),
       (_) {
         if (!mounted || !playing || song.chords.isEmpty) return;
         hit((pos + 1) % song.chords.length);
