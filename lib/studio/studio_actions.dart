@@ -632,6 +632,9 @@ extension _StudioActions on _StudioState {
     messenger.clearSnackBars();
     messenger.showSnackBar(
       SnackBar(
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 5),
+        dismissDirection: DismissDirection.down,
         content: Text(trash ? 'Пісню переміщено в кошик' : 'Пісню відновлено'),
         action: trash
             ? SnackBarAction(

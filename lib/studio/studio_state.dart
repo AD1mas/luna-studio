@@ -37,7 +37,14 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
     if (mounted)
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
-        ..showSnackBar(SnackBar(content: Text(s)));
+        ..showSnackBar(
+          SnackBar(
+            content: Text(s),
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 4),
+            dismissDirection: DismissDirection.down,
+          ),
+        );
   }
 
   @override
