@@ -84,7 +84,7 @@ class HarmonyProgressionGenerator {
     final isMinor = key.mode == MusicalMode.minor;
     final random = SeededRandom(seed).fork('functional-harmony');
     final progression = <int>[
-      random.weightedIndex(const [6, 2]) == 0 ? 1 : 6,
+      random.weightedIndex(const [85, 15]) == 0 ? 1 : 6,
     ];
 
     for (var index = 1; index < length - 1; index++) {
@@ -149,11 +149,20 @@ class HarmonyProgressionGenerator {
     List<int> scale,
     int degreeIndex,
   ) {
-    final rootInterval = scale[degreeIndex];
+    // In a natural-minor key, the functional dominant uses the raised
+    // leading tone from harmonic minor (e.g. E major in A minor).
+    // Other modal scales keep their own diatonic chord qualities.
+    final chordScale =
+        key.scale == MusicalScale.naturalMinor && degreeIndex == 4
+        ? ScaleDefinition.intervals(MusicalScale.harmonicMinor)
+        : scale;
+    final rootInterval = chordScale[degreeIndex];
     final thirdIndex = degreeIndex + 2;
     final fifthIndex = degreeIndex + 4;
-    final thirdInterval = scale[thirdIndex % 7] + (thirdIndex >= 7 ? 12 : 0);
-    final fifthInterval = scale[fifthIndex % 7] + (fifthIndex >= 7 ? 12 : 0);
+    final thirdInterval =
+        chordScale[thirdIndex % 7] + (thirdIndex >= 7 ? 12 : 0);
+    final fifthInterval =
+        chordScale[fifthIndex % 7] + (fifthIndex >= 7 ? 12 : 0);
     final third = thirdInterval - rootInterval;
     final fifth = fifthInterval - rootInterval;
     final quality = switch ((third, fifth)) {
