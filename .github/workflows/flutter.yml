@@ -120,7 +120,7 @@ jobs:
             }
           }
           const worker = fs.readFileSync('build/web/luna_service_worker.js', 'utf8');
-          if (worker.includes('generaluser-gs-2.0.3.sf2') || /\\.sf2/i.test(worker)) {
+          if (worker.includes('generaluser-gs-2.0.3.sf2') || /\.sf2/i.test(worker)) {
             throw new Error('The large SoundFont must remain lazy and outside the offline app-shell cache.');
           }
           if (!worker.includes('main.dart.js') || !worker.includes('LUNA_OFFLINE_READY')) {
