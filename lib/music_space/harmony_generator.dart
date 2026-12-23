@@ -58,7 +58,14 @@ class HarmonyProgressionGenerator {
       );
     return [
       for (final degree in template.degrees)
-        _triadForDegree(key, scale, degree - 1),
+        _triadForDegree(
+          key,
+          scale,
+          degree - 1,
+          harmonicMinorDominant:
+              key.mode == MusicalMode.minor &&
+              key.scale == MusicalScale.naturalMinor,
+        ),
     ];
   }
 
@@ -83,8 +90,9 @@ class HarmonyProgressionGenerator {
 
     final isMinor = key.mode == MusicalMode.minor;
     final random = SeededRandom(seed).fork('functional-harmony');
+    // Tonic is the opening chord in 90% of generated progressions.
     final progression = <int>[
-      random.weightedIndex(const [6, 2]) == 0 ? 1 : 6,
+      random.weightedIndex(const [9, 1]) == 0 ? 1 : 6,
     ];
 
     for (var index = 1; index < length - 1; index++) {
@@ -106,7 +114,13 @@ class HarmonyProgressionGenerator {
 
     return [
       for (final degree in progression)
-        _triadForDegree(key, scale, degree - 1),
+        _triadForDegree(
+          key,
+          scale,
+          degree - 1,
+          harmonicMinorDominant:
+              isMinor && key.scale == MusicalScale.naturalMinor,
+        ),
     ];
   }
 
@@ -147,9 +161,14 @@ class HarmonyProgressionGenerator {
   static Chord _triadForDegree(
     KeyContext key,
     List<int> scale,
-    int degreeIndex,
-  ) {
+    int degreeIndex, {
+    bool harmonicMinorDominant = false,
+  }) {
     final rootInterval = scale[degreeIndex];
+    if (harmonicMinorDominant && degreeIndex == 4) {
+      final root = (key.root + rootInterval) % 12;
+      return Chord(root, '', null, notes[root]);
+    }
     final thirdIndex = degreeIndex + 2;
     final fifthIndex = degreeIndex + 4;
     final thirdInterval = scale[thirdIndex % 7] + (thirdIndex >= 7 ? 12 : 0);
