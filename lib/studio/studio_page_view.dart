@@ -124,7 +124,11 @@ extension _StudioPageView on _StudioState {
       ),
     );
     final list = song.chords;
-    final chordSummary = showChords
+    final chordIndexes = <String, int>{};
+    for (var i = 0; i < list.length; i++) {
+      chordIndexes.putIfAbsent(list[i].label, () => i);
+    }
+    final chordSummary = list.isNotEmpty
         ? '   /   ${uniqueChordCountLabel(song.uniqueChordCount)}'
         : '';
     final tools = list.isEmpty || !showChords ? const SizedBox() : lab(list[pos]);
@@ -167,13 +171,20 @@ extension _StudioPageView on _StudioState {
                     shadows: [Shadow(color: ink, blurRadius: 6)],
                   ),
                 )
-              else if (showChords)
-                Text(
-                  list.map((c) => c.label).toSet().join('   •   '),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    shadows: [Shadow(color: ink, blurRadius: 6)],
+              if (list.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      for (final entry in chordIndexes.entries)
+                        ActionChip(
+                          visualDensity: VisualDensity.compact,
+                          label: Text(entry.key),
+                          onPressed: () => hit(entry.value),
+                        ),
+                    ],
                   ),
                 ),
               if (song.rhythmPattern.isNotEmpty)
