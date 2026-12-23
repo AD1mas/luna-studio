@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { collectEntries, createServiceWorker } from './build_service_worker.mjs';
@@ -63,4 +63,23 @@ test('filesystem manifest hashes app files but excludes SoundFont and generated 
 test('rejects an absent or empty precache manifest', () => {
   assert.throws(() => createServiceWorker(null), /missing or empty/);
   assert.throws(() => createServiceWorker({ entries: [] }), /missing or empty/);
+});
+
+test('offline readiness notice is temporary and stays clear of mobile controls', async () => {
+  const bootstrap = await readFile(
+    new URL('../../web/flutter_bootstrap.js', import.meta.url),
+    'utf8',
+  );
+  const html = await readFile(
+    new URL('../../web/index.html', import.meta.url),
+    'utf8',
+  );
+
+  assert.match(bootstrap, /window\.clearTimeout\(statusTimer\)/);
+  assert.match(bootstrap, /statusTimer = window\.setTimeout/);
+  assert.match(bootstrap, /status\.hidden = true/);
+  assert.match(bootstrap, /Офлайн-копія готова/);
+  assert.doesNotMatch(bootstrap, /Офлайн-копія готова · \$\{count\} файлів/);
+  assert.match(html, /top:max\(12px,env\(safe-area-inset-top\)\)/);
+  assert.match(html, /pointer-events:none/);
 });
