@@ -429,8 +429,16 @@ class _EditorState extends State<Editor> {
                     initiallyExpanded: showAdvanced,
                     onExpansionChanged: (value) => update(() {
                       showAdvanced = value;
-                      if (!value && scale.isNotEmpty) {
-                        kind = diatonicQuality(root) ?? '';
+                      if (!value) {
+                        if (scale.isNotEmpty &&
+                            diatonicQuality(root) == null) {
+                          root = notes[selectedKeyRoot!];
+                        }
+                        kind = scale.isNotEmpty
+                            ? diatonicQuality(root) ?? ''
+                            : basicKinds.contains(kind)
+                                ? kind
+                                : '';
                         bass = '';
                       }
                     }),
