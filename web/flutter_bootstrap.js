@@ -38,20 +38,60 @@
 
     const workerUrl = new URL('luna_service_worker.js', document.baseURI);
     workerUrl.searchParams.set('v', version);
-    navigator.serviceWorker.register(workerUrl, { scope: new URL('./', document.baseURI).pathname, updateViaCache: 'none' })
-      .then(async (registration) => {
-        if (!registration.active) setStatus('Готую офлайн-копію Luma…', 'preparing');
-        const ready = await navigator.serviceWorker.ready;
-        ready.active?.postMessage({ type: 'LUNA_CHECK_OFFLINE_READY' });
-      })
-      .catch(() => {
-        setStatus(
-          navigator.onLine
-            ? 'Офлайн-копія ще не готова · залиш сторінку відкритою'
-            : 'Офлайн-копія не збережена · потрібне з’єднання для першого запуску',
-          'unavailable',
-        );
-      });
+    navigator.serviceWorker.register(workerUrl, {
+      scope: new URL('./', document.baseURI).pathname,
+      updateViaCache: 'none',
+    }).then(async (registration) => {
+      const installing = registration.installing;
+      if (installing || !registration.active) {
+        setStatus('Готую офлайн-копію Luma…', 'preparing');
+      }
+
+      if (installing) {
+        installing.addEventListener('statechange', () => {
+          if (installing.state === 'redundant') {
+            setStatus(
+              'Не вдалося завершити офлайн-кешування · перевір з’єднання й онови сторінку',
+              'unavailable',
+            );
+          }
+        });
+      }
+
+      let timeoutId;
+      try {
+        const ready = await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise((_, reject) => {
+            timeoutId = setTimeout(
+              () => reject(new Error('Offline worker activation timed out')),
+              45000,
+            );
+          }),
+        ]);
+        const active = ready.active;
+        const activeVersion = active
+          ? new URL(active.scriptURL).searchParams.get('v')
+          : null;
+        if (activeVersion === version) {
+          active.postMessage({ type: 'LUNA_CHECK_OFFLINE_READY' });
+        } else if (!installing) {
+          setStatus(
+            'Офлайн-копія оновлюється · залиш сторінку відкритою',
+            'preparing',
+          );
+        }
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }).catch(() => {
+      setStatus(
+        navigator.onLine
+          ? 'Офлайн-копія ще не готова · залиш сторінку відкритою'
+          : 'Офлайн-копія не збережена · потрібне з’єднання для першого запуску',
+        'unavailable',
+      );
+    });
   } else {
     setStatus('Цей браузер не підтримує офлайн-запуск Luma', 'unavailable');
   }
