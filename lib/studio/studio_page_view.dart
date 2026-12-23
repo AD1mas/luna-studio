@@ -99,6 +99,15 @@ extension _StudioPageView on _StudioState {
         icon: Icons.file_download_outlined,
         label: 'Експортувати композицію',
       ),
+      (
+        id: 5,
+        icon: mobileChordDockVisible
+            ? Icons.visibility_off_outlined
+            : Icons.visibility_outlined,
+        label: mobileChordDockVisible
+            ? 'Сховати нижню панель акордів'
+            : 'Показати нижню панель акордів',
+      ),
     ], action);
     final status = SizedBox(
       width: double.infinity,
@@ -227,7 +236,11 @@ extension _StudioPageView on _StudioState {
                         wide ? 30 : 14,
                         wide
                             ? (scrollControlsVisible ? 110 : 30)
-                            : (mobileChordExpanded ? 380 : 150) +
+                            : (showChords
+                                      ? mobileChordDockVisible
+                                            ? (mobileChordExpanded ? 380 : 150)
+                                            : 76
+                                      : 30) +
                                   (scrollControlsVisible ? 76 : 0),
                       ),
                       children: [
@@ -314,10 +327,28 @@ extension _StudioPageView on _StudioState {
                               FilledButton.icon(
                                 onPressed: loop,
                                 icon: Icon(
-                                  playing ? Icons.stop : Icons.play_arrow,
+                                  playing && !performanceMode
+                                      ? Icons.stop
+                                      : Icons.play_arrow,
                                 ),
-                                label: Text(playing ? 'Стоп' : 'Грати'),
+                                label: Text(
+                                  playing && !performanceMode ? 'Стоп' : 'Грати',
+                                ),
                               ),
+                              if (list.isNotEmpty)
+                                FilledButton.tonalIcon(
+                                  onPressed: togglePerformanceMode,
+                                  icon: Icon(
+                                    performanceMode
+                                        ? Icons.stop_circle_outlined
+                                        : Icons.center_focus_strong,
+                                  ),
+                                  label: Text(
+                                    performanceMode
+                                        ? 'Зупинити виконання'
+                                        : 'Режим виконання',
+                                  ),
+                                ),
                               ActionChip(
                                 avatar: Icon(
                                   showChords
@@ -482,7 +513,10 @@ extension _StudioPageView on _StudioState {
                       ],
                     ),
                   ),
-                  if (!wide && list.isNotEmpty && showChords)
+                  if (!wide &&
+                      list.isNotEmpty &&
+                      showChords &&
+                      mobileChordDockVisible)
                     Positioned(
                       left: 8,
                       right: 8,
@@ -543,6 +577,14 @@ extension _StudioPageView on _StudioState {
                                               ? Icons.expand_more
                                               : Icons.expand_less,
                                         ),
+                                        IconButton(
+                                          tooltip: 'Сховати нижню панель',
+                                          onPressed: () => updateState(() {
+                                            mobileChordDockVisible = false;
+                                            mobileChordExpanded = false;
+                                          }),
+                                          icon: const Icon(Icons.close),
+                                        ),
                                       ],
                                     ),
                                   ),
@@ -565,6 +607,47 @@ extension _StudioPageView on _StudioState {
                                     ),
                                   ),
                               ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (!wide &&
+                      list.isNotEmpty &&
+                      showChords &&
+                      !mobileChordDockVisible)
+                    Positioned(
+                      right: 12,
+                      bottom: scrollControlsVisible ? 82 : 12,
+                      child: SafeArea(
+                        top: false,
+                        child: Material(
+                          elevation: 8,
+                          color: Theme.of(context).colorScheme.surface,
+                          borderRadius: BorderRadius.circular(24),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(24),
+                            onTap: () => updateState(
+                              () => mobileChordDockVisible = true,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.music_note, size: 18),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    list[pos.clamp(0, list.length - 1).toInt()].label,
+                                    style: Theme.of(context).textTheme.titleSmall,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Icon(Icons.keyboard_arrow_up, size: 18),
+                                ],
+                              ),
                             ),
                           ),
                         ),
