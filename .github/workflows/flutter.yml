@@ -52,6 +52,15 @@ jobs:
               throw new Error(`Unexpected cross-origin isolation header: ${key}`);
             }
           }
+          const globalCache = (hosting.headers || []).find((rule) => rule.source === '**')
+            ?.headers?.find((header) => header.key.toLowerCase() === 'cache-control')?.value;
+          if (globalCache !== 'no-cache') {
+            throw new Error('App-shell resources must revalidate so a new offline cache cannot precache stale files.');
+          }
+          const rewrites = hosting.rewrites || [];
+          if (!rewrites.some((rule) => rule.source?.startsWith('!(') && rule.source.includes('/assets/**'))) {
+            throw new Error('Missing static-asset rewrite exclusions; missing files must not be served as index.html.');
+          }
           const pubspec = fs.readFileSync('pubspec.yaml', 'utf8');
           const lockfile = fs.readFileSync('pubspec.lock', 'utf8');
           if (/flutter_soloud|soundfont_kit/.test(pubspec + lockfile)) {
