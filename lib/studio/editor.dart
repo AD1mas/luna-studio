@@ -348,14 +348,12 @@ class _EditorState extends State<Editor> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, update) {
           final chord = '$root$kind${bass.isEmpty ? '' : '/$bass'}';
-          final rootChoices = scale.isEmpty
-              ? pitches
+          final rootChoices = showAdvanced || scale.isEmpty
+              ? [...pitches, if (!pitches.contains(root)) root]
               : [
                   for (final pitch in pitches)
                     if (scale.contains(Chord.parse(pitch)!.root)) pitch,
-                  if (!pitches.contains(root) &&
-                      !scale.contains(Chord.parse(root)?.root))
-                    root,
+                  if (!scale.contains(Chord.parse(root)?.root)) root,
                 ];
           final allowedKinds = showAdvanced
               ? intervals.keys.toList()
