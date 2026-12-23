@@ -10,7 +10,7 @@ const required = [
   'luna_service_worker.js',
   'precache_manifest.json',
 ];
-if (!readdirSync(root).some((file) => /^main\\.dart\\.[a-f0-9]{8}\\.js$/.test(file))) {
+if (!readdirSync(root).some((file) => /^main\.dart\.[a-f0-9]{8}\.js$/.test(file))) {
   throw new Error('Missing content-hashed Dart entrypoint in offline build.');
 }
 for (const file of required) {
