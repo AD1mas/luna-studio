@@ -101,7 +101,7 @@ jobs:
         run: |
           APP_VERSION=$(grep '^version:' pubspec.yaml | cut -d' ' -f2 | cut -d+ -f1)
           APP_VERSION_CODE=$(grep '^version:' pubspec.yaml | cut -d+ -f2)
-          flutter build web --web-content-hash --no-web-resources-cdn --dart-define="LUNA_WEB_APP_ID=$LUNA_WEB_APP_ID" --dart-define="LUNA_VERSION=$APP_VERSION" --dart-define="LUNA_VERSION_CODE=$APP_VERSION_CODE" --dart-define="LUNA_BUILD=$GITHUB_RUN_NUMBER"
+          flutter build web --no-web-resources-cdn --dart-define="LUNA_WEB_APP_ID=$LUNA_WEB_APP_ID" --dart-define="LUNA_VERSION=$APP_VERSION" --dart-define="LUNA_VERSION_CODE=$APP_VERSION_CODE" --dart-define="LUNA_BUILD=$GITHUB_RUN_NUMBER"
           node tool/web/build_service_worker.mjs
           node <<'NODE'
           const fs = require('node:fs');
