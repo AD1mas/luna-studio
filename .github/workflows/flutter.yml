@@ -136,6 +136,8 @@ jobs:
           LUNA_WEB_APP_ID: ${{ vars.LUNA_WEB_APP_ID }}
       - name: Run browser-level SpessaSynth audio smoke test
         run: node tool/audio/smoke_test.mjs
+      - name: Verify full app cold-starts offline
+        run: node tool/web/offline_smoke_test.mjs
       - name: Package Firebase Hosting site
         run: |
           test -s build/web/index.html
