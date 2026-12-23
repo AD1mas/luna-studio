@@ -27,8 +27,9 @@ Luna Studio — музичний простір для роботи з пісн�
 
 ### Зберігання та синхронізація
 - Локальне сховище: IndexedDB у Web та SharedPreferencesAsync на інших платформах.
-- Гостьовий режим і профілі.
-- Ручна синхронізація пісень і структури бібліотеки через Firebase/Firestore.
+- Web офлайн-first: власний Service Worker кешує оболонку застосунку, редактор і локальні ресурси; після першого повного завантаження з мережею Luma може запускатися без інтернету.
+- Гостьовий режим і локальні профілі доступні без авторизації; вхід і синхронізація Firebase/Firestore потребують мережі.
+- Великий SoundFont SF2 не входить до обов'язкового офлайн-кешу й завантажується окремо для сценаріїв backing tracks.
 - JSON-експорт та імпорт пісень.
 
 Публічні посилання, спільне редагування з іншими користувачами та повноцінний DAW timeline/piano-roll редактор **ще не реалізовані**. Бекінги можна зберігати локально й повторно відкривати; їхні партії відображаються як компактний огляд подій.
@@ -50,7 +51,8 @@ flutter run -d chrome --web-port 8527 --web-hostname 127.0.0.1
 dart format --output=none --set-exit-if-changed .
 flutter analyze
 flutter test
-flutter build web --no-web-resources-cdn
+flutter build web --web-content-hash --no-web-resources-cdn
+node tool/web/build_service_worker.mjs
 ```
 
 Для Android APK:
