@@ -4,9 +4,9 @@ import { createServiceWorker } from './build_service_worker.mjs';
 
 test('pre-caches the Flutter app shell and excludes the large SoundFont', () => {
   const result = createServiceWorker({
-    files: [
+    entries: [
       { url: 'index.html', hash: 'a' },
-      { url: 'main.dart.js', hash: 'b' },
+      { url: 'main.dart.f215ce97.js', hash: 'f215ce97', urlHashed: true },
       { url: 'assets/fonts/MaterialIcons-Regular.otf', hash: 'c' },
       { url: 'assets/soundfonts/generaluser-gs-2.0.3.sf2', hash: 'd' },
       { url: 'main.dart.js.map', hash: 'e' },
@@ -14,7 +14,7 @@ test('pre-caches the Flutter app shell and excludes the large SoundFont', () => 
   });
 
   assert.ok(result.urls.includes('index.html'));
-  assert.ok(result.urls.includes('main.dart.js'));
+  assert.ok(result.urls.includes('main.dart.f215ce97.js'));
   assert.ok(result.urls.includes('vault.js'));
   assert.ok(result.urls.includes('audio_loader.js'));
   assert.ok(result.urls.includes('assets/fonts/MaterialIcons-Regular.otf'));
@@ -25,8 +25,8 @@ test('pre-caches the Flutter app shell and excludes the large SoundFont', () => 
 });
 
 test('worker version changes when a cached asset changes', () => {
-  const first = createServiceWorker([{ url: 'main.dart.js', hash: 'one' }]);
-  const second = createServiceWorker([{ url: 'main.dart.js', hash: 'two' }]);
+  const first = createServiceWorker([{ url: 'main.dart.a1111111.js', hash: 'one' }]);
+  const second = createServiceWorker([{ url: 'main.dart.b2222222.js', hash: 'two' }]);
   assert.notEqual(first.version, second.version);
 });
 
