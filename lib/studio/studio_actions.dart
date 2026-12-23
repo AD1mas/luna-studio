@@ -652,13 +652,6 @@ extension _StudioActions on _StudioState {
   }
 
   Future<void> action(int value) async {
-    if (value == 5) {
-      updateState(() {
-        mobileChordDockVisible = !mobileChordDockVisible;
-        if (!mobileChordDockVisible) mobileChordExpanded = false;
-      });
-      return;
-    }
     if (value == 3) {
       await backup(
         true,
