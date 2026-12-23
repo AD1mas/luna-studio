@@ -153,7 +153,9 @@ class HarmonyProgressionGenerator {
     // leading tone from harmonic minor (e.g. E major in A minor).
     // Other modal scales keep their own diatonic chord qualities.
     final chordScale =
-        key.scale == MusicalScale.naturalMinor && degreeIndex == 4
+        key.mode == MusicalMode.minor &&
+            key.scale == MusicalScale.naturalMinor &&
+            degreeIndex == 4
         ? ScaleDefinition.intervals(MusicalScale.harmonicMinor)
         : scale;
     final rootInterval = chordScale[degreeIndex];
