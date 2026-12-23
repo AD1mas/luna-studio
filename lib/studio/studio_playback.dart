@@ -195,6 +195,7 @@ extension _StudioPlayback on _StudioState {
   }
 
   void toggleAutoScroll() {
+    if (performanceMode) return;
     if (autoScroll) {
       scrollControlsVisible = true;
       stopAutoScroll();
@@ -321,6 +322,7 @@ extension _StudioPlayback on _StudioState {
     updateState(() {
       playing = true;
       performanceMode = true;
+      scrollControlsVisible = false;
     });
     hit(pos);
     timer = Timer.periodic(chordStepDuration(tempo), (_) {
