@@ -42,7 +42,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
             content: Text(s),
             behavior: SnackBarBehavior.floating,
             duration: const Duration(seconds: 4),
-            dismissDirection: SnackBarDismissDirection.down,
+            dismissDirection: DismissDirection.down,
           ),
         );
   }
