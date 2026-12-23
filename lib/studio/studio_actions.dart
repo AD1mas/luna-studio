@@ -634,7 +634,7 @@ extension _StudioActions on _StudioState {
       SnackBar(
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 5),
-        dismissDirection: SnackBarDismissDirection.down,
+        dismissDirection: DismissDirection.down,
         content: Text(trash ? 'Пісню переміщено в кошик' : 'Пісню відновлено'),
         action: trash
             ? SnackBarAction(
