@@ -2601,6 +2601,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             setState(update);
             refreshDialog(() {});
           }
+
           return Dialog.fullscreen(
             child: Scaffold(
               appBar: AppBar(
@@ -2638,10 +2639,12 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                             ),
                           ),
                           onChanged: (value) {
-                            if (value != null) updateFretboard(() {
-                              root = value;
-                              automaticKey = false;
-                            });
+                            if (value != null) {
+                              updateFretboard(() {
+                                root = value;
+                                automaticKey = false;
+                              });
+                            }
                           },
                         ),
                         DropdownButton<MusicalScale>(
@@ -2656,7 +2659,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                               )
                               .toList(),
                           onChanged: (value) {
-                            if (value != null) updateFretboard(() => scale = value);
+                            if (value != null) {
+                              updateFretboard(() => scale = value);
+                            }
                           },
                         ),
                         FilterChip(

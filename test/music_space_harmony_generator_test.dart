@@ -77,28 +77,29 @@ void main() {
     test(
       'natural minor uses a major dominant while modal minor stays diatonic',
       () {
-      final naturalMinor = HarmonyProgressionGenerator.generate(
+        final naturalMinor = HarmonyProgressionGenerator.generate(
         key: const KeyContext(root: 9, scale: MusicalScale.naturalMinor),
         template: const HarmonyProgressionTemplate(
           id: 'v',
           name: 'V',
           degrees: [5],
         ),
-      );
-      expect(naturalMinor.single.label, 'E');
-      expect(naturalMinor.single.kind, '');
+        );
+        expect(naturalMinor.single.label, 'E');
+        expect(naturalMinor.single.kind, '');
 
-      final dorian = HarmonyProgressionGenerator.generate(
+        final dorian = HarmonyProgressionGenerator.generate(
         key: const KeyContext(root: 9, scale: MusicalScale.dorian),
         template: const HarmonyProgressionTemplate(
           id: 'v',
           name: 'V',
           degrees: [5],
         ),
-      );
-      expect(dorian.single.label, 'Em');
-      expect(dorian.single.kind, 'm');
-    });
+        );
+        expect(dorian.single.label, 'Em');
+        expect(dorian.single.kind, 'm');
+      },
+    );
 
     test('procedural progressions open on tonic at the intended rate', () {
       const key = KeyContext(root: 9, scale: MusicalScale.naturalMinor);
