@@ -327,13 +327,9 @@ extension _StudioPageView on _StudioState {
                               FilledButton.icon(
                                 onPressed: loop,
                                 icon: Icon(
-                                  playing && !performanceMode
-                                      ? Icons.stop
-                                      : Icons.play_arrow,
+                                  playing ? Icons.stop : Icons.play_arrow,
                                 ),
-                                label: Text(
-                                  playing && !performanceMode ? 'Стоп' : 'Грати',
-                                ),
+                                label: Text(playing ? 'Стоп' : 'Грати'),
                               ),
                               if (list.isNotEmpty)
                                 FilledButton.tonalIcon(
