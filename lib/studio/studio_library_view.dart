@@ -330,7 +330,7 @@ extension _StudioLibraryView on _StudioState {
           if (!has && parts[k].isEmpty && k == parts.length - 1) continue;
           words.add(
             Column(
-              key: i >= 0 ? chordAnchor(i) : null,
+              key: has ? chordAnchor(i) : null,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (showChords && line.contains('['))
