@@ -260,6 +260,13 @@ extension _StudioLibraryView on _StudioState {
     return '${type == 'strum' ? 'Бій' : 'Перебір'} · $values';
   }
 
+  GlobalKey chordAnchor(int index) {
+    while (chordAnchors.length <= index) {
+      chordAnchors.add(GlobalKey());
+    }
+    return chordAnchors[index];
+  }
+
   Widget sheet() {
     int ix = 0;
     final lines = <Widget>[];
@@ -323,6 +330,7 @@ extension _StudioLibraryView on _StudioState {
           if (!has && parts[k].isEmpty && k == parts.length - 1) continue;
           words.add(
             Column(
+              key: i >= 0 ? chordAnchor(i) : null,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (showChords && line.contains('['))
