@@ -61,7 +61,13 @@
     @keyframes pulse{to{transform:scale(.78) rotate(12deg);opacity:.78}}
     @media(prefers-reduced-motion:reduce){.orbit,.star{animation:none}.orbit circle{display:none}}
     #boot button{margin:16px auto;border:0;border-radius:24px;padding:12px 22px;background:#cfb2ff}
+    #offline-status{position:fixed;left:12px;right:12px;bottom:12px;z-index:1000;max-width:460px;margin:auto;padding:10px 14px;border-radius:16px;background:#302347;color:#fff;font:13px system-ui;box-shadow:0 4px 20px #0004;text-align:center}
+    #offline-status[hidden]{display:none}
+    #offline-status[data-state="ready"]{background:#17463e}
+    #offline-status[data-state="offline"]{background:#5a3b20}
+    #offline-status[data-state="unavailable"]{background:#5a3038}
   </style>
+  <div id="offline-status" role="status" aria-live="polite" hidden></div>
   <div id="boot" role="status"><svg aria-hidden="true" class="orbit" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" >
 <defs>
 <linearGradient id="night" x2=".7" y2="1"><stop stop-color="#302347"/><stop offset="1" stop-color="#130f22"/></linearGradient>
