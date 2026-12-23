@@ -170,7 +170,7 @@ extension _StudioPageView on _StudioState {
                     fontSize: 16,
                     shadows: [Shadow(color: ink, blurRadius: 6)],
                   ),
-                )
+                ),
               if (list.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
