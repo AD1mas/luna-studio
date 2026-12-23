@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 export function createServiceWorker(manifest) {
-  const entries = Array.isArray(manifest) ? manifest : manifest?.files;
+  const entries = Array.isArray(manifest) ? manifest : manifest?.entries ?? manifest?.files;
   if (!Array.isArray(entries) || entries.length === 0) {
     throw new Error('Flutter precache_manifest.json is missing or empty.');
   }
@@ -21,7 +21,6 @@ export function createServiceWorker(manifest) {
     'index.html',
     'manifest.json',
     'flutter_bootstrap.js',
-    'main.dart.js',
     'vault.js',
     'audio_loader.js',
   ];
