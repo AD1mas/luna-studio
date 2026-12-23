@@ -34,6 +34,8 @@ jobs:
           fi
       - name: Prepare bundled SpessaSynth and GeneralUser GS assets
         run: npm run prepare:web-audio
+      - name: Test offline service worker generation
+        run: node --test tool/web/build_service_worker.test.mjs
       - run: flutter pub get
       - name: Verify Web AudioWorklet hosting configuration
         run: |
