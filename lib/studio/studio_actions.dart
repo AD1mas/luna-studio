@@ -75,6 +75,80 @@ extension _StudioActions on _StudioState {
     info(syncMessage);
   }
 
+  Future<void> editSongTempo() async {
+    final controller = TextEditingController(
+      text: song.bpm?.toString() ?? '',
+    );
+    String? error;
+    final selected = await showDialog<int>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, updateDialog) => AlertDialog(
+          title: const Text('Темп пісні'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Якщо не знаєш темп, залиш поле порожнім. Для метронома можна окремо задати тимчасовий темп репетиції.',
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'BPM · 40–200',
+                  errorText: error,
+                ),
+                onChanged: (_) => updateDialog(() => error = null),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Скасувати'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, -1),
+              child: const Text('Не задано'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final value = int.tryParse(controller.text.trim());
+                if (value == null || value < 40 || value > 200) {
+                  updateDialog(
+                    () => error = 'Вкажи 40–200 або обери «Не задано».',
+                  );
+                  return;
+                }
+                Navigator.pop(ctx, value);
+              },
+              child: const Text('Зберегти'),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    if (selected == null || !mounted) return;
+    if (playing) await loop();
+    updateState(() {
+      song.bpm = selected < 0 ? null : selected;
+      practiceBpm = null;
+    });
+    if (metronomeOn) {
+      if (song.bpm == null) {
+        metronomeTimer?.cancel();
+        metronomePlayer.stop();
+        updateState(() => metronomeOn = false);
+      } else {
+        startMetronome(song.bpm);
+      }
+    }
+    await save();
+  }
+
   Future<void> addSong() async {
     await edit(true);
   }
@@ -602,7 +676,7 @@ extension _StudioActions on _StudioState {
               SimpleDialogOption(
                 onPressed: () => Navigator.pop(ctx, s),
                 child: Text(
-                  '${s.title} · ${s.bpm} BPM\n${s.body}',
+                  '${s.title} · ${bpmLabel(s.bpm)}\n${s.body}',
                   maxLines: 4,
                   overflow: TextOverflow.ellipsis,
                 ),

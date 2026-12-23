@@ -124,7 +124,10 @@ extension _StudioPageView on _StudioState {
       ),
     );
     final list = song.chords;
-    final tools = list.isEmpty ? const SizedBox() : lab(list[pos]);
+    final chordSummary = showChords
+        ? '   /   ${uniqueChordCountLabel(song.uniqueChordCount)}'
+        : '';
+    final tools = list.isEmpty || !showChords ? const SizedBox() : lab(list[pos]);
     final header = ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: CustomPaint(
@@ -136,7 +139,7 @@ extension _StudioPageView on _StudioState {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${song.bpm} BPM   /   ${song.meterNumerator}/${song.meterDenominator}   /   ${uniqueChordCountLabel(song.uniqueChordCount)}',
+                '${bpmLabel(song.bpm)}   /   ${song.meterNumerator}/${song.meterDenominator}$chordSummary',
                 style: TextStyle(
                   color: accent,
                   fontSize: 11,
@@ -155,16 +158,24 @@ extension _StudioPageView on _StudioState {
                 ),
               ),
               const SizedBox(height: 8),
-              Text(
-                list.isEmpty
-                    ? 'Без акордів'
-                    : list.map((c) => c.label).toSet().join('   •   '),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  shadows: [Shadow(color: ink, blurRadius: 6)],
+              if (list.isEmpty)
+                const Text(
+                  'Без акордів',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    shadows: [Shadow(color: ink, blurRadius: 6)],
+                  ),
+                )
+              else if (showChords)
+                Text(
+                  list.map((c) => c.label).toSet().join('   •   '),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    shadows: [Shadow(color: ink, blurRadius: 6)],
+                  ),
                 ),
-              ),
               if (song.rhythmPattern.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
@@ -296,72 +307,114 @@ extension _StudioPageView on _StudioState {
                                 ),
                                 label: Text(playing ? 'Стоп' : 'Грати'),
                               ),
-                              FilledButton.tonalIcon(
-                                icon: Icon(
-                                  lib.muted
-                                      ? Icons.volume_off
-                                      : Icons.volume_up,
+                              ActionChip(
+                                avatar: Icon(
+                                  showChords
+                                      ? Icons.visibility
+                                      : Icons.visibility_off,
                                 ),
                                 label: Text(
-                                  lib.muted
-                                      ? 'Звук акордів вимкнено'
-                                      : 'Звук акордів',
+                                  showChords
+                                      ? 'Сховати акорди'
+                                      : 'Показати акорди',
                                 ),
-                                onPressed: () async {
-                                  updateState(() => lib.muted = !lib.muted);
-                                  if (lib.muted) {
-                                    try {
-                                      await player.stop();
-                                    } catch (_) {}
-                                  }
-                                  await save();
-                                },
-                              ),
-                              if (capoOf(song.body) > 0)
-                                Chip(
-                                  label: Text('Капо · ${capoOf(song.body)}'),
-                                ),
-                              step('Тон', song.shift, -12, 12, (v) {
-                                updateState(() => song.shift = v);
-                                save();
-                              }),
-                              step('BPM', song.bpm, 40, 200, (v) {
-                                if (playing) loop();
-                                updateState(() => song.bpm = v);
-                                if (metronomeOn) startMetronome();
-                                save();
-                              }),
-                              Container(
-                                padding: const EdgeInsets.all(4),
-                                decoration: BoxDecoration(
-                                  color: context.paper,
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: Wrap(
-                                  spacing: 4,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  children: [
-                                    OutlinedButton.icon(
-                                      onPressed: editRhythm,
-                                      icon: const Icon(Icons.tune),
-                                      label: const Text('Ритм'),
-                                    ),
-                                    FilledButton.tonalIcon(
-                                      onPressed: toggleMetronome,
-                                      icon: Icon(
-                                        metronomeOn ? Icons.stop : Icons.timer,
-                                      ),
-                                      label: Text(
-                                        metronomeOn
-                                            ? 'Стоп метроном'
-                                            : 'Метроном',
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                                onPressed: () => updateState(() {
+                                  showChords = !showChords;
+                                  if (!showChords) mobileChordExpanded = false;
+                                }),
                               ),
                             ],
                           ),
+                        ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          title: const Text('Інструменти виконання'),
+                          subtitle: const Text(
+                            'Темп, метроном, ритм, тональність і звук',
+                          ),
+                          children: [
+                            Wrap(
+                              spacing: 10,
+                              runSpacing: 10,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                if (list.isNotEmpty && showChords)
+                                  FilledButton.tonalIcon(
+                                    icon: Icon(
+                                      lib.muted
+                                          ? Icons.volume_off
+                                          : Icons.volume_up,
+                                    ),
+                                    label: Text(
+                                      lib.muted
+                                          ? 'Звук вимкнено'
+                                          : 'Звук акордів',
+                                    ),
+                                    onPressed: () async {
+                                      updateState(() => lib.muted = !lib.muted);
+                                      if (lib.muted) {
+                                        try {
+                                          await player.stop();
+                                        } catch (_) {}
+                                      }
+                                      await save();
+                                    },
+                                  ),
+                                if (showChords && capoOf(song.body) > 0)
+                                  Chip(
+                                    label: Text('Капо · ${capoOf(song.body)}'),
+                                  ),
+                                if (list.isNotEmpty && showChords)
+                                  step('Тон', song.shift, -12, 12, (v) {
+                                    updateState(() => song.shift = v);
+                                    save();
+                                  }),
+                                OutlinedButton.icon(
+                                  onPressed: () {
+                                    ensurePlaybackBpm(force: true);
+                                  },
+                                  icon: const Icon(Icons.speed),
+                                  label: Text(
+                                    practiceBpm == null
+                                        ? 'Темп репетиції'
+                                        : 'Репетиція · ${practiceBpm} BPM',
+                                  ),
+                                ),
+                                if (song.bpm == null)
+                                  OutlinedButton.icon(
+                                    onPressed: editSongTempo,
+                                    icon: const Icon(Icons.speed),
+                                    label: const Text('Задати BPM'),
+                                  )
+                                else
+                                  step('BPM', song.bpm!, 40, 200, (v) {
+                                    if (playing) loop();
+                                    updateState(() {
+                                      song.bpm = v;
+                                      practiceBpm = null;
+                                    });
+                                    if (metronomeOn) startMetronome(v);
+                                    save();
+                                  }),
+                                OutlinedButton.icon(
+                                  onPressed: editRhythm,
+                                  icon: const Icon(Icons.tune),
+                                  label: const Text('Ритм'),
+                                ),
+                                FilledButton.tonalIcon(
+                                  onPressed: toggleMetronome,
+                                  icon: Icon(
+                                    metronomeOn ? Icons.stop : Icons.timer,
+                                  ),
+                                  label: Text(
+                                    metronomeOn
+                                        ? 'Стоп метроном'
+                                        : 'Метроном',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                         const SizedBox(height: 12),
                         Wrap(
                           spacing: 8,
@@ -418,7 +471,7 @@ extension _StudioPageView on _StudioState {
                       ],
                     ),
                   ),
-                  if (!wide && list.isNotEmpty)
+                  if (!wide && list.isNotEmpty && showChords)
                     Positioned(
                       left: 8,
                       right: 8,
@@ -448,14 +501,31 @@ extension _StudioPageView on _StudioState {
                                     child: Row(
                                       children: [
                                         const Icon(Icons.music_note),
-                                        const SizedBox(width: 10),
+                                        IconButton(
+                                          tooltip: 'Попередній акорд',
+                                          onPressed: list.length < 2
+                                              ? null
+                                              : () => hit(
+                                                  (pos - 1 + list.length) %
+                                                      list.length,
+                                                ),
+                                          icon: const Icon(Icons.chevron_left),
+                                        ),
                                         Expanded(
                                           child: Text(
                                             'Поточний акорд · ${list[pos.clamp(0, list.length - 1).toInt()].label}',
                                             style: Theme.of(
                                               context,
                                             ).textTheme.titleMedium,
+                                            textAlign: TextAlign.center,
                                           ),
+                                        ),
+                                        IconButton(
+                                          tooltip: 'Наступний акорд',
+                                          onPressed: list.length < 2
+                                              ? null
+                                              : () => hit((pos + 1) % list.length),
+                                          icon: const Icon(Icons.chevron_right),
                                         ),
                                         Icon(
                                           mobileChordExpanded
@@ -522,11 +592,11 @@ extension _StudioPageView on _StudioState {
                                 ),
                                 IconButton(
                                   tooltip: 'Повільніше',
-                                  onPressed: scrollSpeed <= 8
+                                  onPressed: scrollSpeed <= 1
                                       ? null
                                       : () => updateState(
-                                          () => scrollSpeed = (scrollSpeed - 4)
-                                              .clamp(8, 80)
+                                          () => scrollSpeed = (scrollSpeed - 1)
+                                              .clamp(1, 60)
                                               .toDouble(),
                                         ),
                                   icon: const Icon(Icons.remove),
@@ -557,11 +627,11 @@ extension _StudioPageView on _StudioState {
                                 ),
                                 IconButton(
                                   tooltip: 'Швидше',
-                                  onPressed: scrollSpeed >= 80
+                                  onPressed: scrollSpeed >= 60
                                       ? null
                                       : () => updateState(
-                                          () => scrollSpeed = (scrollSpeed + 4)
-                                              .clamp(8, 80)
+                                          () => scrollSpeed = (scrollSpeed + 1)
+                                              .clamp(1, 60)
                                               .toDouble(),
                                         ),
                                   icon: const Icon(Icons.add),

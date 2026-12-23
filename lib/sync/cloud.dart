@@ -295,6 +295,9 @@ Song readSong(Data d) => unpack(
           'meterNumerator',
           'meterDenominator',
           'rhythmType',
+          'genre',
+          'keyRoot',
+          'keyMode',
           'rhythmPattern',
           'sectionRhythms',
           'segments',
@@ -381,7 +384,7 @@ Future<Decision> compareVersions(
                   ]) ...[
                     Text(v.$1, style: TextStyle(color: context.sea)),
                     SelectableText(
-                      '${v.$2.title} · ${v.$2.bpm} BPM · тон ${v.$2.shift}\n${v.$2.body}\n${v.$2.memo}',
+                      '${v.$2.title} · ${bpmLabel(v.$2.bpm)} · тон ${v.$2.shift}\n${v.$2.body}\n${v.$2.memo}',
                     ),
                     const Divider(),
                   ],

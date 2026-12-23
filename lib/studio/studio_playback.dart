@@ -1,6 +1,82 @@
 part of 'studio.dart';
 
 extension _StudioPlayback on _StudioState {
+  int? get playbackBpm => practiceBpm ?? song.bpm;
+
+  Future<int?> ensurePlaybackBpm({bool force = false}) async {
+    final currentTempo = playbackBpm;
+    if (currentTempo != null && !force) return currentTempo;
+    final controller = TextEditingController(
+      text: (currentTempo ?? 100).toString(),
+    );
+    String? error;
+    final selected = await showDialog<int>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, updateDialog) => AlertDialog(
+          title: Text(
+            song.bpm == null
+                ? 'Тимчасовий темп репетиції'
+                : 'Темп цієї репетиції',
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                song.bpm == null
+                    ? 'Цей темп потрібен лише для метронома й автоматичного переходу між акордами. BPM самої пісні залишиться невизначеним.'
+                    : 'Це тимчасова швидкість для поточної репетиції. Збережений темп пісні не зміниться.',
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'Темп · 40–200 BPM',
+                  errorText: error,
+                ),
+                onChanged: (_) => updateDialog(() => error = null),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Не зараз'),
+            ),
+            if (song.bpm != null)
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, -1),
+                child: const Text('Темп пісні'),
+              ),
+            FilledButton(
+              onPressed: () {
+                final value = int.tryParse(controller.text.trim());
+                if (value == null || value < 40 || value > 200) {
+                  updateDialog(
+                    () => error = 'Вкажи значення від 40 до 200.',
+                  );
+                  return;
+                }
+                Navigator.pop(ctx, value);
+              },
+              child: const Text('Для цієї репетиції'),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    if (selected == null || !mounted) return null;
+    if (selected < 0) {
+      updateState(() => practiceBpm = null);
+      return song.bpm;
+    }
+    updateState(() => practiceBpm = selected);
+    return selected;
+  }
   Future<void> sound(List<int> midi) async {
     try {
       final data = cache.putIfAbsent(midi.join(','), () => strum(midi));
@@ -135,7 +211,9 @@ extension _StudioPlayback on _StudioState {
     scrollTicker?.start();
   }
 
-  void startMetronome() {
+  void startMetronome([int? bpm]) {
+    final tempo = bpm ?? playbackBpm;
+    if (tempo == null) return;
     metronomeTimer?.cancel();
     metronomeBeat = 0;
     final compound =
@@ -144,7 +222,7 @@ extension _StudioPlayback on _StudioState {
         song.meterNumerator % 3 == 0;
     final interval = Duration(
       milliseconds:
-          (60000 / song.bpm * 4 / song.meterDenominator * (compound ? 3 : 1))
+          (60000 / tempo * 4 / song.meterDenominator * (compound ? 3 : 1))
               .round()
               .clamp(1, 60000)
               .toInt(),
@@ -174,29 +252,39 @@ extension _StudioPlayback on _StudioState {
     metronomeBeat = (metronomeBeat + 1) % beatsPerBar;
   }
 
-  void toggleMetronome() {
+  Future<void> toggleMetronome() async {
     if (metronomeOn) {
       metronomeTimer?.cancel();
       metronomePlayer.stop();
       updateState(() => metronomeOn = false);
       return;
     }
+    final tempo = await ensurePlaybackBpm();
+    if (!mounted || tempo == null) return;
     updateState(() => metronomeOn = true);
-    startMetronome();
+    startMetronome(tempo);
   }
 
-  void loop() {
-    timer?.cancel();
-    updateState(() => playing = !playing);
-    if (!playing) {
-      player.stop();
+  Future<void> loop() async {
+    if (playing) {
+      timer?.cancel();
+      updateState(() => playing = false);
+      await player.stop();
       stopAutoScroll();
       return;
     }
+    if (song.chords.isEmpty) return;
+    final tempo = await ensurePlaybackBpm();
+    if (!mounted || tempo == null) return;
+    timer?.cancel();
+    updateState(() => playing = true);
     hit(pos);
     timer = Timer.periodic(
-      Duration(milliseconds: (240000 / song.bpm).round()),
-      (_) => hit((pos + 1) % song.chords.length),
+      Duration(milliseconds: (240000 / tempo).round()),
+      (_) {
+        if (!mounted || !playing || song.chords.isEmpty) return;
+        hit((pos + 1) % song.chords.length);
+      },
     );
   }
 }

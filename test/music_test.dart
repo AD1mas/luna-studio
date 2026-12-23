@@ -5,9 +5,10 @@ import 'package:luna_studio/music/music.dart';
 import 'package:luna_studio/music/book.dart';
 
 void main() {
-  test('new songs use the 120 BPM starter tempo', () {
+  test('new songs do not assume an author tempo', () {
     final song = Song('Нова пісня', '', '');
-    expect(song.bpm, 120);
+    expect(song.bpm, isNull);
+    expect(song.toJson()['bpm'], isNull);
   });
 
   test('strumming distinguishes muted hits from rests', () {
@@ -181,6 +182,19 @@ void main() {
       ]);
     },
   );
+
+  test('legacy numeric BPM survives and a missing BPM remains unknown', () {
+    final withTempo = unpack(
+      '{"version":1,"songs":[{"title":"Стара","body":"[Am]Текст","memo":"","bpm":84}]}',
+    ).single;
+    final withoutTempo = unpack(
+      '{"version":1,"songs":[{"title":"Чернетка","body":"Текст","memo":""}]}',
+    ).single;
+
+    expect(withTempo.bpm, 84);
+    expect(withoutTempo.bpm, isNull);
+    expect(unpack(pack([withoutTempo])).single.bpm, isNull);
+  });
 
   test('legacy songs default to a 4/4 meter without a forced rhythm', () {
     final restored = unpack(

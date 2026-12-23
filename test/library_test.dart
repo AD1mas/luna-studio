@@ -153,6 +153,21 @@ void main() {
     expect(account.folders.last.parentId, account.folders.first.id);
     expect(account.tracks.single.folder, account.folders.last.id);
   });
+  test('unknown BPM survives local library and history serialization', () {
+    final library = Library();
+    final track = Track(Song('Без темпу', '[Am]Текст', ''));
+    track.history.add(Song('Стара версія', 'Текст', '', bpm: 92));
+    library.tracks.add(track);
+    library.drafts['draft'] = Song('Чернетка', 'Текст', '');
+
+    final restored = Library.from(
+      jsonDecode(jsonEncode(library.toJson())) as Map<String, dynamic>,
+    );
+    expect(restored.tracks.single.song.bpm, isNull);
+    expect(restored.tracks.single.history.single.bpm, 92);
+    expect(restored.drafts['draft']!.bpm, isNull);
+  });
+
   test('rhythm metadata survives local library serialization', () {
     final library = Library();
     library.tracks.add(

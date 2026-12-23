@@ -12,7 +12,7 @@ Song decodeSong(Json data) => Song(
   data['title'],
   data['body'],
   data['memo'],
-  bpm: data['bpm'] ?? 84,
+  bpm: data['bpm'] as int?,
   shift: data['shift'] ?? 0,
   meterNumerator: data['meterNumerator'] ?? 4,
   meterDenominator: data['meterDenominator'] ?? 4,

@@ -142,8 +142,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Акорди'));
-      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.textContaining('Акордовий шар'));
+      await tester.ensureVisible(find.text('тихий'));
       await tester.tap(find.text('тихий'));
       await tester.pumpAndSettle();
       expect(find.text('Басова нота'), findsOneWidget);
