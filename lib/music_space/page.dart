@@ -2595,92 +2595,83 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   Future<void> openFretboardFullscreen() async {
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, refreshDialog) => Dialog.fullscreen(
-          child: Scaffold(
-            appBar: AppBar(
-              title: const Text('Гриф'),
-              actions: [
-                IconButton(
-                  tooltip: 'Підсвічування гами',
-                  onPressed: () {
-                    setState(() {
-                      showScaleOnly = !showScaleOnly;
-                      if (showScaleOnly) showChordShape = false;
-                    });
-                    refreshDialog(() {});
-                  },
-                  icon: Icon(
-                    showScaleOnly ? Icons.filter_alt : Icons.filter_alt_off,
-                  ),
+      builder: (dialogContext) => Dialog.fullscreen(
+        child: Scaffold(
+          appBar: AppBar(
+            title: const Text('Гриф'),
+            actions: [
+              IconButton(
+                tooltip: 'Підсвічування гами',
+                onPressed: () => setState(() {
+                  showScaleOnly = !showScaleOnly;
+                  if (showScaleOnly) showChordShape = false;
+                }),
+                icon: Icon(
+                  showScaleOnly ? Icons.filter_alt : Icons.filter_alt_off,
                 ),
-              ],
-            ),
-            body: SafeArea(
-              child: ListView(
-                padding: const EdgeInsets.all(12),
-                children: [
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      DropdownButton<int>(
-                        value: root,
-                        items: List.generate(
-                          12,
-                          (index) => DropdownMenuItem(
-                            value: index,
-                            child: Text(roots[index]),
-                          ),
+              ),
+            ],
+          ),
+          body: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.all(12),
+              children: [
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    DropdownButton<int>(
+                      value: root,
+                      items: List.generate(
+                        12,
+                        (index) => DropdownMenuItem(
+                          value: index,
+                          child: Text(roots[index]),
                         ),
-                        onChanged: (value) {
-                          if (value == null) return;
+                      ),
+                      onChanged: (value) {
+                        if (value != null) {
                           setState(() {
                             root = value;
                             automaticKey = false;
+                            scale = _scaleForGenre();
                           });
-                          refreshDialog(() {});
-                        },
-                      ),
-                      DropdownButton<MusicalScale>(
-                        value: scale,
-                        items: MusicalScale.values
-                            .map(
-                              (value) => DropdownMenuItem(
-                                value: value,
-                                child: Text(ScaleDefinition.labels[value]!),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (value) {
-                          if (value == null) return;
-                          setState(() => scale = value);
-                          refreshDialog(() {});
-                        },
-                      ),
-                      FilterChip(
-                        label: const Text('Лише ноти гами'),
-                        selected: showScaleOnly && !showChordShape,
-                        onSelected: (value) {
-                          setState(() {
-                            showScaleOnly = value;
-                            if (value) showChordShape = false;
-                          });
-                          refreshDialog(() {});
-                        },
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  _workspaceFretboard(expanded: true),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Натискай на ноти, щоб почути їх. Прокручуй гриф горизонтально.',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ),
+                        }
+                      },
+                    ),
+                    DropdownButton<MusicalScale>(
+                      value: scale,
+                      items: MusicalScale.values
+                          .map(
+                            (value) => DropdownMenuItem(
+                              value: value,
+                              child: Text(ScaleDefinition.labels[value]!),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        if (value != null) setState(() => scale = value);
+                      },
+                    ),
+                    FilterChip(
+                      label: const Text('Лише ноти гами'),
+                      selected: showScaleOnly && !showChordShape,
+                      onSelected: (value) => setState(() {
+                        showScaleOnly = value;
+                        if (value) showChordShape = false;
+                      }),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _workspaceFretboard(expanded: true),
+                const SizedBox(height: 8),
+                Text(
+                  'Натискай на ноти, щоб почути їх. Прокручуй гриф горизонтально.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
             ),
           ),
         ),
