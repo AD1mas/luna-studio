@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { createReadStream, existsSync, readdirSync } from 'node:fs';
+import { createReadStream, existsSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import puppeteer from 'puppeteer-core';
@@ -7,12 +7,10 @@ import puppeteer from 'puppeteer-core';
 const root = resolve('build/web');
 const required = [
   'index.html',
+  'main.dart.js',
   'luna_service_worker.js',
   'precache_manifest.json',
 ];
-if (!readdirSync(root).some((file) => /^main\.dart\.[a-f0-9]{8}\.js$/.test(file))) {
-  throw new Error('Missing content-hashed Dart entrypoint in offline build.');
-}
 for (const file of required) {
   if (!existsSync(resolve(root, file))) throw new Error('Missing offline build asset: ' + file);
 }
