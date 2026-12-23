@@ -5,6 +5,7 @@
   const version = '__LUNA_SW_VERSION__';
   window.lunaWorkerVersion = version;
   const status = document.getElementById('offline-status');
+  let offlineReady = false;
   const setStatus = (message, state) => {
     if (!status) return;
     status.hidden = false;
@@ -14,19 +15,28 @@
 
   const updateConnection = () => {
     if (!navigator.onLine) {
-      setStatus('Без інтернету · локальний режим', 'offline');
+      setStatus(
+        offlineReady
+          ? 'Без інтернету · локальний режим'
+          : 'Без інтернету · офлайн-копія ще не готова',
+        offlineReady ? 'offline' : 'unavailable',
+      );
     }
   };
   window.addEventListener('offline', updateConnection);
   window.addEventListener('online', () => {
-    if (status?.dataset.state === 'offline') {
-      setStatus('З’єднання відновлено', 'online');
-    }
+    setStatus(
+      offlineReady
+        ? 'Офлайн-копія готова · з’єднання відновлено'
+        : 'З’єднання відновлено · готую офлайн-копію',
+      offlineReady ? 'ready' : 'preparing',
+    );
   });
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('message', (event) => {
       if (event.data?.type !== 'LUNA_OFFLINE_READY') return;
+      offlineReady = true;
       const count = Number(event.data.files) || 0;
       setStatus(
         navigator.onLine
