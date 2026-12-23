@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -8,19 +8,20 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 export function createServiceWorker(manifest) {
   const entries = Array.isArray(manifest) ? manifest : manifest?.entries ?? manifest?.files;
   if (!Array.isArray(entries) || entries.length === 0) {
-    throw new Error('Flutter precache_manifest.json is missing or empty.');
+    throw new Error('Luna precache manifest is missing or empty.');
   }
 
   const sourceEntries = entries
     .filter((entry) => typeof entry?.url === 'string' && entry.url.length > 0)
-    .filter((entry) => !/\.(?:sf2|map)(?:$|\?)/i.test(entry.url))
-    .filter((entry) => !/(?:^|\/)precache_manifest\.json(?:$|\?)/i.test(entry.url))
+    .filter((entry) => !/\.(?:sf2|map|symbols)(?:$|\?)/i.test(entry.url))
+    .filter((entry) => !/(?:^|\/)(?:precache_manifest|luna_service_worker|flutter_service_worker)\.js(?:$|\?)/i.test(entry.url))
     .map((entry) => ({ url: entry.url, hash: entry.hash ?? '' }));
 
   const required = [
     'index.html',
     'manifest.json',
     'flutter_bootstrap.js',
+    'main.dart.js',
     'vault.js',
     'audio_loader.js',
   ];
@@ -100,11 +101,39 @@ self.addEventListener('fetch', (event) => {
   return { version, urls, source };
 }
 
+async function collectEntries(directory, current = directory) {
+  const entries = [];
+  for (const item of await readdir(current, { withFileTypes: true })) {
+    const file = path.join(current, item.name);
+    if (item.isDirectory()) {
+      entries.push(...await collectEntries(directory, file));
+      continue;
+    }
+    if (!item.isFile()) continue;
+    const url = path.relative(directory, file).split(path.sep).join('/');
+    if (/\.(?:sf2|map|symbols)(?:$|\?)/i.test(url)) continue;
+    if (/(?:^|\/)(?:precache_manifest|luna_service_worker|flutter_service_worker)\.js$/i.test(url)) continue;
+    if (/\.info\.json$/i.test(url)) continue;
+    const bytes = await readFile(file);
+    entries.push({
+      url,
+      hash: createHash('sha256').update(bytes).digest('hex'),
+      size: bytes.length,
+      urlHashed: false,
+    });
+  }
+  return entries;
+}
+
 async function main() {
   const build = path.join(root, 'build', 'web');
-  const manifest = JSON.parse(
-    await readFile(path.join(build, 'precache_manifest.json'), 'utf8'),
+  const entries = (await collectEntries(build)).sort((a, b) => a.url.localeCompare(b.url));
+  const manifest = { version: 1, entries };
+  await writeFile(
+    path.join(build, 'precache_manifest.json'),
+    JSON.stringify(manifest, null, 2),
   );
+
   const { version, urls, source } = createServiceWorker(manifest);
   await writeFile(path.join(build, 'luna_service_worker.js'), source);
 
