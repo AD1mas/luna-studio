@@ -128,11 +128,20 @@ jobs:
               throw new Error(`Missing built Hosting asset: ${asset}`);
             }
           }
+          const manifest = JSON.parse(fs.readFileSync('build/web/precache_manifest.json', 'utf8'));
+          if (manifest.entries.some((entry) => /\.sf2$/i.test(entry.url))) {
+            throw new Error('The large SoundFont must remain outside the offline app-shell manifest.');
+          }
           const worker = fs.readFileSync('build/web/luna_service_worker.js', 'utf8');
-          if (worker.includes('generaluser-gs-2.0.3.sf2') || /\.sf2/i.test(worker)) {
+          const assetsMatch = worker.match(/const ASSETS = (\[[\s\S]*?\]);/);
+          if (!assetsMatch) {
+            throw new Error('The generated worker is missing its precache asset list.');
+          }
+          const cachedAssets = JSON.parse(assetsMatch[1]);
+          if (cachedAssets.some((asset) => /\.sf2$/i.test(asset))) {
             throw new Error('The large SoundFont must remain lazy and outside the offline app-shell cache.');
           }
-          if (!worker.includes('main.dart.js') || !worker.includes('LUNA_OFFLINE_READY')) {
+          if (!cachedAssets.includes('main.dart.js') || !worker.includes('LUNA_OFFLINE_READY')) {
             throw new Error('The custom worker must precache the Flutter app shell and report readiness.');
           }
           const bootstrap = fs.readFileSync('build/web/flutter_bootstrap.js', 'utf8');
