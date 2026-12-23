@@ -101,7 +101,7 @@ self.addEventListener('fetch', (event) => {
   return { version, urls, source };
 }
 
-async function collectEntries(directory, current = directory) {
+export async function collectEntries(directory, current = directory) {
   const entries = [];
   for (const item of await readdir(current, { withFileTypes: true })) {
     const file = path.join(current, item.name);
