@@ -74,17 +74,27 @@ void main() {
       }
     });
 
-    test('natural minor uses a major dominant while modal minor stays diatonic', () {
+    test(
+      'natural minor uses a major dominant while modal minor stays diatonic',
+      () {
       final naturalMinor = HarmonyProgressionGenerator.generate(
         key: const KeyContext(root: 9, scale: MusicalScale.naturalMinor),
-        template: const HarmonyProgressionTemplate(id: 'v', name: 'V', degrees: [5]),
+        template: const HarmonyProgressionTemplate(
+          id: 'v',
+          name: 'V',
+          degrees: [5],
+        ),
       );
       expect(naturalMinor.single.label, 'E');
       expect(naturalMinor.single.kind, '');
 
       final dorian = HarmonyProgressionGenerator.generate(
         key: const KeyContext(root: 9, scale: MusicalScale.dorian),
-        template: const HarmonyProgressionTemplate(id: 'v', name: 'V', degrees: [5]),
+        template: const HarmonyProgressionTemplate(
+          id: 'v',
+          name: 'V',
+          degrees: [5],
+        ),
       );
       expect(dorian.single.label, 'Em');
       expect(dorian.single.kind, 'm');
@@ -95,7 +105,9 @@ void main() {
       var tonicCount = 0;
       for (var seed = 0; seed < 1000; seed++) {
         final chords = HarmonyProgressionGenerator.generateProcedural(
-          key: key, seed: seed, length: 4,
+          key: key,
+          seed: seed,
+          length: 4,
         );
         if (chords.first.root == key.root) tonicCount++;
       }
@@ -108,9 +120,13 @@ void main() {
       const key = KeyContext(root: 9, scale: MusicalScale.naturalMinor);
       for (var seed = 0; seed < 128; seed++) {
         final chords = HarmonyProgressionGenerator.generateProcedural(
-          key: key, seed: seed, length: 8,
+          key: key,
+          seed: seed,
+          length: 8,
         );
-        for (final chord in chords.where((c) => c.root == (key.root + 7) % 12)) {
+        for (final chord in chords.where(
+          (c) => c.root == (key.root + 7) % 12,
+        )) {
           expect(chord.kind, '', reason: 'seed $seed · ${chord.label}');
         }
       }

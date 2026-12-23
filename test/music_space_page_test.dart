@@ -268,41 +268,61 @@ void main() {
     await tester.pumpAndSettle();
 
     var root = tester.widget<DropdownButton<int>>(
-      find.byKey(const ValueKey('fretboard-root-selector')));
+      find.byKey(const ValueKey('fretboard-root-selector')),
+    );
     expect(root.value, 9);
     root.onChanged!(2);
     await tester.pumpAndSettle();
-    expect(tester.widget<FretboardView>(find.byType(FretboardView)).rootPitchClass, 2);
+    expect(
+      tester.widget<FretboardView>(find.byType(FretboardView)).rootPitchClass,
+      2,
+    );
 
     var scale = tester.widget<DropdownButton<MusicalScale>>(
-      find.byKey(const ValueKey('fretboard-scale-selector')));
+      find.byKey(const ValueKey('fretboard-scale-selector')),
+    );
     scale.onChanged!(MusicalScale.major);
     await tester.pumpAndSettle();
-    expect(tester.widget<FretboardView>(find.byType(FretboardView)).highlightPitchClasses,
-      containsAll([2, 4, 6, 7, 9, 11, 1]));
+    expect(
+      tester
+          .widget<FretboardView>(find.byType(FretboardView))
+          .highlightPitchClasses,
+      containsAll([2, 4, 6, 7, 9, 11, 1]),
+    );
 
     await tester.tap(find.byTooltip('Відкрити гриф на весь екран'));
     await tester.pumpAndSettle();
     var fullRoot = tester.widget<DropdownButton<int>>(
-      find.byKey(const ValueKey('fretboard-fullscreen-root-selector')));
+      find.byKey(const ValueKey('fretboard-fullscreen-root-selector')),
+    );
     expect(fullRoot.value, 2);
     fullRoot.onChanged!(7);
     await tester.pumpAndSettle();
-    expect(tester.widget<FretboardView>(find.byType(FretboardView)).rootPitchClass, 7);
+    expect(
+      tester.widget<FretboardView>(find.byType(FretboardView)).rootPitchClass,
+      7,
+    );
 
     var fullScale = tester.widget<DropdownButton<MusicalScale>>(
-      find.byKey(const ValueKey('fretboard-fullscreen-scale-selector')));
+      find.byKey(const ValueKey('fretboard-fullscreen-scale-selector')),
+    );
     fullScale.onChanged!(MusicalScale.harmonicMinor);
     await tester.pumpAndSettle();
-    expect(tester.widget<FretboardView>(find.byType(FretboardView)).highlightPitchClasses,
-      containsAll([7, 9, 10, 0, 2, 3, 6]));
+    expect(
+      tester
+          .widget<FretboardView>(find.byType(FretboardView))
+          .highlightPitchClasses,
+      containsAll([7, 9, 10, 0, 2, 3, 6]),
+    );
 
     Navigator.of(tester.element(find.text('Гриф').last)).pop();
     await tester.pumpAndSettle();
     root = tester.widget<DropdownButton<int>>(
-      find.byKey(const ValueKey('fretboard-root-selector')));
+      find.byKey(const ValueKey('fretboard-root-selector')),
+    );
     scale = tester.widget<DropdownButton<MusicalScale>>(
-      find.byKey(const ValueKey('fretboard-scale-selector')));
+      find.byKey(const ValueKey('fretboard-scale-selector')),
+    );
     expect(root.value, 7);
     expect(scale.value, MusicalScale.harmonicMinor);
     expect(tester.takeException(), isNull);

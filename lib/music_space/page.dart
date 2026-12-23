@@ -2612,7 +2612,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                       showScaleOnly = !showScaleOnly;
                       if (showScaleOnly) showChordShape = false;
                     }),
-                    icon: Icon(showScaleOnly ? Icons.filter_alt : Icons.filter_alt_off),
+                    icon: Icon(
+                      showScaleOnly ? Icons.filter_alt : Icons.filter_alt_off,
+                    ),
                   ),
                 ],
               ),
@@ -2628,8 +2630,13 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                         DropdownButton<int>(
                           key: const ValueKey('fretboard-fullscreen-root-selector'),
                           value: root,
-                          items: List.generate(12, (index) => DropdownMenuItem(
-                            value: index, child: Text(roots[index]))),
+                          items: List.generate(
+                            12,
+                            (index) => DropdownMenuItem(
+                              value: index,
+                              child: Text(roots[index]),
+                            ),
+                          ),
                           onChanged: (value) {
                             if (value != null) updateFretboard(() {
                               root = value;
@@ -2640,9 +2647,14 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                         DropdownButton<MusicalScale>(
                           key: const ValueKey('fretboard-fullscreen-scale-selector'),
                           value: scale,
-                          items: MusicalScale.values.map((value) => DropdownMenuItem(
-                            value: value, child: Text(ScaleDefinition.labels[value]!)))
-                            .toList(),
+                          items: MusicalScale.values
+                              .map(
+                                (value) => DropdownMenuItem(
+                                  value: value,
+                                  child: Text(ScaleDefinition.labels[value]!),
+                                ),
+                              )
+                              .toList(),
                           onChanged: (value) {
                             if (value != null) updateFretboard(() => scale = value);
                           },
@@ -2668,8 +2680,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                     const SizedBox(height: 12),
                     _workspaceFretboard(expanded: true),
                     const SizedBox(height: 8),
-                    Text('Натискай на ноти, щоб почути їх. Прокручуй гриф горизонтально.',
-                      style: Theme.of(context).textTheme.bodySmall),
+                    Text(
+                      'Натискай на ноти, щоб почути їх. Прокручуй гриф горизонтально.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ],
                 ),
               ),

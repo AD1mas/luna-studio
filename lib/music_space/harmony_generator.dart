@@ -58,9 +58,14 @@ class HarmonyProgressionGenerator {
       );
     return [
       for (final degree in template.degrees)
-        _triadForDegree(key, scale, degree - 1,
-          harmonicMinorDominant: key.mode == MusicalMode.minor &&
-              key.scale == MusicalScale.naturalMinor),
+        _triadForDegree(
+          key,
+          scale,
+          degree - 1,
+          harmonicMinorDominant:
+              key.mode == MusicalMode.minor &&
+              key.scale == MusicalScale.naturalMinor,
+        ),
     ];
   }
 
@@ -109,9 +114,13 @@ class HarmonyProgressionGenerator {
 
     return [
       for (final degree in progression)
-        _triadForDegree(key, scale, degree - 1,
-          harmonicMinorDominant: isMinor &&
-              key.scale == MusicalScale.naturalMinor),
+        _triadForDegree(
+          key,
+          scale,
+          degree - 1,
+          harmonicMinorDominant:
+              isMinor && key.scale == MusicalScale.naturalMinor,
+        ),
     ];
   }
 

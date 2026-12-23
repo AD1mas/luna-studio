@@ -139,22 +139,38 @@ class FretboardWorkspace extends StatelessWidget {
               children: [
                 const Text('Тональність:', style: TextStyle(fontSize: 11)),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Text(keyLabel, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelSmall),
+                  child: Text(
+                    keyLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
                 ),
                 DropdownButton<int>(
                   key: const ValueKey('fretboard-root-selector'),
                   value: root,
                   isDense: true,
                   underline: const SizedBox.shrink(),
-                  items: List.generate(12, (index) => DropdownMenuItem(
-                    value: index, child: Text(notes[index]))),
-                  onChanged: (value) { if (value != null) onRootChanged(value); },
+                  items: List.generate(
+                    12,
+                    (index) => DropdownMenuItem(
+                      value: index,
+                      child: Text(notes[index]),
+                    ),
+                  ),
+                  onChanged: (value) {
+                    if (value != null) onRootChanged(value);
+                  },
                 ),
                 const Text('Гама:', style: TextStyle(fontSize: 11)),
                 ConstrainedBox(
@@ -165,11 +181,21 @@ class FretboardWorkspace extends StatelessWidget {
                     isDense: true,
                     isExpanded: true,
                     underline: const SizedBox.shrink(),
-                    items: MusicalScale.values.map((value) => DropdownMenuItem(
-                      value: value,
-                      child: Text(ScaleDefinition.labels[value]!, maxLines: 1,
-                        overflow: TextOverflow.ellipsis))).toList(),
-                    onChanged: (value) { if (value != null) onScaleChanged(value); },
+                    items: MusicalScale.values
+                        .map(
+                          (value) => DropdownMenuItem(
+                            value: value,
+                            child: Text(
+                              ScaleDefinition.labels[value]!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      if (value != null) onScaleChanged(value);
+                    },
                   ),
                 ),
                 FilterChip(
