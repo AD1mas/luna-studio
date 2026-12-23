@@ -123,7 +123,7 @@ jobs:
           if (worker.includes('generaluser-gs-2.0.3.sf2') || /\.sf2/i.test(worker)) {
             throw new Error('The large SoundFont must remain lazy and outside the offline app-shell cache.');
           }
-          if (!/main\.dart\.[a-f0-9]{8}\.js/.test(worker) || !worker.includes('LUNA_OFFLINE_READY')) {
+          if (!worker.includes('main.dart.js') || !worker.includes('LUNA_OFFLINE_READY')) {
             throw new Error('The custom worker must precache the Flutter app shell and report readiness.');
           }
           const bootstrap = fs.readFileSync('build/web/flutter_bootstrap.js', 'utf8');
@@ -141,7 +141,7 @@ jobs:
       - name: Package Firebase Hosting site
         run: |
           test -s build/web/index.html
-          node -e "const fs=require('node:fs'); if(!fs.readdirSync('build/web').some(f=>/^main\.dart\.[a-f0-9]{8}\.js$/.test(f))) throw new Error('Missing hashed main.dart entrypoint')"
+          test -s build/web/main.dart.js
           mkdir -p hosting/build
           cp -R build/web hosting/build/
           cp firebase.json firestore.rules hosting/
