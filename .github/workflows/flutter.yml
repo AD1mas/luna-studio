@@ -34,6 +34,8 @@ jobs:
           fi
       - name: Prepare bundled SpessaSynth and GeneralUser GS assets
         run: npm run prepare:web-audio
+      - name: Test offline service worker generation
+        run: node --test tool/web/build_service_worker.test.mjs
       - run: flutter pub get
       - name: Verify Web AudioWorklet hosting configuration
         run: |
@@ -49,6 +51,15 @@ jobs:
             if (headers.some((header) => header.key.toLowerCase() === key.toLowerCase())) {
               throw new Error(`Unexpected cross-origin isolation header: ${key}`);
             }
+          }
+          const globalCache = (hosting.headers || []).find((rule) => rule.source === '**')
+            ?.headers?.find((header) => header.key.toLowerCase() === 'cache-control')?.value;
+          if (globalCache !== 'no-cache') {
+            throw new Error('App-shell resources must revalidate so a new offline cache cannot precache stale files.');
+          }
+          const rewrites = hosting.rewrites || [];
+          if (!rewrites.some((rule) => rule.source?.startsWith('!(') && rule.source.includes('/assets/**'))) {
+            throw new Error('Missing static-asset rewrite exclusions; missing files must not be served as index.html.');
           }
           const pubspec = fs.readFileSync('pubspec.yaml', 'utf8');
           const lockfile = fs.readFileSync('pubspec.lock', 'utf8');
@@ -100,6 +111,7 @@ jobs:
           APP_VERSION=$(grep '^version:' pubspec.yaml | cut -d' ' -f2 | cut -d+ -f1)
           APP_VERSION_CODE=$(grep '^version:' pubspec.yaml | cut -d+ -f2)
           flutter build web --no-web-resources-cdn --dart-define="LUNA_WEB_APP_ID=$LUNA_WEB_APP_ID" --dart-define="LUNA_VERSION=$APP_VERSION" --dart-define="LUNA_VERSION_CODE=$APP_VERSION_CODE" --dart-define="LUNA_BUILD=$GITHUB_RUN_NUMBER"
+          node tool/web/build_service_worker.mjs
           node <<'NODE'
           const fs = require('node:fs');
           const required = [
@@ -108,22 +120,42 @@ jobs:
             'build/web/assets/audio/spessasynth_processor.min.js',
             'build/web/assets/soundfonts/generaluser-gs-2.0.3.sf2',
             'build/web/assets/soundfonts/GENERALUSER-LICENSE.txt',
+            'build/web/luna_service_worker.js',
+            'build/web/precache_manifest.json',
           ];
           for (const asset of required) {
             if (!fs.existsSync(asset) || fs.statSync(asset).size === 0) {
-              throw new Error(`Missing built Hosting audio asset: ${asset}`);
+              throw new Error(`Missing built Hosting asset: ${asset}`);
             }
           }
-          const worker = 'build/web/flutter_service_worker.js';
-          if (fs.existsSync(worker) && fs.readFileSync(worker, 'utf8').includes('generaluser-gs-2.0.3.sf2')) {
-            throw new Error('The default SoundFont must be fetched lazily, not precached by the Flutter service worker.');
+          const manifest = JSON.parse(fs.readFileSync('build/web/precache_manifest.json', 'utf8'));
+          if (manifest.entries.some((entry) => /\.sf2$/i.test(entry.url))) {
+            throw new Error('The large SoundFont must remain outside the offline app-shell manifest.');
           }
-          console.log('Verified lazy SoundFont asset and local AudioWorklet bundle in build/web.');
+          const worker = fs.readFileSync('build/web/luna_service_worker.js', 'utf8');
+          const assetsMatch = worker.match(/const ASSETS = (\[[\s\S]*?\]);/);
+          if (!assetsMatch) {
+            throw new Error('The generated worker is missing its precache asset list.');
+          }
+          const cachedAssets = JSON.parse(assetsMatch[1]);
+          if (cachedAssets.some((asset) => /\.sf2$/i.test(asset))) {
+            throw new Error('The large SoundFont must remain lazy and outside the offline app-shell cache.');
+          }
+          if (!cachedAssets.includes('main.dart.js') || !worker.includes('LUNA_OFFLINE_READY')) {
+            throw new Error('The custom worker must precache the Flutter app shell and report readiness.');
+          }
+          const bootstrap = fs.readFileSync('build/web/flutter_bootstrap.js', 'utf8');
+          if (bootstrap.includes('__LUNA_SW_VERSION__') || !bootstrap.includes('luna_service_worker.js')) {
+            throw new Error('The generated bootstrap must register the versioned Luna offline worker.');
+          }
+          console.log('Verified offline app shell cache, worker registration, and lazy SoundFont.');
           NODE
         env:
           LUNA_WEB_APP_ID: ${{ vars.LUNA_WEB_APP_ID }}
       - name: Run browser-level SpessaSynth audio smoke test
         run: node tool/audio/smoke_test.mjs
+      - name: Verify full app cold-starts offline
+        run: node tool/web/offline_smoke_test.mjs
       - name: Package Firebase Hosting site
         run: |
           test -s build/web/index.html

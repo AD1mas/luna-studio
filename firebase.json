@@ -13,7 +13,7 @@
     ],
     "headers": [
       {
-        "source": "**/*.@(js|html|json)",
+        "source": "**",
         "headers": [
           {
             "key": "Cache-Control",
@@ -33,7 +33,7 @@
     ],
     "rewrites": [
       {
-        "source": "**",
+        "source": "!(/assets/**|/canvaskit/**|/icons/**|/main.dart.*|/*.js|/*.json|/*.png|/*.svg|/404.html)",
         "destination": "/index.html"
       }
     ]
