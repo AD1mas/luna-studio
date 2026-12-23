@@ -52,6 +52,7 @@ void main() {
         scale: MusicalScale.naturalMinor,
       );
 
+      var sawDominant = false;
       for (var seed = 0; seed < 256; seed++) {
         final chords = HarmonyProgressionGenerator.generateProcedural(
           key: key,
@@ -60,10 +61,31 @@ void main() {
         );
         for (final chord in chords) {
           if (chord.root == 4) {
+            sawDominant = true;
             expect(chord.kind, '');
           }
         }
       }
+      expect(sawDominant, isTrue);
+    });
+
+    test('does not replace the dominant in other minor modes', () {
+      const key = KeyContext(
+        root: 9,
+        scale: MusicalScale.dorian,
+      );
+      const template = HarmonyProgressionTemplate(
+        id: 'dorian_fifth',
+        name: 'v',
+        degrees: [5],
+      );
+
+      final chords = HarmonyProgressionGenerator.generate(
+        key: key,
+        template: template,
+      );
+
+      expect(chords.single.label, 'Em');
     });
   });
 }
