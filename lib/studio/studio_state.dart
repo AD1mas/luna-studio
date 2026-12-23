@@ -32,6 +32,9 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
   double textScale = 1.0, scrollSpeed = 6;
   bool autoScroll = false, scrollControlsVisible = false;
   bool mobileChordExpanded = false;
+  bool mobileChordDockVisible = true;
+  bool performanceMode = false;
+  final List<GlobalKey> chordAnchors = [];
   Song get song => songs[current];
   void info(String s) {
     if (mounted)
@@ -150,6 +153,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
     autoScroll = false;
     scrollControlsVisible = false;
     mobileChordExpanded = false;
+    performanceMode = false;
     playing = false;
     practiceBpm = null;
     pos = 0;
