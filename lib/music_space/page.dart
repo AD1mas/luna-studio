@@ -2595,86 +2595,87 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   Future<void> openFretboardFullscreen() async {
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => Dialog.fullscreen(
-        child: Scaffold(
-          appBar: AppBar(
-            title: const Text('Гриф'),
-            actions: [
-              IconButton(
-                tooltip: 'Підсвічування гами',
-                onPressed: () => setState(() {
-                  showScaleOnly = !showScaleOnly;
-                  if (showScaleOnly) showChordShape = false;
-                }),
-                icon: Icon(
-                  showScaleOnly ? Icons.filter_alt : Icons.filter_alt_off,
-                ),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, refreshDialog) {
+          void updateFretboard(VoidCallback update) {
+            setState(update);
+            refreshDialog(() {});
+          }
+          return Dialog.fullscreen(
+            child: Scaffold(
+              appBar: AppBar(
+                title: const Text('Гриф'),
+                actions: [
+                  IconButton(
+                    tooltip: 'Підсвічування гами',
+                    onPressed: () => updateFretboard(() {
+                      showScaleOnly = !showScaleOnly;
+                      if (showScaleOnly) showChordShape = false;
+                    }),
+                    icon: Icon(showScaleOnly ? Icons.filter_alt : Icons.filter_alt_off),
+                  ),
+                ],
               ),
-            ],
-          ),
-          body: SafeArea(
-            child: ListView(
-              padding: const EdgeInsets.all(12),
-              children: [
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+              body: SafeArea(
+                child: ListView(
+                  padding: const EdgeInsets.all(12),
                   children: [
-                    DropdownButton<int>(
-                      value: root,
-                      items: List.generate(
-                        12,
-                        (index) => DropdownMenuItem(
-                          value: index,
-                          child: Text(roots[index]),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        DropdownButton<int>(
+                          key: const ValueKey('fretboard-fullscreen-root-selector'),
+                          value: root,
+                          items: List.generate(12, (index) => DropdownMenuItem(
+                            value: index, child: Text(roots[index]))),
+                          onChanged: (value) {
+                            if (value != null) updateFretboard(() {
+                              root = value;
+                              automaticKey = false;
+                            });
+                          },
                         ),
-                      ),
-                      onChanged: (value) {
-                        if (value != null) {
-                          setState(() {
-                            root = value;
-                            automaticKey = false;
-                            scale = _scaleForGenre();
-                          });
-                        }
-                      },
+                        DropdownButton<MusicalScale>(
+                          key: const ValueKey('fretboard-fullscreen-scale-selector'),
+                          value: scale,
+                          items: MusicalScale.values.map((value) => DropdownMenuItem(
+                            value: value, child: Text(ScaleDefinition.labels[value]!)))
+                            .toList(),
+                          onChanged: (value) {
+                            if (value != null) updateFretboard(() => scale = value);
+                          },
+                        ),
+                        FilterChip(
+                          label: const Text('Лише ноти гами'),
+                          selected: showScaleOnly && !showChordShape,
+                          onSelected: (value) => updateFretboard(() {
+                            showScaleOnly = value;
+                            if (value) showChordShape = false;
+                          }),
+                        ),
+                        FilterChip(
+                          label: const Text('Форма акорду'),
+                          selected: showChordShape,
+                          onSelected: (value) => updateFretboard(() {
+                            showChordShape = value;
+                            if (value) showScaleOnly = false;
+                          }),
+                        ),
+                      ],
                     ),
-                    DropdownButton<MusicalScale>(
-                      value: scale,
-                      items: MusicalScale.values
-                          .map(
-                            (value) => DropdownMenuItem(
-                              value: value,
-                              child: Text(ScaleDefinition.labels[value]!),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (value) {
-                        if (value != null) setState(() => scale = value);
-                      },
-                    ),
-                    FilterChip(
-                      label: const Text('Лише ноти гами'),
-                      selected: showScaleOnly && !showChordShape,
-                      onSelected: (value) => setState(() {
-                        showScaleOnly = value;
-                        if (value) showChordShape = false;
-                      }),
-                    ),
+                    const SizedBox(height: 12),
+                    _workspaceFretboard(expanded: true),
+                    const SizedBox(height: 8),
+                    Text('Натискай на ноти, щоб почути їх. Прокручуй гриф горизонтально.',
+                      style: Theme.of(context).textTheme.bodySmall),
                   ],
                 ),
-                const SizedBox(height: 12),
-                _workspaceFretboard(expanded: true),
-                const SizedBox(height: 8),
-                Text(
-                  'Натискай на ноти, щоб почути їх. Прокручуй гриф горизонтально.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -2726,7 +2727,23 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       FretboardWorkspace(
         chordTokens: chordTokens,
         keyLabel: '${roots[root]} ${minorMode ? 'мінор' : 'мажор'}',
+        root: root,
+        onRootChanged: (value) => setState(() {
+          root = value;
+          automaticKey = false;
+        }),
         scale: scale,
+        onScaleChanged: (value) => setState(() => scale = value),
+        showScaleOnly: showScaleOnly,
+        onShowScaleOnlyChanged: (value) => setState(() {
+          showScaleOnly = value;
+          if (value) showChordShape = false;
+        }),
+        showChordShape: showChordShape,
+        onShowChordShapeChanged: (value) => setState(() {
+          showChordShape = value;
+          if (value) showScaleOnly = false;
+        }),
         selectedChordIndex: selectedChordIndex,
         fretboardZoom: fretboardZoom,
         canZoomOut: fretboardZoom > .8,

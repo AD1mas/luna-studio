@@ -19,7 +19,14 @@ class FretboardWorkspace extends StatelessWidget {
     required this.scrollController,
     required this.fretboard,
     required this.keyLabel,
+    required this.root,
+    required this.onRootChanged,
     required this.scale,
+    required this.onScaleChanged,
+    required this.showScaleOnly,
+    required this.onShowScaleOnlyChanged,
+    required this.showChordShape,
+    required this.onShowChordShapeChanged,
     required this.onDragUpdate,
   });
 
@@ -37,7 +44,14 @@ class FretboardWorkspace extends StatelessWidget {
   final ScrollController scrollController;
   final Widget fretboard;
   final String keyLabel;
+  final int root;
+  final ValueChanged<int> onRootChanged;
   final MusicalScale scale;
+  final ValueChanged<MusicalScale> onScaleChanged;
+  final bool showScaleOnly;
+  final ValueChanged<bool> onShowScaleOnlyChanged;
+  final bool showChordShape;
+  final ValueChanged<bool> onShowChordShapeChanged;
   final ValueChanged<Offset> onDragUpdate;
 
   Widget _compactIconButton({
@@ -119,50 +133,56 @@ class FretboardWorkspace extends StatelessWidget {
               ],
             ),
             Wrap(
-              spacing: 8,
-              runSpacing: 4,
+              spacing: 6,
+              runSpacing: 2,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 const Text('Тональність:', style: TextStyle(fontSize: 11)),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 4,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                   decoration: BoxDecoration(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.surfaceContainerHighest,
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Text(
-                    keyLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelSmall,
-                  ),
+                  child: Text(keyLabel, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall),
+                ),
+                DropdownButton<int>(
+                  key: const ValueKey('fretboard-root-selector'),
+                  value: root,
+                  isDense: true,
+                  underline: const SizedBox.shrink(),
+                  items: List.generate(12, (index) => DropdownMenuItem(
+                    value: index, child: Text(notes[index]))),
+                  onChanged: (value) { if (value != null) onRootChanged(value); },
                 ),
                 const Text('Гама:', style: TextStyle(fontSize: 11)),
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 160),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      ScaleDefinition.labels[scale]!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelSmall,
-                    ),
+                  constraints: const BoxConstraints(maxWidth: 170),
+                  child: DropdownButton<MusicalScale>(
+                    key: const ValueKey('fretboard-scale-selector'),
+                    value: scale,
+                    isDense: true,
+                    isExpanded: true,
+                    underline: const SizedBox.shrink(),
+                    items: MusicalScale.values.map((value) => DropdownMenuItem(
+                      value: value,
+                      child: Text(ScaleDefinition.labels[value]!, maxLines: 1,
+                        overflow: TextOverflow.ellipsis))).toList(),
+                    onChanged: (value) { if (value != null) onScaleChanged(value); },
                   ),
+                ),
+                FilterChip(
+                  label: const Text('Ноти гами'),
+                  visualDensity: VisualDensity.compact,
+                  selected: showScaleOnly && !showChordShape,
+                  onSelected: onShowScaleOnlyChanged,
+                ),
+                FilterChip(
+                  label: const Text('Форма акорду'),
+                  visualDensity: VisualDensity.compact,
+                  selected: showChordShape,
+                  onSelected: onShowChordShapeChanged,
                 ),
               ],
             ),
