@@ -6,11 +6,17 @@
   window.lunaWorkerVersion = version;
   const status = document.getElementById('offline-status');
   let offlineReady = false;
+  let statusTimer;
   const setStatus = (message, state) => {
     if (!status) return;
+    window.clearTimeout(statusTimer);
     status.hidden = false;
     status.dataset.state = state;
     status.textContent = message;
+    // This is a short-lived notice, not a persistent bottom navigation layer.
+    statusTimer = window.setTimeout(() => {
+      status.hidden = true;
+    }, 4500);
   };
 
   const updateConnection = () => {
@@ -37,10 +43,9 @@
     navigator.serviceWorker.addEventListener('message', (event) => {
       if (event.data?.type !== 'LUNA_OFFLINE_READY') return;
       offlineReady = true;
-      const count = Number(event.data.files) || 0;
       setStatus(
         navigator.onLine
-          ? `Офлайн-копія готова · ${count} файлів`
+          ? 'Офлайн-копія готова'
           : 'Без інтернету · локальний режим',
         navigator.onLine ? 'ready' : 'offline',
       );
