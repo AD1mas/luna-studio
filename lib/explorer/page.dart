@@ -123,7 +123,7 @@ class _ExplorerPageState extends State<ExplorerPage> {
           content: Text(value),
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 4),
-          dismissDirection: SnackBarDismissDirection.down,
+          dismissDirection: DismissDirection.down,
         ),
       );
   }
