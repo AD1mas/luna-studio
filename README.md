@@ -51,7 +51,7 @@ flutter run -d chrome --web-port 8527 --web-hostname 127.0.0.1
 dart format --output=none --set-exit-if-changed .
 flutter analyze
 flutter test
-flutter build web --web-content-hash --no-web-resources-cdn
+flutter build web --no-web-resources-cdn
 node tool/web/build_service_worker.mjs
 ```
 
