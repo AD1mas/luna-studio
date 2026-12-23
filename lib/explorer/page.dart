@@ -118,7 +118,14 @@ class _ExplorerPageState extends State<ExplorerPage> {
   void message(String value) {
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(value)));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(value),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 4),
+          dismissDirection: SnackBarDismissDirection.down,
+        ),
+      );
   }
 
   Future<void> createFolder() async {
