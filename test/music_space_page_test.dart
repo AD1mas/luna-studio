@@ -300,7 +300,9 @@ void main() {
     fullRoot.onChanged!(7);
     await tester.pumpAndSettle();
     expect(
-      tester.widget<FretboardView>(find.byType(FretboardView)).rootPitchClass,
+      tester
+          .widget<FretboardView>(find.byType(FretboardView).last)
+          .rootPitchClass,
       7,
     );
 
@@ -311,7 +313,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<FretboardView>(find.byType(FretboardView))
+          .widget<FretboardView>(find.byType(FretboardView).last)
           .highlightPitchClasses,
       containsAll([7, 9, 10, 0, 2, 3, 6]),
     );

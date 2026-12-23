@@ -2647,22 +2647,32 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                             }
                           },
                         ),
-                        DropdownButton<MusicalScale>(
-                          key: const ValueKey('fretboard-fullscreen-scale-selector'),
-                          value: scale,
-                          items: MusicalScale.values
-                              .map(
-                                (value) => DropdownMenuItem(
-                                  value: value,
-                                  child: Text(ScaleDefinition.labels[value]!),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (value) {
-                            if (value != null) {
-                              updateFretboard(() => scale = value);
-                            }
-                          },
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 220),
+                          child: DropdownButton<MusicalScale>(
+                            key: const ValueKey(
+                              'fretboard-fullscreen-scale-selector',
+                            ),
+                            value: scale,
+                            isExpanded: true,
+                            items: MusicalScale.values
+                                .map(
+                                  (value) => DropdownMenuItem(
+                                    value: value,
+                                    child: Text(
+                                      ScaleDefinition.labels[value]!,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (value) {
+                              if (value != null) {
+                                updateFretboard(() => scale = value);
+                              }
+                            },
+                          ),
                         ),
                         FilterChip(
                           label: const Text('Лише ноти гами'),
