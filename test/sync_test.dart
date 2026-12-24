@@ -120,7 +120,7 @@ void main() {
 
     pc.tracks.single.song.body = 'edited on PC';
     phone.tracks.single.trash = true;
-    await reconcile(phone, f, noDialog, only: phone.tracks.single);
+    await reconcile(phone, f, noDialog);
     await reconcile(pc, f, noDialog);
 
     expect(f.db.values.single.song.body, 'edited on PC');
