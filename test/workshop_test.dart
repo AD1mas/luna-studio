@@ -146,6 +146,8 @@ void main() {
       await tester.ensureVisible(find.text('тихий'));
       await tester.tap(find.text('тихий'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Інші акорди й бас'));
+      await tester.pumpAndSettle();
       expect(find.text('Басова нота'), findsOneWidget);
       await tester.ensureVisible(find.text('Басова нота'));
       await tester.tap(find.text('Басова нота'));
