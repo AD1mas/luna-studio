@@ -79,6 +79,41 @@ void main() {
     expect(restored.current.notes['ideas'], ['note']);
     expect(restored.current.drafts['editing']!.body, 'draft');
   });
+  test('trash and restore state sync between devices', () async {
+    final pc = Library()..tracks.add(Track(sample('song')));
+    final phone = Library();
+    final f = Fake();
+    await reconcile(pc, f, noDialog);
+    pc.tracks.single.trash = true;
+    await reconcile(pc, f, noDialog);
+    await reconcile(phone, f, noDialog);
+    expect(phone.tracks.single.trash, true);
+    phone.tracks.single.trash = false;
+    await reconcile(phone, f, noDialog);
+    await reconcile(pc, f, noDialog);
+    expect(pc.tracks.single.trash, false);
+    expect(f.db.values.single.trash, false);
+  });
+
+  test('permanent delete tombstone prevents stale device resurrection', () async {
+    final f = Fake();
+    await f.push('song-id', sample('old'), 0, false);
+    final deleting = Library();
+    await reconcile(deleting, f, noDialog);
+    final track = deleting.tracks.single;
+    track.trash = true;
+    deleting.purge(track);
+    await reconcile(deleting, f, noDialog);
+    expect(f.db, isEmpty);
+    expect(f.tombstones, contains('song-id'));
+
+    final stale = Library()
+      ..tracks.add(Track(sample('old'), id: 'song-id', rev: 1));
+    await reconcile(stale, f, noDialog);
+    expect(stale.tracks, isEmpty);
+    expect(f.db, isEmpty);
+  });
+
   test('two devices sync both ways without unnecessary writes', () async {
     final pc = Library()..tracks.add(Track(sample('a')));
     final phone = Library();
@@ -111,15 +146,16 @@ void main() {
     expect(f.db.length, 2);
     expect(f.db['old']!.song.body, 'x');
   });
-  test('skip local only and trash', () async {
+  test('private tracks stay local while trashed tracks sync', () async {
     final a = Library()
       ..tracks.addAll([
-        Track(sample('a'), private: true),
-        Track(sample('b'), trash: true),
+        Track(sample('private'), private: true),
+        Track(sample('trashed'), trash: true),
       ]);
     final f = Fake();
     await reconcile(a, f, noDialog);
-    expect(f.writes, 0);
+    expect(f.writes, 1);
+    expect(f.db.values.single.trash, true);
   });
   for (final choice in Decision.values) {
     test('conflict ${choice.name} keeps both texts recoverable', () async {
