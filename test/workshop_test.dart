@@ -124,6 +124,31 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('uses the first chord as the automatic key context', (
+    tester,
+  ) async {
+    vault = Vault();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: lunaTheme(Brightness.dark),
+        home: Editor(
+          Song('Тест', '[F#m]Вечір тихий', ''),
+          'automatic-key',
+          'Тест',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Вечір'));
+    await tester.tap(find.text('Вечір'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Діатонічні акорди · F# мінор · за першим акордом'),
+      findsOneWidget,
+    );
+  });
+
   for (final w in [320.0, 1360.0]) {
     testWidgets('edit by word and choose bass at $w', (tester) async {
       tester.view.devicePixelRatio = 1;
