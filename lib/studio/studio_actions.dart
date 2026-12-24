@@ -204,6 +204,7 @@ extension _StudioActions on _StudioState {
           ? 'Видалено з пристрою · ${items.length}'
           : 'Видалення скасовано. Не вдалося зберегти зміни.',
     );
+    if (ok && vault.uid.isNotEmpty) await sync(true);
   }
 
   Future<bool?> importSongs(
@@ -628,6 +629,7 @@ extension _StudioActions on _StudioState {
       info('Не вдалося записати зміни. Дію скасовано.');
       return;
     }
+    if (vault.uid.isNotEmpty) await sync(true);
     final messenger = ScaffoldMessenger.of(context);
     messenger.clearSnackBars();
     messenger.showSnackBar(
