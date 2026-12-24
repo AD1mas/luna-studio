@@ -12,7 +12,7 @@ class Remote {
 abstract interface class Transport {
   Future<List<Remote>> fetch(String? id);
   Future<Set<String>> deleted();
-  Future<Remote> push(String id, Song song, int expected, bool trash);
+  Future<Remote> push(String id, Song song, int expected, [bool trash = false]);
   Future<void> purge(String id, int expected);
 }
 
