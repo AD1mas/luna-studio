@@ -1252,12 +1252,11 @@ class _EditorState extends State<Editor> {
                       subtitle: const Text('Можна згорнути, щоб звільнити місце для акордів.'),
                       children: [
                         TextFormField(
+                          key: const ValueKey('song-lyrics-editor'),
                           controller: body,
                           focusNode: focus,
                           autofocus: widget.paste,
-                          spellCheckConfiguration: const SpellCheckConfiguration(
-                            spellCheckEnabled: false,
-                          ),
+                          spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                           autocorrect: false,
                           enableSuggestions: false,
                           minLines: 6,
@@ -1335,11 +1334,10 @@ class _EditorState extends State<Editor> {
                     ),
                     children: [
                       TextFormField(
+                        key: const ValueKey('song-combined-editor'),
                         controller: generalBody,
                         focusNode: generalFocus,
-                        spellCheckConfiguration: const SpellCheckConfiguration(
-                          spellCheckEnabled: false,
-                        ),
+                        spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                         minLines: 6,
                         maxLines: null,
                         autocorrect: false,
