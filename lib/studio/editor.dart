@@ -681,8 +681,12 @@ class _EditorState extends State<Editor> {
   Widget visual() {
     final lines = body.text.split('\n');
     final textScaler = MediaQuery.textScalerOf(context);
-    const lyricStyle = TextStyle(fontSize: 17);
-    const chordStyle = TextStyle(fontSize: 14);
+    final lyricStyle = DefaultTextStyle.of(context).style.merge(
+      const TextStyle(fontSize: 17),
+    );
+    final chordStyle = Theme.of(context).chipTheme.labelStyle ??
+        Theme.of(context).textTheme.labelLarge ??
+        const TextStyle(fontSize: 14);
     var lineOffset = 0;
     final rows = <Widget>[];
 
@@ -749,12 +753,10 @@ class _EditorState extends State<Editor> {
         anchorsByWord.add(anchors);
 
         final painter = TextPainter(
-          text: const TextSpan(text: '', style: lyricStyle),
+          text: TextSpan(text: word[0]!, style: lyricStyle),
           textScaler: textScaler,
           textDirection: Directionality.of(context),
-        );
-        painter.text = TextSpan(text: word[0]!, style: lyricStyle);
-        painter.layout();
+        )..layout();
         var slotWidth = painter.width + 2;
 
         if (anchors.isNotEmpty) {
