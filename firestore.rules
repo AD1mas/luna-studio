@@ -37,7 +37,8 @@ service cloud.firestore {
       allow read: if owner();
       allow create: if owner() && valid(request.resource.data) && request.resource.data.rev == 1;
       allow update: if owner() && valid(request.resource.data) && request.resource.data.rev == resource.data.rev + 1;
-      allow delete: if owner();
+      allow delete: if owner()
+        && existsAfter(/databases/$(database)/documents/users/$(uid)/deletedSongs/$(songId));
     }
 
     match /users/{uid}/deletedSongs/{songId} {
