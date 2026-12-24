@@ -680,8 +680,12 @@ class _EditorState extends State<Editor> {
 
   Widget visual() {
     final lines = body.text.split('\n');
+    final textScaler = MediaQuery.textScalerOf(context);
+    const lyricStyle = TextStyle(fontSize: 17);
+    const chordStyle = TextStyle(fontSize: 14);
     var lineOffset = 0;
     final rows = <Widget>[];
+
     for (final line in lines) {
       final offset = lineOffset;
       lineOffset += line.length + 1;
@@ -692,9 +696,16 @@ class _EditorState extends State<Editor> {
       if (line.trim().isEmpty) {
         rows.add(
           showChords && lineAnchors.isNotEmpty
-              ? Wrap(
-                  spacing: 4,
-                  children: [for (final anchor in lineAnchors) _draggableChord(anchor)],
+              ? SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < lineAnchors.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 4),
+                        _draggableChord(lineAnchors[i]),
+                      ],
+                    ],
+                  ),
                 )
               : const SizedBox(height: 12),
         );
@@ -706,6 +717,8 @@ class _EditorState extends State<Editor> {
           child: Text(
             line.replaceFirst(RegExp(r'^ *#+ *'), ''),
             style: TextStyle(color: context.sea, fontWeight: FontWeight.bold),
+            softWrap: false,
+            maxLines: 1,
           ),
         ));
         continue;
@@ -715,10 +728,14 @@ class _EditorState extends State<Editor> {
         continue;
       }
 
-      final words = RegExp(r'\S+').allMatches(line).toList();
+      // Keep each lyric line on one horizontal track. TextPainter must use
+      // the same TextScaler as Text, otherwise large accessibility fonts can
+      // make the measured slots narrower than the rendered words.
+      final words = RegExp(r'\\S+').allMatches(line).toList();
       final assigned = <ChordAnchor>{};
       final anchorsByWord = <List<ChordAnchor>>[];
       final wordWidths = <double>[];
+
       for (var i = 0; i < words.length; i++) {
         final word = words[i];
         final lower = i == 0 ? 0 : words[i - 1].end;
@@ -732,18 +749,23 @@ class _EditorState extends State<Editor> {
         anchorsByWord.add(anchors);
 
         final painter = TextPainter(
-          text: TextSpan(text: word[0]!, style: const TextStyle(fontSize: 17)),
+          text: const TextSpan(text: '', style: lyricStyle),
+          textScaler: textScaler,
           textDirection: Directionality.of(context),
-        )..layout();
-        var slotWidth = painter.width;
+        );
+        painter.text = TextSpan(text: word[0]!, style: lyricStyle);
+        painter.layout();
+        var slotWidth = painter.width + 2;
+
         if (anchors.isNotEmpty) {
           var chordsWidth = 0.0;
           for (final anchor in anchors) {
             final chordPainter = TextPainter(
               text: TextSpan(
                 text: readableNotes(anchor.chord),
-                style: const TextStyle(fontSize: 14),
+                style: chordStyle,
               ),
+              textScaler: textScaler,
               textDirection: Directionality.of(context),
             )..layout();
             chordsWidth += chordPainter.width + 26;
@@ -752,6 +774,7 @@ class _EditorState extends State<Editor> {
         }
         wordWidths.add(slotWidth);
       }
+
       final remaining = lineAnchors.where((a) => !assigned.contains(a)).toList();
       final chordRow = Row(
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -764,11 +787,13 @@ class _EditorState extends State<Editor> {
               child: Align(
                 alignment: Alignment.bottomLeft,
                 child: showChords && anchorsByWord[i].isNotEmpty
-                    ? Wrap(
-                        spacing: 3,
-                        runSpacing: 0,
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          for (final anchor in anchorsByWord[i]) _draggableChord(anchor),
+                          for (var j = 0; j < anchorsByWord[i].length; j++) ...[
+                            if (j > 0) const SizedBox(width: 3),
+                            _draggableChord(anchorsByWord[i][j]),
+                          ],
                         ],
                       )
                     : const SizedBox.shrink(),
@@ -777,13 +802,19 @@ class _EditorState extends State<Editor> {
           ],
           if (showChords && remaining.isNotEmpty) ...[
             const SizedBox(width: 8),
-            Wrap(
-              spacing: 3,
-              children: [for (final anchor in remaining) _draggableChord(anchor)],
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < remaining.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 3),
+                  _draggableChord(remaining[i]),
+                ],
+              ],
             ),
           ],
         ],
       );
+
       final lyricRow = Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -803,10 +834,13 @@ class _EditorState extends State<Editor> {
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Text(
                       words[i][0]!,
-                      style: TextStyle(
-                        fontSize: 17,
+                      style: lyricStyle.copyWith(
                         color: candidates.isEmpty ? null : ctx.sea,
                       ),
+                      textScaler: textScaler,
+                      softWrap: false,
+                      maxLines: 1,
+                      overflow: TextOverflow.visible,
                     ),
                   ),
                 ),
@@ -822,13 +856,16 @@ class _EditorState extends State<Editor> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (showChords && lineAnchors.isNotEmpty) chordRow,
+              // Reserve exactly one chord lane above every lyric line. Adding
+              // the first chord therefore never pushes the lyrics downward.
+              if (showChords) chordRow,
               lyricRow,
             ],
           ),
         ),
       );
     }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
