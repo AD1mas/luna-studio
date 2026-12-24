@@ -172,11 +172,10 @@ extension _StudioRhythm on _StudioState {
                         ),
                         ExpansionTile(
                           tilePadding: EdgeInsets.zero,
-                          initiallyExpanded: !(
-                            (numerator == 4 && denominator == 4) ||
-                            (numerator == 3 && denominator == 4) ||
-                            (numerator == 6 && denominator == 8)
-                          ),
+                          initiallyExpanded:
+                              !((numerator == 4 && denominator == 4) ||
+                                  (numerator == 3 && denominator == 4) ||
+                                  (numerator == 6 && denominator == 8)),
                           title: Text('Інші розміри · $numerator/$denominator'),
                           subtitle: const Text(
                             '5/4, 7/8 та інші нестандартні варіанти',
