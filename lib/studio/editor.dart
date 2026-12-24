@@ -728,7 +728,22 @@ class _EditorState extends State<Editor> {
           text: TextSpan(text: word[0]!, style: const TextStyle(fontSize: 17)),
           textDirection: Directionality.of(context),
         )..layout();
-        wordWidths.add(painter.width);
+        var slotWidth = painter.width;
+        if (anchors.isNotEmpty) {
+          var chordsWidth = 0.0;
+          for (final anchor in anchors) {
+            final chordPainter = TextPainter(
+              text: TextSpan(
+                text: readableNotes(anchor.chord),
+                style: const TextStyle(fontSize: 14),
+              ),
+              textDirection: Directionality.of(context),
+            )..layout();
+            chordsWidth += chordPainter.width + 26;
+          }
+          if (chordsWidth > slotWidth) slotWidth = chordsWidth;
+        }
+        wordWidths.add(slotWidth);
       }
       final remaining = lineAnchors.where((a) => !assigned.contains(a)).toList();
       final chordRow = Row(
