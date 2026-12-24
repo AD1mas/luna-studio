@@ -9,7 +9,6 @@ import 'dart:async';
 import '../music/music.dart';
 import '../music/score.dart';
 import '../music/segments_editor.dart';
-import '../music_space/arrangement.dart';
 
 // Keep text and selection offsets intact when the offline font lacks accidentals.
 class ScoreController extends TextEditingController {
