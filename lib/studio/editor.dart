@@ -331,6 +331,7 @@ class _EditorState extends State<Editor> {
     String? diatonicQuality(String note) {
       if (scale.isEmpty) return null;
       final pitch = Chord.parse(note)?.root;
+      if (pitch == null) return null;
       final degree = scale.indexOf(pitch);
       if (degree < 0) return null;
       return (selectedKeyMode == MusicalMode.minor
