@@ -25,23 +25,37 @@
       installEvent=event;
     });
     window.addEventListener('appinstalled',()=>{installEvent=null;});
+    let lunaFretboardOwnsFullscreen=false;
+    let lunaFretboardLockedOrientation=false;
     window.lunaEnterFretboardMode=async()=>{
       try {
         if(!document.fullscreenElement && document.documentElement.requestFullscreen){
           await document.documentElement.requestFullscreen();
+          lunaFretboardOwnsFullscreen=Boolean(document.fullscreenElement);
         }
       } catch (_) {}
       try {
         if(screen.orientation && screen.orientation.lock){
           await screen.orientation.lock('landscape');
+          lunaFretboardLockedOrientation=true;
           return true;
         }
       } catch (_) {}
       return false;
     };
     window.lunaExitFretboardMode=async()=>{
-      try { if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (_) {}
-      try { if(document.fullscreenElement) await document.exitFullscreen(); } catch (_) {}
+      try {
+        if(lunaFretboardLockedOrientation && screen.orientation && screen.orientation.unlock){
+          screen.orientation.unlock();
+        }
+      } catch (_) {}
+      try {
+        if(lunaFretboardOwnsFullscreen && document.fullscreenElement){
+          await document.exitFullscreen();
+        }
+      } catch (_) {}
+      lunaFretboardOwnsFullscreen=false;
+      lunaFretboardLockedOrientation=false;
     };
     window.lunaInstall=()=>{
       if(!installEvent)return false;
