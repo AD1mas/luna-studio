@@ -148,9 +148,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Інші акорди й бас'));
       await tester.pumpAndSettle();
-      expect(find.text('Басова нота'), findsOneWidget);
-      await tester.ensureVisible(find.text('Басова нота'));
-      await tester.tap(find.text('Басова нота'));
+      expect(find.textContaining('Басова нота'), findsOneWidget);
+      await tester.ensureVisible(find.textContaining('Басова нота'));
+      await tester.tap(find.textContaining('Басова нота'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Авто'));
       expect(find.text('Авто'), findsOneWidget);
