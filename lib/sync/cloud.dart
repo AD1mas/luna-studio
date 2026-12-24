@@ -358,7 +358,7 @@ class FireTransport implements Transport {
   }
 
   @override
-  Future<Remote> push(String id, Song song, int expected, bool trash) async {
+  Future<Remote> push(String id, Song song, int expected, [bool trash = false]) async {
     final ref = songs.doc(id);
     final tombstone = deletedSongs.doc(id);
     final copy = cloneSong(song);
