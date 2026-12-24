@@ -15,7 +15,7 @@ class Fake implements Transport {
   @override
   Future<Set<String>> deleted() async => {...tombstones};
   @override
-  Future<Remote> push(String id, Song song, int expected, bool trash) async {
+  Future<Remote> push(String id, Song song, int expected, [bool trash = false]) async {
     if (tombstones.contains(id) || (db[id]?.rev ?? 0) != expected) throw StateError('race');
     writes++;
     final saved = db[id] = Remote(id, cloneSong(song), expected + 1, trash: trash);
