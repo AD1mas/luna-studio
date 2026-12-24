@@ -124,6 +124,38 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('dragging a chord to the trash removes it', (tester) async {
+    vault = Vault();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: lunaTheme(Brightness.dark),
+        home: Editor(
+          Song('Тест', '[F#m]Вечір тихий', ''),
+          'trash-chord',
+          'Тест',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.textContaining('Акордовий шар'));
+    final chord = find.byWidgetPredicate(
+      (widget) => widget is LongPressDraggable,
+    );
+    await tester.ensureVisible(chord);
+    final gesture = await tester.startGesture(tester.getCenter(chord));
+    await tester.pump(kLongPressTimeout);
+    await tester.pump();
+
+    final trash = find.text('Перетягни сюди, щоб видалити акорд');
+    expect(trash, findsOneWidget);
+    await gesture.moveTo(tester.getCenter(trash));
+    await tester.pump();
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Акордовий шар · 0'), findsOneWidget);
+  });
+
   testWidgets('uses the first chord as the automatic key context', (
     tester,
   ) async {
@@ -169,6 +201,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.textContaining('Акордовий шар'));
       await tester.ensureVisible(find.text('тихий'));
+      final firstWordTop = tester.getTopLeft(find.text('Вечір')).dy;
+      final secondWordTop = tester.getTopLeft(find.text('тихий')).dy;
+      expect((firstWordTop - secondWordTop).abs(), lessThan(1));
       await tester.tap(find.text('тихий'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Інші акорди й бас'));
