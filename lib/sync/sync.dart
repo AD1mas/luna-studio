@@ -63,7 +63,7 @@ Future<SyncResult> reconcile(
         continue;
       }
       final remote = byId[entry.key];
-      await store.purge(entry.key, remote?.rev ?? entry.value);
+      await store.purge(entry.key, remote?.rev ?? 0);
       deleted.add(entry.key);
       lib.removed.remove(entry.key);
       result.deleted++;
