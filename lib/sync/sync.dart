@@ -112,8 +112,9 @@ Future<SyncResult> reconcile(
       final localTrashChanged = t.trash != t.cloudTrash;
       final remoteTrashChanged = r.trash != t.cloudTrash;
       final localSongChanged = signature(t.song) != signature(r.song);
-      final remoteSongUnchanged =
-          t.base != null && signature(t.base!) == signature(r.song);
+      final remoteSongUnchanged = t.base == null
+          ? signature(t.song) == signature(r.song)
+          : signature(t.base!) == signature(r.song);
 
       if (!t.dirty) {
         // Adopt remote song edits without discarding a local trash/restore
