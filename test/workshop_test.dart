@@ -139,7 +139,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.textContaining('Акордовий шар'));
     final chord = find.byWidgetPredicate(
-      (widget) => widget is LongPressDraggable,
+      (widget) => widget is LongPressDraggable<dynamic>,
     );
     await tester.ensureVisible(chord);
     final gesture = await tester.startGesture(tester.getCenter(chord));
