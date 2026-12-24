@@ -353,7 +353,7 @@ class _EditorState extends State<Editor> {
               : [
                   for (final pitch in pitches)
                     if (scale.contains(Chord.parse(pitch)!.root)) pitch,
-                  if (!scale.contains(Chord.parse(root)?.root)) root,
+                  if (!scale.contains(Chord.parse(root)?.root ?? -1)) root,
                 ];
           final allowedKinds = showAdvanced
               ? intervals.keys.toList()
