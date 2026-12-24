@@ -83,7 +83,7 @@ class Track {
     this.folder = '',
   }) : id = id ?? newId();
   bool get dirty => base == null || signature(song) != signature(base!);
-  bool get pending => !trash && !private && dirty;
+  bool get pending => !private && (dirty || trash != cloudTrash);
   void remember(Song old) {
     if (history.isEmpty || signature(history.first) != signature(old))
       history.insert(0, cloneSong(old));
