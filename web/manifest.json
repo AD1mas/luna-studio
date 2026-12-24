@@ -5,6 +5,7 @@
     "scope": "/",
     "start_url": "/",
     "display": "standalone",
+    "orientation": "any",
     "background_color": "#121119",
     "theme_color": "#121119",
     "description": "Музична студія Luna",
