@@ -14,6 +14,8 @@ import 'fretboard.dart';
 import 'generator.dart';
 import 'arrangement_timeline.dart';
 import 'fretboard_workspace.dart';
+import 'fretboard_orientation_stub.dart'
+    if (dart.library.js_interop) 'fretboard_orientation_web.dart' as orientation;
 import 'modular_workspace.dart';
 import 'harmony_editor.dart';
 import 'mixer_workspace.dart';
@@ -2593,7 +2595,9 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
   }
 
   Future<void> openFretboardFullscreen() async {
-    await showDialog<void>(
+    final landscapeLocked = await orientation.enterFretboardLandscape();
+    try {
+      await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, refreshDialog) {
@@ -2607,6 +2611,11 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
               appBar: AppBar(
                 title: const Text('Гриф'),
                 actions: [
+                  IconButton(
+                    tooltip: 'Закрити гриф',
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    icon: const Icon(Icons.close),
+                  ),
                   IconButton(
                     tooltip: 'Підсвічування гами',
                     onPressed: () => updateFretboard(() {
@@ -2623,6 +2632,14 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 child: ListView(
                   padding: const EdgeInsets.all(12),
                   children: [
+                    if (!landscapeLocked)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          'Цей браузер не дозволив зафіксувати альбомну орієнтацію. Увімкни автоповорот на пристрої та поверни його боком.',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
                     Wrap(
                       spacing: 12,
                       runSpacing: 8,
@@ -2706,7 +2723,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
           );
         },
       ),
-    );
+      );
+    } finally {
+      await orientation.exitFretboardLandscape();
+    }
   }
 
   Widget _harmonyModule() => HarmonyEditor(

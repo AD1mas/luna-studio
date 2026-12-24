@@ -9,7 +9,6 @@ import 'dart:async';
 import '../music/music.dart';
 import '../music/score.dart';
 import '../music/segments_editor.dart';
-import '../music_space/arrangement.dart';
 
 // Keep text and selection offsets intact when the offline font lacks accidentals.
 class ScoreController extends TextEditingController {
@@ -90,8 +89,28 @@ class _EditorState extends State<Editor> {
   MusicalMode? selectedKeyMode;
   String? selectedGenre;
   Map<String, dynamic>? _segments;
-  List<KeyCandidate> get keySuggestions =>
-      MusicalKeyDetector.detectChords(value.chords);
+  int? get automaticKeyRoot {
+    for (final anchor in chordLayer.anchors) {
+      final chord = Chord.parse(anchor.chord);
+      if (chord != null) return chord.root;
+    }
+    return null;
+  }
+  MusicalMode? get automaticKeyMode {
+    for (final anchor in chordLayer.anchors) {
+      final kind = Chord.parse(anchor.chord)?.kind;
+      if (kind == null) continue;
+      return kind == 'm' || (kind.startsWith('m') && !kind.startsWith('maj'))
+          ? MusicalMode.minor
+          : MusicalMode.major;
+    }
+    return null;
+  }
+  int? get chordKeyRoot => selectedKeyRoot ?? automaticKeyRoot;
+  MusicalMode get chordKeyMode =>
+      selectedKeyMode ??
+      (selectedKeyRoot == null ? automaticKeyMode : null) ??
+      MusicalMode.major;
   Song get value => Song(
     title.text,
     chordLayer.toInline(body.text),
@@ -112,6 +131,7 @@ class _EditorState extends State<Editor> {
   );
   final focus = FocusNode();
   bool showChords = true;
+  bool _isDraggingChord = false;
   final undo = <_EditorSnapshot>[], redo = <_EditorSnapshot>[];
   late TextEditingValue previous = body.value;
   late List<ChordAnchor> previousChords = chordLayer.copyAnchors();
@@ -307,8 +327,16 @@ class _EditorState extends State<Editor> {
   }
 
   Future<void> chooseChord(int start, {ChordAnchor? target}) async {
-    String root = 'Am', kind = '', bass = '';
-    final parsed = Chord.parse(target?.chord ?? root) ?? Chord.parse('Am')!;
+    final hasKeyContext = chordKeyRoot != null;
+    String root = hasKeyContext ? notes[chordKeyRoot!] : 'A';
+    String kind = hasKeyContext
+        ? chordKeyMode == MusicalMode.minor
+              ? 'm'
+              : ''
+        : 'm';
+    String bass = '';
+    final parsed = Chord.parse(target?.chord ?? '$root$kind') ??
+        Chord.parse('Am')!;
     final parts = parsed.label.split('/');
     root = parts.first.substring(0, parts.first.length - parsed.kind.length);
     kind = parsed.kind;
@@ -318,11 +346,13 @@ class _EditorState extends State<Editor> {
       'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B',
     ];
     final basicKinds = ['', 'm'];
-    final scale = selectedKeyRoot == null
+    final contextRoot = chordKeyRoot;
+    final contextMode = chordKeyMode;
+    final scale = contextRoot == null
         ? <int>[]
         : ScaleDefinition.pitchClasses(
-            selectedKeyRoot!,
-            selectedKeyMode == MusicalMode.minor
+            contextRoot,
+            contextMode == MusicalMode.minor
                 ? MusicalScale.naturalMinor
                 : MusicalScale.major,
           );
@@ -334,7 +364,7 @@ class _EditorState extends State<Editor> {
       if (pitch == null) return null;
       final degree = scale.indexOf(pitch);
       if (degree < 0) return null;
-      return (selectedKeyMode == MusicalMode.minor
+      return (contextMode == MusicalMode.minor
           ? minorQualities
           : majorQualities)[degree];
     }
@@ -404,8 +434,9 @@ class _EditorState extends State<Editor> {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Text(
-                        'Діатонічні акорди · ${notes[selectedKeyRoot!]} '
-                        '${selectedKeyMode == MusicalMode.minor ? 'мінор' : 'мажор'}',
+                        'Діатонічні акорди · ${notes[contextRoot!]} '
+                        '${contextMode == MusicalMode.minor ? 'мінор' : 'мажор'}'
+                        '${selectedKeyRoot == null ? ' · за першим акордом' : ''}',
                         style: TextStyle(color: context.soft),
                       ),
                     ),
@@ -433,7 +464,7 @@ class _EditorState extends State<Editor> {
                       if (!value) {
                         if (scale.isNotEmpty &&
                             diatonicQuality(root) == null) {
-                          root = notes[selectedKeyRoot!];
+                          root = notes[contextRoot!];
                         }
                         kind = scale.isNotEmpty
                             ? diatonicQuality(root) ?? ''
@@ -629,6 +660,24 @@ class _EditorState extends State<Editor> {
     if (mounted && value != null) insertLine('Ритм · $value');
   }
 
+  Widget _draggableChord(ChordAnchor anchor) => LongPressDraggable<ChordAnchor>(
+    data: anchor,
+    onDragStarted: () => setState(() => _isDraggingChord = true),
+    onDragEnd: (_) {
+      if (mounted) setState(() => _isDraggingChord = false);
+    },
+    feedback: Material(
+      color: Colors.transparent,
+      child: Chip(label: Text(readableNotes(anchor.chord))),
+    ),
+    child: ActionChip(
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      label: Text(readableNotes(anchor.chord)),
+      onPressed: () => chooseChord(anchor.offset, target: anchor),
+    ),
+  );
+
   Widget visual() {
     final lines = body.text.split('\n');
     var lineOffset = 0;
@@ -636,28 +685,16 @@ class _EditorState extends State<Editor> {
     for (final line in lines) {
       final offset = lineOffset;
       lineOffset += line.length + 1;
+      final lineAnchors = chordLayer.anchors
+          .where((a) => a.offset >= offset && a.offset <= offset + line.length)
+          .toList();
+
       if (line.trim().isEmpty) {
-        final chordOnly = chordLayer.anchors
-            .where((a) => a.offset >= offset && a.offset <= offset + line.length)
-            .toList();
         rows.add(
-          showChords && chordOnly.isNotEmpty
+          showChords && lineAnchors.isNotEmpty
               ? Wrap(
                   spacing: 4,
-                  children: [
-                    for (final anchor in chordOnly)
-                      LongPressDraggable<ChordAnchor>(
-                        data: anchor,
-                        feedback: Material(
-                          color: Colors.transparent,
-                          child: Chip(label: Text(anchor.chord)),
-                        ),
-                        child: ActionChip(
-                          label: Text(readableNotes(anchor.chord)),
-                          onPressed: () => chooseChord(anchor.offset, target: anchor),
-                        ),
-                      ),
-                  ],
+                  children: [for (final anchor in lineAnchors) _draggableChord(anchor)],
                 )
               : const SizedBox(height: 12),
         );
@@ -677,12 +714,11 @@ class _EditorState extends State<Editor> {
         rows.add(Text('Капо · ' + capoOf(line).toString()));
         continue;
       }
+
       final words = RegExp(r'\S+').allMatches(line).toList();
-      final lineAnchors = chordLayer.anchors
-          .where((a) => a.offset >= offset && a.offset <= offset + line.length)
-          .toList();
       final assigned = <ChordAnchor>{};
-      final wordWidgets = <Widget>[];
+      final anchorsByWord = <List<ChordAnchor>>[];
+      final wordWidths = <double>[];
       for (var i = 0; i < words.length; i++) {
         final word = words[i];
         final lower = i == 0 ? 0 : words[i - 1].end;
@@ -693,82 +729,167 @@ class _EditorState extends State<Editor> {
           (i == words.length - 1 ? a.offset <= offset + upper : a.offset < offset + upper)
         ).toList();
         assigned.addAll(anchors);
-        wordWidgets.add(DragTarget<ChordAnchor>(
-          onAcceptWithDetails: (details) {
-            recordUndo();
-            chordLayer.move(details.data, offset + word.start);
-            change();
-          },
-          builder: (ctx, candidates, _) => Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (showChords && anchors.isNotEmpty)
-                Wrap(
-                  spacing: 3,
-                  runSpacing: 2,
-                  children: [
-                    for (final anchor in anchors)
-                      LongPressDraggable<ChordAnchor>(
-                        data: anchor,
-                        feedback: Material(
-                          color: Colors.transparent,
-                          child: Chip(label: Text(anchor.chord)),
-                        ),
-                        child: ActionChip(
-                          visualDensity: VisualDensity.compact,
-                          padding: EdgeInsets.zero,
-                          label: Text(readableNotes(anchor.chord)),
-                          onPressed: () => chooseChord(anchor.offset, target: anchor),
-                        ),
+        anchorsByWord.add(anchors);
+
+        final painter = TextPainter(
+          text: TextSpan(text: word[0]!, style: const TextStyle(fontSize: 17)),
+          textDirection: Directionality.of(context),
+        )..layout();
+        var slotWidth = painter.width;
+        if (anchors.isNotEmpty) {
+          var chordsWidth = 0.0;
+          for (final anchor in anchors) {
+            final chordPainter = TextPainter(
+              text: TextSpan(
+                text: readableNotes(anchor.chord),
+                style: const TextStyle(fontSize: 14),
+              ),
+              textDirection: Directionality.of(context),
+            )..layout();
+            chordsWidth += chordPainter.width + 26;
+          }
+          if (chordsWidth > slotWidth) slotWidth = chordsWidth;
+        }
+        wordWidths.add(slotWidth);
+      }
+      final remaining = lineAnchors.where((a) => !assigned.contains(a)).toList();
+      final chordRow = Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (var i = 0; i < words.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            SizedBox(
+              width: wordWidths[i],
+              height: 36,
+              child: Align(
+                alignment: Alignment.bottomLeft,
+                child: showChords && anchorsByWord[i].isNotEmpty
+                    ? Wrap(
+                        spacing: 3,
+                        runSpacing: 0,
+                        children: [
+                          for (final anchor in anchorsByWord[i]) _draggableChord(anchor),
+                        ],
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ),
+          ],
+          if (showChords && remaining.isNotEmpty) ...[
+            const SizedBox(width: 8),
+            Wrap(
+              spacing: 3,
+              children: [for (final anchor in remaining) _draggableChord(anchor)],
+            ),
+          ],
+        ],
+      );
+      final lyricRow = Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < words.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            SizedBox(
+              width: wordWidths[i],
+              child: DragTarget<ChordAnchor>(
+                onAcceptWithDetails: (details) {
+                  recordUndo();
+                  chordLayer.move(details.data, offset + words[i].start);
+                  change();
+                },
+                builder: (ctx, candidates, _) => InkWell(
+                  onTap: () => chooseChord(offset + words[i].start),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Text(
+                      words[i][0]!,
+                      style: TextStyle(
+                        fontSize: 17,
+                        color: candidates.isEmpty ? null : ctx.sea,
                       ),
-                  ],
-                ),
-              InkWell(
-                onTap: () => chooseChord(offset + word.start),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Text(
-                    word[0]!,
-                    style: TextStyle(
-                      fontSize: 17,
-                      color: candidates.isEmpty ? null : ctx.sea,
                     ),
                   ),
                 ),
               ),
-            ],
-          ),
-        ));
-      }
-      final remaining = lineAnchors.where((a) => !assigned.contains(a));
-      if (showChords && remaining.isNotEmpty && wordWidgets.isNotEmpty) {
-        wordWidgets.add(Wrap(children: [
-          for (final anchor in remaining)
-            ActionChip(
-              visualDensity: VisualDensity.compact,
-              label: Text(readableNotes(anchor.chord)),
-              onPressed: () => chooseChord(anchor.offset, target: anchor),
             ),
-        ]));
-      }
+          ],
+        ],
+      );
+
       rows.add(
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          child: Row(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (var i = 0; i < wordWidgets.length; i++) ...[
-                if (i > 0) const SizedBox(width: 8),
-                wordWidgets[i],
-              ],
+              if (showChords && lineAnchors.isNotEmpty) chordRow,
+              lyricRow,
             ],
           ),
         ),
       );
     }
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: rows);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(bottom: _isDraggingChord ? 10 : 0),
+          child: SizedBox(
+            height: _isDraggingChord ? 52 : 0,
+            child: _isDraggingChord
+                ? DragTarget<ChordAnchor>(
+                    onWillAcceptWithDetails: (_) => true,
+                    onAcceptWithDetails: (details) {
+                      recordUndo();
+                      chordLayer.remove(details.data);
+                      setState(() => _isDraggingChord = false);
+                      change();
+                    },
+                    builder: (context, candidates, _) => Container(
+                      decoration: BoxDecoration(
+                        color: candidates.isEmpty
+                            ? Theme.of(context).colorScheme.errorContainer
+                            : Theme.of(context).colorScheme.error,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.error,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.delete_outline,
+                            color: candidates.isEmpty
+                                ? Theme.of(context).colorScheme.onErrorContainer
+                                : Theme.of(context).colorScheme.onError,
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              'Перетягни сюди, щоб видалити акорд',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: candidates.isEmpty
+                                    ? Theme.of(context).colorScheme.onErrorContainer
+                                    : Theme.of(context).colorScheme.onError,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ),
+        ...rows,
+      ],
+    );
   }
+
   void change() {
     previous = body.value;
     previousChords = chordLayer.copyAnchors();
@@ -1041,38 +1162,46 @@ class _EditorState extends State<Editor> {
                       body.text.isEmpty ? 'Порожня композиція' : body.text,
                     ),
                   ] else ...[
-                    TextFormField(
-                      controller: body,
-                      focusNode: focus,
-                      autofocus: widget.paste,
-                      minLines: 6,
-                      maxLines: null,
-                      decoration: InputDecoration(
-                        labelText: widget.paste
-                            ? 'Встав слова пісні'
-                            : 'Текст пісні',
-                        alignLabelWithHint: true,
-                        hintText: 'Встав сюди слова пісні…',
-                      ),
-                    ),
-                    TextButton.icon(
-                      onPressed: body.text.isEmpty
-                          ? null
-                          : () {
-                              final converted = convertScore(body.text);
-                              final hasInlineChords = token.allMatches(body.text).any(
-                                (match) => Chord.parse(match[1]!) != null,
-                              );
-                              if (converted != body.text || hasInlineChords) {
-                                setInlineScore(converted);
-                              }
-                            },
-                      icon: const Icon(Icons.auto_awesome),
-                      label: const Text('Розпізнати акорди з тексту'),
-                    ),
-                    Text(
-                      'Слова — це звичайний текст. Додай акорд біля курсора або торкнися слова в акордовому шарі.',
-                      style: TextStyle(color: context.soft),
+                    ExpansionTile(
+                      initiallyExpanded: true,
+                      tilePadding: EdgeInsets.zero,
+                      title: const Text('Текст пісні'),
+                      subtitle: const Text('Можна згорнути, щоб звільнити місце для акордів.'),
+                      children: [
+                        TextFormField(
+                          controller: body,
+                          focusNode: focus,
+                          autofocus: widget.paste,
+                          minLines: 6,
+                          maxLines: null,
+                          decoration: InputDecoration(
+                            labelText: widget.paste
+                                ? 'Встав слова пісні'
+                                : 'Текст пісні',
+                            alignLabelWithHint: true,
+                            hintText: 'Встав сюди слова пісні…',
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: body.text.isEmpty
+                              ? null
+                              : () {
+                                  final converted = convertScore(body.text);
+                                  final hasInlineChords = token.allMatches(body.text).any(
+                                    (match) => Chord.parse(match[1]!) != null,
+                                  );
+                                  if (converted != body.text || hasInlineChords) {
+                                    setInlineScore(converted);
+                                  }
+                                },
+                          icon: const Icon(Icons.auto_awesome),
+                          label: const Text('Розпізнати акорди з тексту'),
+                        ),
+                        Text(
+                          'Слова — це звичайний текст. Додай акорд біля курсора або торкнися слова в акордовому шарі.',
+                          style: TextStyle(color: context.soft),
+                        ),
+                      ],
                     ),
                     ExpansionTile(
                       initiallyExpanded: chordLayer.anchors.isNotEmpty,
@@ -1206,7 +1335,9 @@ class _EditorState extends State<Editor> {
                           const SizedBox(height: 4),
                           Text(
                             selectedKeyRoot == null
-                                ? 'Автоматичний контекст · тональність не зафіксована'
+                                ? automaticKeyRoot == null
+                                    ? 'Автоматично · очікує першого акорду'
+                                    : 'Автоматично · за першим акордом: ${notes[automaticKeyRoot!]} ${automaticKeyMode == MusicalMode.minor ? 'мінор' : 'мажор'}'
                                 : 'Вручну задана тональність',
                             style: TextStyle(color: context.soft),
                           ),
@@ -1284,16 +1415,6 @@ class _EditorState extends State<Editor> {
                               ),
                             ],
                           ),
-                          if (selectedKeyRoot == null &&
-                              keySuggestions.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              'Попередня оцінка за акордами: '
-                              '${notes[keySuggestions.first.root]} '
-                              '${keySuggestions.first.mode == MusicalMode.major ? 'мажор' : 'мінор'}',
-                              style: TextStyle(color: context.soft),
-                            ),
-                          ],
                         ],
                       ),
                     ),
