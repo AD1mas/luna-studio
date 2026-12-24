@@ -65,7 +65,7 @@ class Track {
   Song song;
   Song? base;
   int rev, checked, lastOpened;
-  bool trash, private, legacy;
+  bool trash, private, legacy, cloudTrash;
   String folder;
   String issue = '';
   List<Song> history = [];
@@ -79,19 +79,24 @@ class Track {
     this.trash = false,
     this.private = false,
     this.legacy = false,
+    this.cloudTrash = false,
     this.folder = '',
   }) : id = id ?? newId();
   bool get dirty => base == null || signature(song) != signature(base!);
-  bool get pending => !trash && !private && dirty;
+  bool get pending => !private && (dirty || trash != cloudTrash);
   void remember(Song old) {
     if (history.isEmpty || signature(history.first) != signature(old))
       history.insert(0, cloneSong(old));
     if (history.length > 8) history.removeLast();
   }
 
-  void accept(Song next, int revision) {
+  void accept(Song next, int revision, {bool? trash}) {
     if (signature(song) != signature(next)) remember(song);
     song = cloneSong(next);
+    if (trash != null) {
+      cloudTrash = trash;
+      this.trash = trash;
+    }
     base = cloneSong(next);
     rev = revision;
     legacy = false;
@@ -108,6 +113,7 @@ class Track {
     'lastOpened': lastOpened,
     'issue': issue,
     'trash': trash,
+    'cloudTrash': cloudTrash,
     'private': private,
     'legacy': legacy,
     'folder': folder,
@@ -122,6 +128,7 @@ class Track {
           checked: j['checked'],
           lastOpened: j['lastOpened'] ?? 0,
           trash: j['trash'],
+          cloudTrash: j['cloudTrash'] ?? false,
           private: j['private'],
           legacy: j['legacy'],
           folder: j['folder'] ?? '',

@@ -34,7 +34,7 @@ void main() {
     expect(withCapo(withCapo('Текст', 3), 0), 'Текст');
   });
   test(
-    'purge never deletes active song or redownloads same revision',
+    'permanent purge creates a tombstone and blocks re-download',
     () async {
       final f = Fake();
       await f.push('remote', sample('first'), 0);
@@ -48,9 +48,14 @@ void main() {
       final restored = Library.from(l.toJson());
       await reconcile(restored, f, noDialog);
       expect(restored.tracks, isEmpty);
-      await f.push('remote', sample('second'), 1);
+      expect(f.db, isEmpty);
+      expect(f.tombstones, contains('remote'));
+      await expectLater(
+        f.push('remote', sample('second'), 0),
+        throwsStateError,
+      );
       await reconcile(restored, f, noDialog);
-      expect(restored.active.single.song.body, 'second');
+      expect(restored.tracks, isEmpty);
     },
   );
   test(

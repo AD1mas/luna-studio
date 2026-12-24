@@ -163,7 +163,7 @@ extension _StudioActions on _StudioState {
               : 'Очистити кошик?',
         ),
         content: Text(
-          'Пісень до видалення · ${items.length}. З пристрою також зникнуть їхні нотатки та історія. Скасувати дію не можна. Хмарні копії залишаться. Лише новіші версії можуть з’явитися знову.',
+          'Пісень до видалення · ${items.length}. З пристрою також зникнуть їхні нотатки та історія. Після синхронізації документи буде остаточно видалено з хмари. Якщо зараз немає мережі, видалення дочекається наступної синхронізації.',
         ),
         actions: [
           TextButton(
@@ -204,6 +204,7 @@ extension _StudioActions on _StudioState {
           ? 'Видалено з пристрою · ${items.length}'
           : 'Видалення скасовано. Не вдалося зберегти зміни.',
     );
+    if (ok && vault.uid.isNotEmpty) await sync(true);
   }
 
   Future<bool?> importSongs(
@@ -568,7 +569,11 @@ extension _StudioActions on _StudioState {
       context,
       MaterialPageRoute(
         builder: (_) => ExplorerPage(
-          onSave: save,
+          onSave: () async {
+            final ok = await save();
+            if (ok && vault.uid.isNotEmpty) await sync(true);
+            return ok;
+          },
           onImport: (folder) => backup(false, folder: folder ?? ''),
           onImportTrack: (track) =>
               backup(false, folder: track.folder, targetTrackId: track.id),
@@ -628,6 +633,7 @@ extension _StudioActions on _StudioState {
       info('Не вдалося записати зміни. Дію скасовано.');
       return;
     }
+    if (vault.uid.isNotEmpty) await sync(true);
     final messenger = ScaffoldMessenger.of(context);
     messenger.clearSnackBars();
     messenger.showSnackBar(

@@ -8,16 +8,26 @@ class Fake implements Transport {
   final db = <String, Remote>{};
   int writes = 0;
   bool failAfter = false;
+  final tombstones = <String>{};
   @override
   Future<List<Remote>> fetch(String? id) async =>
       db.values.where((d) => id == null || id == d.id).toList();
   @override
-  Future<Remote> push(String id, Song song, int expected) async {
-    if ((db[id]?.rev ?? 0) != expected) throw StateError('race');
+  Future<Set<String>> deleted() async => {...tombstones};
+  @override
+  Future<Remote> push(String id, Song song, int expected, [bool trash = false]) async {
+    if (tombstones.contains(id) || (db[id]?.rev ?? 0) != expected) throw StateError('race');
     writes++;
-    final saved = db[id] = Remote(id, cloneSong(song), expected + 1);
+    final saved = db[id] = Remote(id, cloneSong(song), expected + 1, trash: trash);
     if (failAfter) throw StateError('lost acknowledgement');
     return saved;
+  }
+  @override
+  Future<void> purge(String id, int expected) async {
+    if (tombstones.contains(id)) return;
+    if ((db[id]?.rev ?? 0) != expected) throw StateError('race');
+    db.remove(id);
+    tombstones.add(id);
   }
 }
 
@@ -69,6 +79,73 @@ void main() {
     expect(restored.current.notes['ideas'], ['note']);
     expect(restored.current.drafts['editing']!.body, 'draft');
   });
+  test('trash and restore state sync between devices', () async {
+    final pc = Library()..tracks.add(Track(sample('song')));
+    final phone = Library();
+    final f = Fake();
+    await reconcile(pc, f, noDialog);
+    pc.tracks.single.trash = true;
+    await reconcile(pc, f, noDialog);
+    await reconcile(phone, f, noDialog);
+    expect(phone.tracks.single.trash, true);
+    phone.tracks.single.trash = false;
+    await reconcile(phone, f, noDialog);
+    await reconcile(pc, f, noDialog);
+    expect(pc.tracks.single.trash, false);
+    expect(f.db.values.single.trash, false);
+  });
+
+  test('trash changes do not overwrite concurrent song edits', () async {
+    final f = Fake();
+    final pc = Library()..tracks.add(Track(sample('original')));
+    final phone = Library();
+    await reconcile(pc, f, noDialog);
+    await reconcile(phone, f, noDialog);
+
+    phone.tracks.single.song.body = 'edited on phone';
+    await reconcile(phone, f, noDialog, only: phone.tracks.single);
+    pc.tracks.single.trash = true;
+    await reconcile(pc, f, noDialog);
+
+    expect(f.db.values.single.song.body, 'edited on phone');
+    expect(f.db.values.single.trash, true);
+  });
+
+  test('remote trash change does not block local song edits', () async {
+    final f = Fake();
+    final pc = Library()..tracks.add(Track(sample('original')));
+    final phone = Library();
+    await reconcile(pc, f, noDialog);
+    await reconcile(phone, f, noDialog);
+
+    pc.tracks.single.song.body = 'edited on PC';
+    phone.tracks.single.trash = true;
+    await reconcile(phone, f, noDialog);
+    await reconcile(pc, f, noDialog);
+
+    expect(f.db.values.single.song.body, 'edited on PC');
+    expect(f.db.values.single.trash, true);
+  });
+
+  test('permanent delete tombstone prevents stale device resurrection', () async {
+    final f = Fake();
+    await f.push('song-id', sample('old'), 0, false);
+    final deleting = Library();
+    await reconcile(deleting, f, noDialog);
+    final track = deleting.tracks.single;
+    track.trash = true;
+    deleting.purge(track);
+    await reconcile(deleting, f, noDialog);
+    expect(f.db, isEmpty);
+    expect(f.tombstones, contains('song-id'));
+
+    final stale = Library()
+      ..tracks.add(Track(sample('old'), id: 'song-id', rev: 1));
+    await reconcile(stale, f, noDialog);
+    expect(stale.tracks, isEmpty);
+    expect(f.db, isEmpty);
+  });
+
   test('two devices sync both ways without unnecessary writes', () async {
     final pc = Library()..tracks.add(Track(sample('a')));
     final phone = Library();
@@ -101,15 +178,16 @@ void main() {
     expect(f.db.length, 2);
     expect(f.db['old']!.song.body, 'x');
   });
-  test('skip local only and trash', () async {
+  test('private tracks stay local while trashed tracks sync', () async {
     final a = Library()
       ..tracks.addAll([
-        Track(sample('a'), private: true),
-        Track(sample('b'), trash: true),
+        Track(sample('private'), private: true),
+        Track(sample('trashed'), trash: true),
       ]);
     final f = Fake();
     await reconcile(a, f, noDialog);
-    expect(f.writes, 0);
+    expect(f.writes, 1);
+    expect(f.db.values.single.trash, true);
   });
   for (final choice in Decision.values) {
     test('conflict ${choice.name} keeps both texts recoverable', () async {
