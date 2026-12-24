@@ -8,16 +8,26 @@ class Fake implements Transport {
   final db = <String, Remote>{};
   int writes = 0;
   bool failAfter = false;
+  final tombstones = <String>{};
   @override
   Future<List<Remote>> fetch(String? id) async =>
       db.values.where((d) => id == null || id == d.id).toList();
   @override
-  Future<Remote> push(String id, Song song, int expected) async {
-    if ((db[id]?.rev ?? 0) != expected) throw StateError('race');
+  Future<Set<String>> deleted() async => {...tombstones};
+  @override
+  Future<Remote> push(String id, Song song, int expected, bool trash) async {
+    if (tombstones.contains(id) || (db[id]?.rev ?? 0) != expected) throw StateError('race');
     writes++;
-    final saved = db[id] = Remote(id, cloneSong(song), expected + 1);
+    final saved = db[id] = Remote(id, cloneSong(song), expected + 1, trash: trash);
     if (failAfter) throw StateError('lost acknowledgement');
     return saved;
+  }
+  @override
+  Future<void> purge(String id, int expected) async {
+    if (tombstones.contains(id)) return;
+    if ((db[id]?.rev ?? 0) != expected) throw StateError('race');
+    db.remove(id);
+    tombstones.add(id);
   }
 }
 
