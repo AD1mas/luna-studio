@@ -319,11 +319,11 @@ class _EditorState extends State<Editor> {
     replay = false;
     previous = body.value;
     previousChords = chordLayer.copyAnchors();
-    change();
+    change(forceCombinedSync: false);
   }
 
-  void syncGeneralText() {
-    if (generalFocus.hasFocus) return;
+  void syncGeneralText({bool force = false}) {
+    if (generalFocus.hasFocus && !force) return;
     final source = chordLayer.toInline(body.text);
     if (generalBody.text == source) return;
     _syncingGeneral = true;
@@ -970,10 +970,10 @@ class _EditorState extends State<Editor> {
     );
   }
 
-  void change() {
+  void change({bool forceCombinedSync = true}) {
     previous = body.value;
     previousChords = chordLayer.copyAnchors();
-    syncGeneralText();
+    syncGeneralText(force: forceCombinedSync);
     if (mounted) setState(() => dirty = true);
     timer?.cancel();
     timer = Timer(const Duration(milliseconds: 350), draft);
@@ -1146,7 +1146,7 @@ class _EditorState extends State<Editor> {
           constraints: const BoxConstraints(maxWidth: 760),
           child: Form(
             key: key,
-            onChanged: change,
+            onChanged: () => change(forceCombinedSync: false),
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -1258,6 +1258,8 @@ class _EditorState extends State<Editor> {
                           spellCheckConfiguration: const SpellCheckConfiguration(
                             spellCheckEnabled: false,
                           ),
+                          autocorrect: false,
+                          enableSuggestions: false,
                           minLines: 6,
                           maxLines: null,
                           decoration: InputDecoration(
