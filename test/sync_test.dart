@@ -95,6 +95,38 @@ void main() {
     expect(f.db.values.single.trash, false);
   });
 
+  test('trash changes do not overwrite concurrent song edits', () async {
+    final f = Fake();
+    final pc = Library()..tracks.add(Track(sample('original')));
+    final phone = Library();
+    await reconcile(pc, f, noDialog);
+    await reconcile(phone, f, noDialog);
+
+    phone.tracks.single.song.body = 'edited on phone';
+    await reconcile(phone, f, noDialog, only: phone.tracks.single);
+    pc.tracks.single.trash = true;
+    await reconcile(pc, f, noDialog);
+
+    expect(f.db.values.single.song.body, 'edited on phone');
+    expect(f.db.values.single.trash, true);
+  });
+
+  test('remote trash change does not block local song edits', () async {
+    final f = Fake();
+    final pc = Library()..tracks.add(Track(sample('original')));
+    final phone = Library();
+    await reconcile(pc, f, noDialog);
+    await reconcile(phone, f, noDialog);
+
+    pc.tracks.single.song.body = 'edited on PC';
+    phone.tracks.single.trash = true;
+    await reconcile(phone, f, noDialog, only: phone.tracks.single);
+    await reconcile(pc, f, noDialog);
+
+    expect(f.db.values.single.song.body, 'edited on PC');
+    expect(f.db.values.single.trash, true);
+  });
+
   test('permanent delete tombstone prevents stale device resurrection', () async {
     final f = Fake();
     await f.push('song-id', sample('old'), 0, false);
