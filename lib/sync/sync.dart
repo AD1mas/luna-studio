@@ -80,7 +80,8 @@ Future<SyncResult> reconcile(
       if (!known.contains(r.id) && signature(r.song) == signature(t.song)) {
         known.add(r.id);
         t.id = r.id;
-        t.accept(t.song, r.rev, trash: r.trash);
+        t.accept(t.song, r.rev);
+        t.cloudTrash = r.trash;
         break;
       }
     }
