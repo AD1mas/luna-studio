@@ -25,6 +25,24 @@
       installEvent=event;
     });
     window.addEventListener('appinstalled',()=>{installEvent=null;});
+    window.lunaEnterFretboardMode=async()=>{
+      try {
+        if(!document.fullscreenElement && document.documentElement.requestFullscreen){
+          await document.documentElement.requestFullscreen();
+        }
+      } catch (_) {}
+      try {
+        if(screen.orientation && screen.orientation.lock){
+          await screen.orientation.lock('landscape');
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    };
+    window.lunaExitFretboardMode=async()=>{
+      try { if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (_) {}
+      try { if(document.fullscreenElement) await document.exitFullscreen(); } catch (_) {}
+    };
     window.lunaInstall=()=>{
       if(!installEvent)return false;
       const request=installEvent;
