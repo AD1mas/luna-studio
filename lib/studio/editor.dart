@@ -1269,20 +1269,23 @@ class _EditorState extends State<Editor> {
                             hintText: 'Встав сюди слова пісні…',
                           ),
                         ),
-                        TextButton.icon(
-                          onPressed: body.text.isEmpty
-                              ? null
-                              : () {
-                                  final converted = convertScore(body.text);
-                                  final hasInlineChords = token.allMatches(body.text).any(
-                                    (match) => Chord.parse(match[1]!) != null,
-                                  );
-                                  if (converted != body.text || hasInlineChords) {
-                                    setInlineScore(converted);
-                                  }
-                                },
-                          icon: const Icon(Icons.auto_awesome),
-                          label: const Text('Розпізнати акорди з тексту'),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: IconButton(
+                            tooltip: 'Аналіз акордів · розпізнати з тексту',
+                            onPressed: body.text.isEmpty
+                                ? null
+                                : () {
+                                    final converted = convertScore(body.text);
+                                    final hasInlineChords = token.allMatches(body.text).any(
+                                      (match) => Chord.parse(match[1]!) != null,
+                                    );
+                                    if (converted != body.text || hasInlineChords) {
+                                      setInlineScore(converted);
+                                    }
+                                  },
+                            icon: const Icon(Icons.auto_awesome),
+                          ),
                         ),
                         Text(
                           'Слова — це звичайний текст. Додай акорд біля курсора або торкнися слова в акордовому шарі.',
@@ -1299,18 +1302,16 @@ class _EditorState extends State<Editor> {
                       ),
                       children: [
                         Align(
-                          alignment: Alignment.centerLeft,
-                          child: ActionChip(
-                            avatar: Icon(
+                          alignment: Alignment.centerRight,
+                          child: IconButton(
+                            tooltip: showChords ? 'Сховати акорди' : 'Показати акорди',
+                            onPressed: () => setState(
+                              () => showChords = !showChords,
+                            ),
+                            icon: Icon(
                               showChords
                                   ? Icons.visibility_outlined
                                   : Icons.visibility_off_outlined,
-                            ),
-                            label: Text(
-                              showChords ? 'Сховати акорди' : 'Показати акорди',
-                            ),
-                            onPressed: () => setState(
-                              () => showChords = !showChords,
                             ),
                           ),
                         ),
