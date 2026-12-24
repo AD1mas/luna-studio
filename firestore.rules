@@ -30,11 +30,27 @@ service cloud.firestore {
             : d.rhythmPattern.hasOnly(['1', '2', '3', '4', '5', '6']))
           && d.sectionRhythms is map && d.sectionRhythms.size() <= 100
           && (!d.keys().hasAny(['segments']) || validSegments(d.segments))
+          && (!d.keys().hasAny(['trash']) || d.trash is bool)
+          && !exists(/databases/$(database)/documents/users/$(uid)/deletedSongs/$(songId))
           && d.rev is int && d.updatedAt == request.time;
       }
       allow read: if owner();
       allow create: if owner() && valid(request.resource.data) && request.resource.data.rev == 1;
       allow update: if owner() && valid(request.resource.data) && request.resource.data.rev == resource.data.rev + 1;
+      allow delete: if owner();
+    }
+
+    match /users/{uid}/deletedSongs/{songId} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      allow read: if owner();
+      allow create: if owner()
+        && request.resource.data.keys().hasOnly(['rev', 'deletedAt'])
+        && request.resource.data.rev is int
+        && request.resource.data.rev >= 1
+        && request.resource.data.deletedAt == request.time;
+      allow update, delete: if false;
     }
 
     match /users/{uid}/library/{libraryId} {
