@@ -1,13 +1,19 @@
 import 'package:flutter/services.dart';
 
 Future<bool> enterFretboardLandscape() async {
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.landscapeLeft,
-    DeviceOrientation.landscapeRight,
-  ]);
-  return true;
+  try {
+    await SystemChrome.setPreferredOrientations([
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+    return true;
+  } catch (_) {
+    return false;
+  }
 }
 
 Future<void> exitFretboardLandscape() async {
-  await SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+  try {
+    await SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+  } catch (_) {}
 }
