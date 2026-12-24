@@ -735,7 +735,7 @@ class _EditorState extends State<Editor> {
       // Keep each lyric line on one horizontal track. TextPainter must use
       // the same TextScaler as Text, otherwise large accessibility fonts can
       // make the measured slots narrower than the rendered words.
-      final words = RegExp(r'\\S+').allMatches(line).toList();
+      final words = RegExp(r'\S+').allMatches(line).toList();
       final assigned = <ChordAnchor>{};
       final anchorsByWord = <List<ChordAnchor>>[];
       final wordWidths = <double>[];
