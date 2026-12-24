@@ -146,35 +146,81 @@ extension _StudioRhythm on _StudioState {
                           }),
                         ),
                         const SizedBox(height: 12),
-                        Row(
+                        Text(
+                          'Розмір',
+                          style: Theme.of(ctx).textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 8,
                           children: [
-                            Text(
-                              'Розмір',
-                              style: Theme.of(ctx).textTheme.titleSmall,
-                            ),
-                            const Spacer(),
-                            DropdownButton<int>(
-                              value: numerator,
-                              items: [
-                                for (int n = 2; n <= 12; n++)
-                                  DropdownMenuItem(value: n, child: Text('$n')),
-                              ],
-                              onChanged: (value) =>
-                                  update(() => numerator = value ?? 4),
-                            ),
-                            const Text(' / '),
-                            DropdownButton<int>(
-                              value: denominator,
-                              items: const [2, 4, 8, 16]
-                                  .map(
-                                    (n) => DropdownMenuItem(
-                                      value: n,
-                                      child: Text('$n'),
+                            for (final meter in [
+                              (numerator: 4, denominator: 4, label: '4/4'),
+                              (numerator: 3, denominator: 4, label: '3/4'),
+                              (numerator: 6, denominator: 8, label: '6/8'),
+                            ])
+                              ChoiceChip(
+                                label: Text(meter.label),
+                                selected: numerator == meter.numerator &&
+                                    denominator == meter.denominator,
+                                onSelected: (_) => update(() {
+                                  numerator = meter.numerator;
+                                  denominator = meter.denominator;
+                                }),
+                              ),
+                          ],
+                        ),
+                        ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          initiallyExpanded:
+                              !((numerator == 4 && denominator == 4) ||
+                                  (numerator == 3 && denominator == 4) ||
+                                  (numerator == 6 && denominator == 8)),
+                          title: Text('Інші розміри · $numerator/$denominator'),
+                          subtitle: const Text(
+                            '5/4, 7/8 та інші нестандартні варіанти',
+                          ),
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: DropdownButton<int>(
+                                    isExpanded: true,
+                                    value: numerator,
+                                    items: [
+                                      for (int n = 2; n <= 12; n++)
+                                        DropdownMenuItem(
+                                          value: n,
+                                          child: Text('$n'),
+                                        ),
+                                    ],
+                                    onChanged: (value) => update(
+                                      () => numerator = value ?? 4,
                                     ),
-                                  )
-                                  .toList(),
-                              onChanged: (value) =>
-                                  update(() => denominator = value ?? 4),
+                                  ),
+                                ),
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 8),
+                                  child: Text('/'),
+                                ),
+                                Expanded(
+                                  child: DropdownButton<int>(
+                                    isExpanded: true,
+                                    value: denominator,
+                                    items: const [2, 4, 8, 16]
+                                        .map(
+                                          (n) => DropdownMenuItem(
+                                            value: n,
+                                            child: Text('$n'),
+                                          ),
+                                        )
+                                        .toList(),
+                                    onChanged: (value) => update(
+                                      () => denominator = value ?? 4,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),

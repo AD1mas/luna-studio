@@ -313,32 +313,54 @@ class _EditorState extends State<Editor> {
     root = parts.first.substring(0, parts.first.length - parsed.kind.length);
     kind = parsed.kind;
     if (parts.length > 1) bass = parts.last;
+
     const pitches = [
-      'C',
-      'C#',
-      'Db',
-      'D',
-      'D#',
-      'Eb',
-      'E',
-      'F',
-      'F#',
-      'Gb',
-      'G',
-      'G#',
-      'Ab',
-      'A',
-      'A#',
-      'Bb',
-      'B',
+      'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B',
     ];
+    final basicKinds = ['', 'm'];
+    final scale = selectedKeyRoot == null
+        ? <int>[]
+        : ScaleDefinition.pitchClasses(
+            selectedKeyRoot!,
+            selectedKeyMode == MusicalMode.minor
+                ? MusicalScale.naturalMinor
+                : MusicalScale.major,
+          );
+    const majorQualities = ['', 'm', 'm', '', '', 'm', 'dim'];
+    const minorQualities = ['m', 'dim', '', 'm', 'm', '', ''];
+    String? diatonicQuality(String note) {
+      if (scale.isEmpty) return null;
+      final pitch = Chord.parse(note)?.root;
+      if (pitch == null) return null;
+      final degree = scale.indexOf(pitch);
+      if (degree < 0) return null;
+      return (selectedKeyMode == MusicalMode.minor
+          ? minorQualities
+          : majorQualities)[degree];
+    }
+
+    bool showAdvanced = !basicKinds.contains(kind) ||
+        (scale.isNotEmpty && diatonicQuality(root) != kind);
     final result = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      showDragHandle: true,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, update) {
           final chord = '$root$kind${bass.isEmpty ? '' : '/$bass'}';
+          final rootChoices = showAdvanced || scale.isEmpty
+              ? [...pitches, if (!pitches.contains(root)) root]
+              : [
+                  for (final pitch in pitches)
+                    if (scale.contains(Chord.parse(pitch)!.root)) pitch,
+                  if (!scale.contains(Chord.parse(root)?.root ?? -1)) root,
+                ];
+          final allowedKinds = showAdvanced
+              ? intervals.keys.toList()
+              : scale.isEmpty
+                  ? basicKinds
+                  : [diatonicQuality(root) ?? ''];
           Widget choices(
             Iterable<String> list,
             String current,
@@ -359,9 +381,10 @@ class _EditorState extends State<Editor> {
           );
           return SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Row(
                     children: [
@@ -377,17 +400,74 @@ class _EditorState extends State<Editor> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  choices(pitches, root, (v) => root = v, ''),
+                  if (scale.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        'Діатонічні акорди · ${notes[selectedKeyRoot!]} '
+                        '${selectedKeyMode == MusicalMode.minor ? 'мінор' : 'мажор'}',
+                        style: TextStyle(color: context.soft),
+                      ),
+                    ),
+                  choices(
+                    rootChoices,
+                    root,
+                    (v) => update(() {
+                      root = v;
+                      if (!showAdvanced) kind = diatonicQuality(v) ?? '';
+                    }),
+                    '',
+                  ),
                   const Divider(height: 22),
-                  choices(intervals.keys, kind, (v) => kind = v, 'Мажор'),
+                  choices(
+                    allowedKinds,
+                    kind,
+                    (v) => kind = v,
+                    'Мажор',
+                  ),
                   ExpansionTile(
                     tilePadding: EdgeInsets.zero,
-                    title: Text(bass.isEmpty ? 'Басова нота' : 'Бас · $bass'),
+                    initiallyExpanded: showAdvanced,
+                    onExpansionChanged: (value) => update(() {
+                      showAdvanced = value;
+                      if (!value) {
+                        if (scale.isNotEmpty &&
+                            diatonicQuality(root) == null) {
+                          root = notes[selectedKeyRoot!];
+                        }
+                        kind = scale.isNotEmpty
+                            ? diatonicQuality(root) ?? ''
+                            : basicKinds.contains(kind)
+                                ? kind
+                                : '';
+                        bass = '';
+                      }
+                    }),
+                    title: const Text('Інші акорди й бас'),
+                    subtitle: const Text(
+                      'Септакорди, sus, dim, add9 та інші варіанти',
+                    ),
                     children: [
-                      choices(['', ...pitches], bass, (v) => bass = v, 'Авто'),
+                      choices(
+                        intervals.keys,
+                        kind,
+                        (v) => kind = v,
+                        'Мажор',
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        bass.isEmpty ? 'Басова нота · автоматично' : 'Бас · $bass',
+                        style: Theme.of(ctx).textTheme.labelLarge,
+                      ),
+                      choices(
+                        ['', ...pitches],
+                        bass,
+                        (v) => bass = v,
+                        'Авто',
+                      ),
                     ],
                   ),
+                  const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     children: [
@@ -672,7 +752,20 @@ class _EditorState extends State<Editor> {
             ),
         ]));
       }
-      rows.add(Wrap(spacing: 8, runSpacing: 8, children: wordWidgets));
+      rows.add(
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < wordWidgets.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                wordWidgets[i],
+              ],
+            ],
+          ),
+        ),
+      );
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: rows);
   }
