@@ -587,7 +587,7 @@ Future<bool> syncLibrary(BuildContext context, {Track? only}) async {
   syncMessage = 'Синхронізація…';
   final uid = vault.uid;
   final before = {
-    for (final t in libraryData.active)
+    for (final t in libraryData.tracks)
       if (!t.private && (only == null || t == only)) t: t.checked,
   };
   try {
@@ -648,6 +648,7 @@ String stateOf(Track track) {
   if (track.issue.isNotEmpty) return '${track.issue} · Повторити';
   if (track.rev == 0) return 'Не надіслано';
   if (track.dirty) return 'Змінено на пристрої';
+  if (track.trash != track.cloudTrash) return 'Кошик очікує синхронізації';
   final time = DateTime.fromMillisecondsSinceEpoch(track.checked);
   String two(int n) => n.toString().padLeft(2, '0');
   return 'Звірено ${two(time.day)}.${two(time.month)} · ${two(time.hour)}:${two(time.minute)}';
