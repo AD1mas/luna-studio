@@ -111,9 +111,21 @@ Future<SyncResult> reconcile(
       final remoteTrashChanged = r.trash != t.cloudTrash;
 
       if (remoteTrashChanged && !localTrashChanged) {
-        t.accept(r.song, r.rev, trash: r.trash);
-        result.received++;
-        continue;
+        t.trash = r.trash;
+        t.cloudTrash = r.trash;
+        final remoteSongUnchanged =
+            t.base != null && signature(t.base!) == signature(r.song);
+        if (!t.dirty || remoteSongUnchanged) {
+          if (!t.dirty) {
+            t.accept(r.song, r.rev, trash: r.trash);
+            result.received++;
+            continue;
+          }
+          // The remote revision changed only because another device moved
+          // the song to/from trash. Keep local song edits and push them
+          // against the new remote revision.
+          t.rev = r.rev;
+        }
       }
       if (remoteTrashChanged && localTrashChanged && t.trash == r.trash) {
         t.cloudTrash = r.trash;
