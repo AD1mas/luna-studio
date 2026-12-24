@@ -111,6 +111,7 @@ Future<SyncResult> reconcile(
       final localTrashWanted = t.trash;
       final localTrashChanged = t.trash != t.cloudTrash;
       final remoteTrashChanged = r.trash != t.cloudTrash;
+      final localSongChanged = signature(t.song) != signature(r.song);
       final remoteSongUnchanged =
           t.base != null && signature(t.base!) == signature(r.song);
 
@@ -121,7 +122,7 @@ Future<SyncResult> reconcile(
         if (localTrashChanged && localTrashWanted != r.trash) {
           t.trash = localTrashWanted;
         } else {
-          if (signature(t.song) != signature(r.song)) result.received++;
+          if (localSongChanged) result.received++;
           continue;
         }
       } else {
