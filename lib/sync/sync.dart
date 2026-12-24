@@ -108,37 +108,40 @@ Future<SyncResult> reconcile(
     }
 
     if (r != null) {
+      final localTrashWanted = t.trash;
       final localTrashChanged = t.trash != t.cloudTrash;
       final remoteTrashChanged = r.trash != t.cloudTrash;
+      final remoteSongUnchanged =
+          t.base != null && signature(t.base!) == signature(r.song);
 
-      if (remoteTrashChanged && !localTrashChanged) {
-        t.trash = r.trash;
-        t.cloudTrash = r.trash;
-        final remoteSongUnchanged =
-            t.base != null && signature(t.base!) == signature(r.song);
-        if (!t.dirty || remoteSongUnchanged) {
-          if (!t.dirty) {
-            t.accept(r.song, r.rev, trash: r.trash);
-            result.received++;
-            continue;
-          }
-          // The remote revision changed only because another device moved
-          // the song to/from trash. Keep local song edits and push them
-          // against the new remote revision.
+      if (!t.dirty) {
+        // Adopt remote song edits without discarding a local trash/restore
+        // action that has not reached Firestore yet.
+        t.accept(r.song, r.rev, trash: r.trash);
+        if (localTrashChanged && localTrashWanted != r.trash) {
+          t.trash = localTrashWanted;
+        } else {
+          if (signature(t.song) != signature(r.song)) result.received++;
+          continue;
+        }
+      } else {
+        if (remoteTrashChanged && !localTrashChanged) {
+          t.trash = r.trash;
+          t.cloudTrash = r.trash;
+        } else if (remoteTrashChanged &&
+            localTrashChanged &&
+            t.trash == r.trash) {
+          t.cloudTrash = r.trash;
+        }
+        if (remoteTrashChanged && remoteSongUnchanged) {
+          // Only the trash metadata changed remotely. Preserve local edits
+          // and advance the expected revision before pushing them.
           t.rev = r.rev;
         }
-      }
-      if (remoteTrashChanged && localTrashChanged && t.trash == r.trash) {
-        t.cloudTrash = r.trash;
       }
 
       if (signature(t.song) == signature(r.song) && !localTrashChanged) {
         t.accept(r.song, r.rev, trash: r.trash);
-        continue;
-      }
-      if (!t.dirty && !localTrashChanged) {
-        t.accept(r.song, r.rev, trash: r.trash);
-        result.received++;
         continue;
       }
       if (t.dirty && r.rev != t.rev) {
