@@ -124,6 +124,49 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('combined text editor updates lyrics and chord layer', (
+    tester,
+  ) async {
+    vault = Vault();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: lunaTheme(Brightness.dark),
+        home: Editor(
+          Song('Тест', '[Am]Старий [C]текст', ''),
+          'combined-editor',
+          'Тест',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Текст з акордами'), findsNothing);
+    await tester.ensureVisible(find.text('Загальний текст'));
+    await tester.tap(find.text('Загальний текст'));
+    await tester.pumpAndSettle();
+
+    final combinedField = find.byWidgetPredicate(
+      (widget) =>
+          widget is TextFormField &&
+          widget.decoration?.labelText == 'Текст з акордами',
+    );
+    await tester.enterText(combinedField, '[Dm]Новий [G]рядок');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Акордовий шар · 2'), findsOneWidget);
+    await tester.ensureVisible(find.text('Текст пісні'));
+    await tester.tap(find.text('Текст пісні'));
+    await tester.pumpAndSettle();
+
+    final lyricsField = find.byWidgetPredicate(
+      (widget) =>
+          widget is TextFormField &&
+          widget.decoration?.labelText == 'Текст пісні',
+    );
+    expect(tester.widget<TextFormField>(lyricsField).controller!.text, 'Новий рядок');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('dragging a chord to the trash removes it', (tester) async {
     vault = Vault();
     await tester.pumpWidget(
@@ -138,6 +181,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.textContaining('Акордовий шар'));
+    await tester.tap(find.textContaining('Акордовий шар'));
+    await tester.pumpAndSettle();
     final chord = find.byWidgetPredicate(
       (widget) => widget is LongPressDraggable<dynamic>,
     );
@@ -171,6 +216,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.textContaining('Акордовий шар'));
+    await tester.tap(find.textContaining('Акордовий шар'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Вечір'));
     await tester.tap(find.text('Вечір'));
     await tester.pumpAndSettle();
@@ -201,6 +249,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.textContaining('Акордовий шар'));
+      await tester.tap(find.textContaining('Акордовий шар'));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('тихий'));
       final firstWordTop = tester.getTopLeft(find.text('Вечір')).dy;
       final secondWordTop = tester.getTopLeft(find.text('тихий')).dy;
