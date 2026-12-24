@@ -175,6 +175,7 @@ void main() {
     await tester.tap(find.text('Вечір'));
     await tester.pumpAndSettle();
 
+    expect(find.text('F#m'), findsOneWidget);
     expect(
       find.textContaining('Діатонічні акорди · F# мінор · за першим акордом'),
       findsOneWidget,
