@@ -832,54 +832,59 @@ class _EditorState extends State<Editor> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_isDraggingChord)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: DragTarget<ChordAnchor>(
-              onWillAcceptWithDetails: (_) => true,
-              onAcceptWithDetails: (details) {
-                recordUndo();
-                chordLayer.remove(details.data);
-                setState(() => _isDraggingChord = false);
-                change();
-              },
-              builder: (context, candidates, _) => AnimatedContainer(
-                duration: const Duration(milliseconds: 140),
-                height: 52,
-                decoration: BoxDecoration(
-                  color: candidates.isEmpty
-                      ? Theme.of(context).colorScheme.errorContainer
-                      : Theme.of(context).colorScheme.error,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Theme.of(context).colorScheme.error,
-                    width: 1.5,
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.delete_outline, color: candidates.isEmpty
-                        ? Theme.of(context).colorScheme.onErrorContainer
-                        : Theme.of(context).colorScheme.onError),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        'Перетягни сюди, щоб видалити акорд',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: candidates.isEmpty
-                              ? Theme.of(context).colorScheme.onErrorContainer
-                              : Theme.of(context).colorScheme.onError,
-                          fontWeight: FontWeight.w600,
+        Padding(
+          padding: EdgeInsets.only(bottom: _isDraggingChord ? 10 : 0),
+          child: SizedBox(
+            height: _isDraggingChord ? 52 : 0,
+            child: _isDraggingChord
+                ? DragTarget<ChordAnchor>(
+                    onWillAcceptWithDetails: (_) => true,
+                    onAcceptWithDetails: (details) {
+                      recordUndo();
+                      chordLayer.remove(details.data);
+                      setState(() => _isDraggingChord = false);
+                      change();
+                    },
+                    builder: (context, candidates, _) => Container(
+                      decoration: BoxDecoration(
+                        color: candidates.isEmpty
+                            ? Theme.of(context).colorScheme.errorContainer
+                            : Theme.of(context).colorScheme.error,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.error,
+                          width: 1.5,
                         ),
                       ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.delete_outline,
+                            color: candidates.isEmpty
+                                ? Theme.of(context).colorScheme.onErrorContainer
+                                : Theme.of(context).colorScheme.onError,
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              'Перетягни сюди, щоб видалити акорд',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: candidates.isEmpty
+                                    ? Theme.of(context).colorScheme.onErrorContainer
+                                    : Theme.of(context).colorScheme.onError,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
-                ),
-              ),
-            ),
+                  )
+                : const SizedBox.shrink(),
           ),
+        ),
         ...rows,
       ],
     );
