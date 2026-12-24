@@ -93,7 +93,10 @@ class Track {
   void accept(Song next, int revision, {bool? trash}) {
     if (signature(song) != signature(next)) remember(song);
     song = cloneSong(next);
-    if (trash != null) cloudTrash = trash;
+    if (trash != null) {
+      cloudTrash = trash;
+      this.trash = trash;
+    }
     base = cloneSong(next);
     rev = revision;
     legacy = false;
