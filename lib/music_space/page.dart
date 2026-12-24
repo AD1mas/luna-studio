@@ -2612,6 +2612,11 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
                 title: const Text('Гриф'),
                 actions: [
                   IconButton(
+                    tooltip: 'Закрити гриф',
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    icon: const Icon(Icons.close),
+                  ),
+                  IconButton(
                     tooltip: 'Підсвічування гами',
                     onPressed: () => updateFretboard(() {
                       showScaleOnly = !showScaleOnly;
