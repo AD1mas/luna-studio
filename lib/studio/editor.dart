@@ -864,13 +864,16 @@ class _EditorState extends State<Editor> {
                         ? Theme.of(context).colorScheme.onErrorContainer
                         : Theme.of(context).colorScheme.onError),
                     const SizedBox(width: 8),
-                    Text(
-                      'Перетягни сюди, щоб видалити акорд',
-                      style: TextStyle(
-                        color: candidates.isEmpty
-                            ? Theme.of(context).colorScheme.onErrorContainer
-                            : Theme.of(context).colorScheme.onError,
-                        fontWeight: FontWeight.w600,
+                    Flexible(
+                      child: Text(
+                        'Перетягни сюди, щоб видалити акорд',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: candidates.isEmpty
+                              ? Theme.of(context).colorScheme.onErrorContainer
+                              : Theme.of(context).colorScheme.onError,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
