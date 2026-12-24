@@ -328,8 +328,16 @@ class _EditorState extends State<Editor> {
   }
 
   Future<void> chooseChord(int start, {ChordAnchor? target}) async {
-    String root = 'Am', kind = '', bass = '';
-    final parsed = Chord.parse(target?.chord ?? root) ?? Chord.parse('Am')!;
+    final hasKeyContext = chordKeyRoot != null;
+    String root = hasKeyContext ? notes[chordKeyRoot!] : 'A';
+    String kind = hasKeyContext
+        ? chordKeyMode == MusicalMode.minor
+              ? 'm'
+              : ''
+        : 'm';
+    String bass = '';
+    final parsed = Chord.parse(target?.chord ?? '$root$kind') ??
+        Chord.parse('Am')!;
     final parts = parsed.label.split('/');
     root = parts.first.substring(0, parts.first.length - parsed.kind.length);
     kind = parsed.kind;
