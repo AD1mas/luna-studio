@@ -323,8 +323,26 @@ class FireTransport implements Transport {
         .collection('songs');
   }
 
-  Remote parse(DocumentSnapshot<Data> d) =>
-      Remote(d.id, readSong(d.data()!), d.get('rev') as int);
+  Remote parse(DocumentSnapshot<Data> d) => Remote(
+    d.id,
+    readSong(d.data()!),
+    d.get('rev') as int,
+    trash: d.data()?['trash'] == true,
+  );
+  CollectionReference<Data> get deletedSongs => FirebaseFirestore.instance
+      .collection('users')
+      .doc(uid)
+      .collection('deletedSongs');
+
+  @override
+  Future<Set<String>> deleted() async {
+    const server = GetOptions(source: Source.server);
+    final snapshot = await deletedSongs.get(server).timeout(
+      const Duration(seconds: 18),
+    );
+    return snapshot.docs.map((doc) => doc.id).toSet();
+  }
+
   @override
   Future<List<Remote>> fetch(String? id) async {
     const server = GetOptions(source: Source.server);
@@ -340,21 +358,49 @@ class FireTransport implements Transport {
   }
 
   @override
-  Future<Remote> push(String id, Song song, int expected) async {
+  Future<Remote> push(String id, Song song, int expected, bool trash) async {
     final ref = songs.doc(id);
+    final tombstone = deletedSongs.doc(id);
     final copy = cloneSong(song);
     return FirebaseFirestore.instance.runTransaction<Remote>(
       (tx) async {
+        final tombstoneSnapshot = await tx.get(tombstone);
         final snapshot = await tx.get(ref);
-        if ((snapshot.data()?['rev'] ?? 0) != expected ||
+        if (tombstoneSnapshot.exists ||
+            (snapshot.data()?['rev'] ?? 0) != expected ||
             FirebaseAuth.instance.currentUser?.uid != uid)
-          throw StateError('changed');
+          throw StateError(tombstoneSnapshot.exists ? 'deleted' : 'changed');
         tx.set(ref, {
           ...copy.toJson(),
+          'trash': trash,
           'rev': expected + 1,
           'updatedAt': FieldValue.serverTimestamp(),
         });
-        return Remote(id, copy, expected + 1);
+        return Remote(id, copy, expected + 1, trash: trash);
+      },
+      maxAttempts: 1,
+      timeout: const Duration(seconds: 18),
+    );
+  }
+
+  @override
+  Future<void> purge(String id, int expected) async {
+    final ref = songs.doc(id);
+    final tombstone = deletedSongs.doc(id);
+    await FirebaseFirestore.instance.runTransaction<void>(
+      (tx) async {
+        final marker = await tx.get(tombstone);
+        if (marker.exists) return;
+        final snapshot = await tx.get(ref);
+        final revision = snapshot.data()?['rev'] ?? 0;
+        if (revision != expected || FirebaseAuth.instance.currentUser?.uid != uid) {
+          throw StateError('changed');
+        }
+        tx.set(tombstone, {
+          'rev': revision + 1,
+          'deletedAt': FieldValue.serverTimestamp(),
+        });
+        if (snapshot.exists) tx.delete(ref);
       },
       maxAttempts: 1,
       timeout: const Duration(seconds: 18),
