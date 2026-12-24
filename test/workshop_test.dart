@@ -143,7 +143,7 @@ void main() {
     );
     await tester.ensureVisible(chord);
     final gesture = await tester.startGesture(tester.getCenter(chord));
-    await tester.pump(kLongPressTimeout);
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.pump();
 
     final trash = find.text('Перетягни сюди, щоб видалити акорд');
