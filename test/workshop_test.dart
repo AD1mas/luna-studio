@@ -145,11 +145,7 @@ void main() {
     await tester.tap(find.text('Загальний текст'));
     await tester.pumpAndSettle();
 
-    final combinedField = find.byWidgetPredicate(
-      (widget) =>
-          widget is TextFormField &&
-          widget.decoration?.labelText == 'Текст з акордами',
-    );
+    final combinedField = find.byKey(const ValueKey('song-combined-editor'));
     await tester.enterText(combinedField, '[Dm]Новий [G]рядок');
     await tester.pumpAndSettle();
 
@@ -158,12 +154,11 @@ void main() {
     await tester.tap(find.text('Текст пісні'));
     await tester.pumpAndSettle();
 
-    final lyricsField = find.byWidgetPredicate(
-      (widget) =>
-          widget is TextFormField &&
-          widget.decoration?.labelText == 'Текст пісні',
+    final lyricsField = find.byKey(const ValueKey('song-lyrics-editor'));
+    expect(
+      tester.widget<TextFormField>(lyricsField).controller!.text,
+      'Новий рядок',
     );
-    expect(tester.widget<TextFormField>(lyricsField).controller!.text, 'Новий рядок');
     expect(tester.takeException(), isNull);
   });
 
