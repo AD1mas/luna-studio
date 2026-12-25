@@ -80,6 +80,9 @@ class _EditorState extends State<Editor> {
   late final title = TextEditingController(text: widget.song.title);
   late final chordLayer = ChordLayerDocument.fromInline(widget.song.body);
   late final body = TextEditingController(text: chordLayer.lyrics);
+  late final generalBody = TextEditingController(
+    text: chordLayer.toInline(body.text),
+  );
   late final memo = TextEditingController(text: widget.song.memo);
   late final bpm = TextEditingController(text: widget.song.bpm?.toString() ?? '');
   final key = GlobalKey<FormState>();
@@ -130,6 +133,8 @@ class _EditorState extends State<Editor> {
     segments: _segments,
   );
   final focus = FocusNode();
+  final generalFocus = FocusNode();
+  bool _syncingGeneral = false;
   bool showChords = true;
   bool _isDraggingChord = false;
   final undo = <_EditorSnapshot>[], redo = <_EditorSnapshot>[];
@@ -148,6 +153,13 @@ class _EditorState extends State<Editor> {
         : cloneSegments(widget.song.segments!);
     previous = body.value;
     previousChords = chordLayer.copyAnchors();
+    generalBody.addListener(() {
+      if (_syncingGeneral || !generalFocus.hasFocus) return;
+      final source = generalBody.text;
+      if (source != chordLayer.toInline(body.text)) {
+        setGeneralScore(source);
+      }
+    });
     body.addListener(() {
       if (previous.text != body.text && !replay) {
         undo.add(_EditorSnapshot(previous, previousChords));
@@ -295,6 +307,32 @@ class _EditorState extends State<Editor> {
   }
 
   void whole(String text) => replace(0, body.text.length, text);
+
+  void setGeneralScore(String source) {
+    if (source == chordLayer.toInline(body.text)) return;
+    recordUndo();
+    final parsed = ChordLayerDocument.fromInline(source);
+    replay = true;
+    chordLayer.setLyrics(parsed.lyrics);
+    chordLayer.restoreAnchors(parsed.anchors);
+    body.text = parsed.lyrics;
+    replay = false;
+    previous = body.value;
+    previousChords = chordLayer.copyAnchors();
+    change(forceCombinedSync: false);
+  }
+
+  void syncGeneralText({bool force = false}) {
+    if (generalFocus.hasFocus && !force) return;
+    final source = chordLayer.toInline(body.text);
+    if (generalBody.text == source) return;
+    _syncingGeneral = true;
+    generalBody.value = TextEditingValue(
+      text: source,
+      selection: TextSelection.collapsed(offset: source.length),
+    );
+    _syncingGeneral = false;
+  }
 
   void setInlineScore(String source) {
     recordUndo();
@@ -682,7 +720,10 @@ class _EditorState extends State<Editor> {
     final lines = body.text.split('\n');
     final textScaler = MediaQuery.textScalerOf(context);
     final lyricStyle = DefaultTextStyle.of(context).style.merge(
-      const TextStyle(fontSize: 17),
+      TextStyle(
+        fontSize: 17,
+        color: Theme.of(context).colorScheme.onSurface,
+      ),
     );
     final chordStyle = Theme.of(context).chipTheme.labelStyle ??
         Theme.of(context).textTheme.labelLarge ??
@@ -929,9 +970,10 @@ class _EditorState extends State<Editor> {
     );
   }
 
-  void change() {
+  void change({bool forceCombinedSync = true}) {
     previous = body.value;
     previousChords = chordLayer.copyAnchors();
+    syncGeneralText(force: forceCombinedSync);
     if (mounted) setState(() => dirty = true);
     timer?.cancel();
     timer = Timer(const Duration(milliseconds: 350), draft);
@@ -1064,8 +1106,10 @@ class _EditorState extends State<Editor> {
   void dispose() {
     timer?.cancel();
     focus.dispose();
+    generalFocus.dispose();
     title.dispose();
     body.dispose();
+    generalBody.dispose();
     memo.dispose();
     bpm.dispose();
     super.dispose();
@@ -1102,7 +1146,7 @@ class _EditorState extends State<Editor> {
           constraints: const BoxConstraints(maxWidth: 760),
           child: Form(
             key: key,
-            onChanged: change,
+            onChanged: () => change(forceCombinedSync: false),
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -1202,15 +1246,19 @@ class _EditorState extends State<Editor> {
                     ),
                   ] else ...[
                     ExpansionTile(
-                      initiallyExpanded: true,
+                      initiallyExpanded: false,
                       tilePadding: EdgeInsets.zero,
                       title: const Text('Текст пісні'),
                       subtitle: const Text('Можна згорнути, щоб звільнити місце для акордів.'),
                       children: [
                         TextFormField(
+                          key: const ValueKey('song-lyrics-editor'),
                           controller: body,
                           focusNode: focus,
                           autofocus: widget.paste,
+                          spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
+                          autocorrect: false,
+                          enableSuggestions: false,
                           minLines: 6,
                           maxLines: null,
                           decoration: InputDecoration(
@@ -1221,20 +1269,23 @@ class _EditorState extends State<Editor> {
                             hintText: 'Встав сюди слова пісні…',
                           ),
                         ),
-                        TextButton.icon(
-                          onPressed: body.text.isEmpty
-                              ? null
-                              : () {
-                                  final converted = convertScore(body.text);
-                                  final hasInlineChords = token.allMatches(body.text).any(
-                                    (match) => Chord.parse(match[1]!) != null,
-                                  );
-                                  if (converted != body.text || hasInlineChords) {
-                                    setInlineScore(converted);
-                                  }
-                                },
-                          icon: const Icon(Icons.auto_awesome),
-                          label: const Text('Розпізнати акорди з тексту'),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: IconButton(
+                            tooltip: 'Аналіз акордів · розпізнати з тексту',
+                            onPressed: body.text.isEmpty
+                                ? null
+                                : () {
+                                    final converted = convertScore(body.text);
+                                    final hasInlineChords = token.allMatches(body.text).any(
+                                      (match) => Chord.parse(match[1]!) != null,
+                                    );
+                                    if (converted != body.text || hasInlineChords) {
+                                      setInlineScore(converted);
+                                    }
+                                  },
+                            icon: const Icon(Icons.auto_awesome),
+                          ),
                         ),
                         Text(
                           'Слова — це звичайний текст. Додай акорд біля курсора або торкнися слова в акордовому шарі.',
@@ -1243,7 +1294,7 @@ class _EditorState extends State<Editor> {
                       ],
                     ),
                     ExpansionTile(
-                      initiallyExpanded: chordLayer.anchors.isNotEmpty,
+                      initiallyExpanded: false,
                       tilePadding: EdgeInsets.zero,
                       title: Text('Акордовий шар · ${chordLayer.anchors.length}'),
                       subtitle: const Text(
@@ -1251,18 +1302,16 @@ class _EditorState extends State<Editor> {
                       ),
                       children: [
                         Align(
-                          alignment: Alignment.centerLeft,
-                          child: ActionChip(
-                            avatar: Icon(
+                          alignment: Alignment.centerRight,
+                          child: IconButton(
+                            tooltip: showChords ? 'Сховати акорди' : 'Показати акорди',
+                            onPressed: () => setState(
+                              () => showChords = !showChords,
+                            ),
+                            icon: Icon(
                               showChords
                                   ? Icons.visibility_outlined
                                   : Icons.visibility_off_outlined,
-                            ),
-                            label: Text(
-                              showChords ? 'Сховати акорди' : 'Показати акорди',
-                            ),
-                            onPressed: () => setState(
-                              () => showChords = !showChords,
                             ),
                           ),
                         ),
@@ -1278,6 +1327,39 @@ class _EditorState extends State<Editor> {
                       style: TextStyle(color: context.colors.error),
                     ),
                   ExpansionTile(
+                    initiallyExpanded: false,
+                    tilePadding: EdgeInsets.zero,
+                    title: const Text('Загальний текст'),
+                    subtitle: const Text(
+                      'Редагуй текст разом з акордами у звичному форматі [Am]Слова [C]далі.',
+                    ),
+                    children: [
+                      TextFormField(
+                        key: const ValueKey('song-combined-editor'),
+                        controller: generalBody,
+                        focusNode: generalFocus,
+                        spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
+                        minLines: 6,
+                        maxLines: null,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        decoration: const InputDecoration(
+                          labelText: 'Текст з акордами',
+                          alignLabelWithHint: true,
+                          hintText: '[Am]Встав текст пісні з акордами…',
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          'Зміни тут одразу оновлюють текст пісні та акордовий шар.',
+                          style: TextStyle(color: context.soft),
+                        ),
+                      ),
+                    ],
+                  ),
+                  ExpansionTile(
+                    initiallyExpanded: false,
                     tilePadding: EdgeInsets.zero,
                     title: const Text('Додатково'),
                     subtitle: const Text(
