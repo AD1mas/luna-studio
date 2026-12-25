@@ -198,6 +198,8 @@ jobs:
         with:
           workload_identity_provider: ${{ vars.LUNA_WIF_PROVIDER }}
           service_account: ${{ vars.LUNA_HOSTING_ACCOUNT }}
-      - name: Deploy verified web build and Firestore rules
+      # Firestore Rules are intentionally excluded from automatic deployment.
+      # Changes to firestore.rules require explicit user notification and manual deployment.
+      - name: Deploy verified website to Firebase Hosting
         working-directory: hosting
-        run: firebase deploy --only hosting,firestore:rules --project luna-studio-22a1d --non-interactive
+        run: firebase deploy --only hosting --project luna-studio-22a1d --non-interactive
