@@ -1083,7 +1083,8 @@ class _EditorState extends State<Editor> {
 
   @override
   Widget build(BuildContext context) => PopScope(
-    canPop: !dirty,
+    // Allow leave() to complete its explicit save/discard navigation.
+    canPop: !dirty || leaving,
     onPopInvokedWithResult: (didPop, result) {
       if (!didPop) leave(false);
     },
