@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart' hide Fake;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -41,7 +42,10 @@ void main() {
     expect(library.drafts, isEmpty);
     expect(library.draftTrash['draft-1']!.title, 'Unsaved draft');
 
-    final reloaded = Library.from(library.toJson());
+    final encoded = jsonEncode(library.toJson());
+    final reloaded = Library.from(
+      Map<String, dynamic>.from(jsonDecode(encoded) as Map),
+    );
     expect(reloaded.drafts, isEmpty);
     expect(reloaded.draftTrash['draft-1']!.title, 'Unsaved draft');
 
