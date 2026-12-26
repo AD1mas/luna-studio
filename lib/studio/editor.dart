@@ -957,10 +957,48 @@ class _EditorState extends State<Editor> {
   Future<void> leave(bool save) async {
     if (leaving) return;
     try {
-      if (save && !(key.currentState?.validate() ?? false)) return;
       leaving = true;
+      var shouldSave = save;
       Song? result;
-      if (save) {
+
+      if (!shouldSave && dirty) {
+        final choice = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => LunaDialog(
+            title: const Text('Зберегти зміни?'),
+            content: const Text(
+              'Зміни буде записано в цю пісню, без створення окремої чернетки.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Назад'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Відхилити'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Зберегти'),
+              ),
+            ],
+          ),
+        );
+        if (!mounted) return;
+        if (choice == null) {
+          leaving = false;
+          return;
+        }
+        shouldSave = choice;
+      }
+
+      timer?.cancel();
+      if (shouldSave) {
+        if (!(key.currentState?.validate() ?? false)) {
+          leaving = false;
+          return;
+        }
         final candidate = value..title = title.text.trim();
         result = candidate;
         final same = libraryData.match(candidate, except: widget.original);
@@ -1008,52 +1046,15 @@ class _EditorState extends State<Editor> {
             return;
           }
         }
-      }
-      if (!save && dirty) {
-        final ok = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => LunaDialog(
-            title: const Text('Залишити чернетку?'),
-            content: const Text(
-              'Текст залишиться на пристрої до наступного відкриття.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Назад'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Відхилити'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Залишити'),
-              ),
-            ],
-          ),
-        );
-        if (!mounted) return;
-        if (ok == null) {
+        if (!await draft(result)) {
           leaving = false;
           return;
         }
-        timer?.cancel();
-        if (ok) {
-          if (!await draft()) {
-            leaving = false;
-            return;
-          }
-        } else {
-          libraryData.drafts.remove(widget.id);
-          await commit();
-        }
+      } else if (dirty) {
+        libraryData.drafts.remove(widget.id);
+        await commit();
       }
-      timer?.cancel();
-      if (save && !await draft(result)) {
-        leaving = false;
-        return;
-      }
+
       if (mounted) Navigator.pop(context, result);
     } catch (exception) {
       leaving = false;
@@ -1119,17 +1120,22 @@ class _EditorState extends State<Editor> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    failed
-                        ? 'Не вдалося зберегти. Скопіюй текст перед виходом.'
-                        : dirty
-                        ? 'Чернетка · лише на пристрої'
-                        : widget.status,
-                    style: TextStyle(
-                      color: failed ? context.colors.error : context.soft,
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 20),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        failed
+                            ? 'Не вдалося зберегти. Скопіюй текст перед виходом.'
+                            : dirty
+                            ? 'Чернетка · лише на пристрої'
+                            : widget.status,
+                        style: TextStyle(
+                          color: failed ? context.colors.error : context.soft,
+                        ),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 12),
                   TextFormField(
                     controller: title,
                     validator: (s) => s!.trim().isEmpty ? 'Додай назву' : null,
