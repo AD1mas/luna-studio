@@ -178,22 +178,10 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       if (!mounted) return;
       setState(() => _audioError = 'Не вдалося запустити аудіовихід: $failure');
     });
-    // Prepare WASM/SoLoud before the user presses Play or a fretboard note.
-    // Actual device startup remains tied to that user interaction.
-    unawaited(_prepareAudioEngine());
+    // Keep the first frame light. Playback and fretboard audition prepare
+    // SpessaSynth lazily from their own user-initiated audio actions.
     unawaited(_loadSavedArrangements());
     unawaited(audio.setMasterVolume(volume));
-  }
-
-  Future<void> _prepareAudioEngine() async {
-    try {
-      await audio.prepare();
-      if (mounted) setState(() => _audioError = null);
-    } catch (exception) {
-      if (mounted) {
-        setState(() => _audioError = 'Не вдалося підготувати аудіорушій: $exception');
-      }
-    }
   }
 
   void _startPositionUpdates() {
@@ -2071,7 +2059,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     };
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Backing Studio'),
+        title: const Text('Backing Track Studio'),
         actions: [
           if (MediaQuery.sizeOf(context).width < 600)
             PopupMenuButton<int>(
@@ -2434,7 +2422,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
             SizedBox(
               width: 142,
               child: Text(
-                'Які акорди',
+                'Які акорди:',
                 style: Theme.of(context).textTheme.labelMedium,
               ),
             ),
@@ -2466,33 +2454,37 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
         _projectInfoRow('BPM', '$bpm'),
         _projectInfoRow('Розмір', '$meter/$meterDenominator'),
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             SizedBox(
               width: 142,
               child: Text(
-                'Розбиття на сегменти',
+                'Розбиття на сегменти:',
                 style: Theme.of(context).textTheme.labelMedium,
               ),
             ),
             Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final section in songSections)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 5),
-                        child: Chip(
-                          visualDensity: VisualDensity.compact,
-                          label: Text(
-                            section.name,
-                            style: Theme.of(context).textTheme.labelSmall,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      for (final section in songSections)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 5),
+                          child: Chip(
+                            visualDensity: VisualDensity.compact,
+                            label: Text(
+                              section.name,
+                              style: Theme.of(context).textTheme.labelSmall,
+                            ),
+                            padding: EdgeInsets.zero,
                           ),
-                          padding: EdgeInsets.zero,
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -2533,7 +2525,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       children: [
         SizedBox(
           width: 142,
-          child: Text(label, style: Theme.of(context).textTheme.labelMedium),
+          child: Text('$label:', style: Theme.of(context).textTheme.labelMedium),
         ),
         Expanded(
           child: Text(
@@ -2826,7 +2818,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       subtitle: Text(
         '$bpm BPM · $meter/$meterDenominator · тривалість задається секціями',
       ),
-      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      childrenPadding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
       children: [
         Row(
           children: [
@@ -2916,7 +2908,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       leading: const Icon(Icons.key),
       title: const Text('Тональність'),
       subtitle: Text('${roots[root]} · ${minorMode ? 'мінор' : 'мажор'}'),
-      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      childrenPadding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
       children: [
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -3090,7 +3082,7 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
     leading: const Icon(Icons.piano),
     title: const Text('Тембри та інструменти'),
     subtitle: Text(soundFontFilename ?? audio.soundFontBank?.name ?? 'GeneralUser GS 2.0.3 · вбудований тембр'),
-    childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+    childrenPadding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
     children: [
       Row(
         children: [
