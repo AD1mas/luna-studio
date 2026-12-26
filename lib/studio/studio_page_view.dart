@@ -345,10 +345,13 @@ extension _StudioPageView on _StudioState {
                           children: [
                             Padding(
                               padding: const EdgeInsets.only(bottom: 8),
-                              child: Wrap(
-                                spacing: 10,
-                                runSpacing: 10,
-                                crossAxisAlignment: WrapCrossAlignment.center,
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Wrap(
+                                  alignment: WrapAlignment.start,
+                                  spacing: 10,
+                                  runSpacing: 10,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
                                 if (list.isNotEmpty && showChords)
                                   FilledButton.tonalIcon(
@@ -424,7 +427,8 @@ extension _StudioPageView on _StudioState {
                                         : 'Метроном',
                                   ),
                                 ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ],
