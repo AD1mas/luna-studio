@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart' hide Fake;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -33,6 +34,27 @@ void main() {
     expect(section.hasMatch('[F#]Ніч'), false);
     expect(withCapo(withCapo('Текст', 3), 0), 'Текст');
   });
+  test('discarded drafts stay in the local bin and can be restored', () {
+    final library = Library();
+    final draft = sample('Unsaved draft')..title = 'Unsaved draft';
+    library.drafts['draft-1'] = draft;
+    library.discardDraft('draft-1');
+    expect(library.drafts, isEmpty);
+    expect(library.draftTrash['draft-1']!.title, 'Unsaved draft');
+
+    final encoded = jsonEncode(library.toJson());
+    final reloaded = Library.from(
+      Map<String, dynamic>.from(jsonDecode(encoded) as Map),
+    );
+    expect(reloaded.drafts, isEmpty);
+    expect(reloaded.draftTrash['draft-1']!.title, 'Unsaved draft');
+
+    final restored = reloaded.restoreDraft('draft-1');
+    expect(restored!.title, 'Unsaved draft');
+    expect(reloaded.draftTrash, isEmpty);
+    expect(reloaded.drafts['draft-1']!.title, 'Unsaved draft');
+  });
+
   test(
     'permanent purge creates a tombstone and blocks re-download',
     () async {
@@ -191,7 +213,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump();
 
-    final trash = find.text('Перетягни сюди, щоб видалити акорд');
+    final trash = find.text('Видалити акорд');
     expect(trash, findsOneWidget);
     await gesture.moveTo(tester.getCenter(trash));
     await tester.pump();

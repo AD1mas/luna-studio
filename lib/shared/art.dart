@@ -1,11 +1,12 @@
 import 'dart:math';
 import 'package:material_ui/material_ui.dart';
+import 'palette.dart';
 
-const accent = Color(0xffcfb2ff),
-    mint = Color(0xff92e1ce),
-    muted = Color(0xffb1acbf),
-    panel = Color(0xff201e2b),
-    ink = Color(0xff121119);
+const accent = LunaPalette.lavender,
+    mint = LunaPalette.mint,
+    muted = LunaPalette.muted,
+    panel = LunaPalette.panel,
+    ink = LunaPalette.ink;
 
 class Dusk extends CustomPainter {
   final int variant;
@@ -13,7 +14,7 @@ class Dusk extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height, r = Random(11), p = Paint();
-    final color = [const Color(0xffffab99), mint, accent][variant % 3];
+    final color = [LunaPalette.sunsetCoral, mint, accent][variant % 3];
     canvas.drawRect(
       Offset.zero & size,
       p
@@ -21,7 +22,7 @@ class Dusk extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            const Color(0xff302452),
+            LunaPalette.twilight,
             Color.lerp(accent, color, .35)!,
             color,
           ],
@@ -32,13 +33,13 @@ class Dusk extends CustomPainter {
       canvas.drawCircle(
         Offset(w * r.nextDouble(), h * r.nextDouble() * .58),
         r.nextDouble() * 1.1,
-        p..color = Colors.white70,
+        p..color = LunaPalette.whiteMuted,
       );
     }
     canvas.drawCircle(
       Offset(w * (w < 100 ? 0.63 : .78), h * .4),
       h * .181,
-      p..color = const Color(0xffffefd8),
+      p..color = LunaPalette.moonlight,
     );
     for (int j = 0; j < 4; j++) {
       final path = Path()..moveTo(0, h);
@@ -56,7 +57,7 @@ class Dusk extends CustomPainter {
       path.lineTo(w, h);
       canvas.drawPath(
         path,
-        p..color = Color.lerp(const Color(0xff895e97), ink, j / 3)!,
+        p..color = Color.lerp(LunaPalette.ridge, ink, j / 3)!,
       );
     }
     if (w > 100)
@@ -64,7 +65,7 @@ class Dusk extends CustomPainter {
         Offset.zero & size,
         p
           ..shader = const LinearGradient(
-            colors: [Color(0xff211d34), Color(0xe626213b), Color(0x55211d34)],
+            colors: [Color(0xff211d34), LunaPalette.artOverlayMid, LunaPalette.artOverlaySoft],
             stops: [0, .47, 1],
           ).createShader(Offset.zero & size),
       );
@@ -108,7 +109,7 @@ class _OrbitPainter extends CustomPainter {
         front ? pi : 2 * pi,
         false,
         Paint()
-          ..color = front ? mint : const Color(0xff9572d6)
+          ..color = front ? mint : LunaPalette.orbitViolet
           ..style = PaintingStyle.stroke
           ..strokeWidth = 16
           ..strokeCap = StrokeCap.round,
@@ -129,7 +130,7 @@ class _OrbitPainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xfffff3f1), accent, Color(0xffa577fa)],
+          colors: [Color(0xfffff3f1), accent, LunaPalette.orbitGlow],
         ).createShader(square),
     );
     ring(true);
@@ -140,7 +141,7 @@ class _OrbitPainter extends CustomPainter {
         ..quadraticBezierTo(325, 187, 316, 250)
         ..quadraticBezierTo(305, 186, 252, 178)
         ..quadraticBezierTo(306, 167, 316, 104),
-      Paint()..color = const Color(0xffffdfb3),
+      Paint()..color = LunaPalette.orbitSpark,
     );
     c.restore();
   }

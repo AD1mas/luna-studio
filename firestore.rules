@@ -15,12 +15,12 @@ service cloud.firestore {
           && s.order.size() > 0 && s.order.size() <= 500;
       }
       function valid(d) {
-        return d.keys().hasOnly(['title','body','memo','shift','bpm','meterNumerator','meterDenominator','rhythmType','rhythmPattern','sectionRhythms','segments','trash','rev','updatedAt'])
+        return d.keys().hasOnly(['title','body','memo','shift','bpm','meterNumerator','meterDenominator','rhythmType','rhythmPattern','sectionRhythms','segments','trash','rev','updatedAt','genre','keyRoot','keyMode'])
           && d.title is string && d.title.size() > 0 && d.title.size() <= 250
           && d.body is string && d.body.size() <= 100000
           && d.memo is string && d.memo.size() <= 10000
           && d.shift is int && d.shift >= -12 && d.shift <= 12
-          && d.bpm is int && d.bpm >= 40 && d.bpm <= 200
+          && (d.bpm == null || (d.bpm is int && d.bpm >= 40 && d.bpm <= 200))
           && d.meterNumerator is int && d.meterNumerator >= 2 && d.meterNumerator <= 12
           && d.meterDenominator is int && d.meterDenominator in [2, 4, 8, 16]
           && d.rhythmType in ['strum', 'picking']
@@ -29,6 +29,10 @@ service cloud.firestore {
             ? d.rhythmPattern.hasOnly(['down', 'up', 'mute', 'rest'])
             : d.rhythmPattern.hasOnly(['1', '2', '3', '4', '5', '6']))
           && d.sectionRhythms is map && d.sectionRhythms.size() <= 100
+          && (!d.keys().hasAny(['genre']) || d.genre in ['acoustic', 'rock', 'ballad', 'blues'])
+          && (!d.keys().hasAny(['keyRoot', 'keyMode'])
+            || (d.keyRoot is int && d.keyRoot >= 0 && d.keyRoot <= 11
+              && d.keyMode in ['major', 'minor']))
           && (!d.keys().hasAny(['segments']) || validSegments(d.segments))
           && (!d.keys().hasAny(['trash']) || d.trash is bool)
           && !exists(/databases/$(database)/documents/users/$(uid)/deletedSongs/$(songId))

@@ -135,8 +135,7 @@ class _EditorState extends State<Editor> {
   final focus = FocusNode();
   final generalFocus = FocusNode();
   bool _syncingGeneral = false;
-  bool showChords = true;
-  bool _isDraggingChord = false;
+  final ValueNotifier<bool> _isDraggingChord = ValueNotifier(false);
   final undo = <_EditorSnapshot>[], redo = <_EditorSnapshot>[];
   late TextEditingValue previous = body.value;
   late List<ChordAnchor> previousChords = chordLayer.copyAnchors();
@@ -395,7 +394,8 @@ class _EditorState extends State<Editor> {
                 : MusicalScale.major,
           );
     const majorQualities = ['', 'm', 'm', '', '', 'm', 'dim'];
-    const minorQualities = ['m', 'dim', '', 'm', 'm', '', ''];
+    // Use harmonic minor for the dominant: the raised leading tone makes V major.
+    const minorQualities = ['m', 'dim', '', 'm', '', '', ''];
     String? diatonicQuality(String note) {
       if (scale.isEmpty) return null;
       final pitch = Chord.parse(note)?.root;
@@ -448,12 +448,16 @@ class _EditorState extends State<Editor> {
             ],
           );
           return SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
+            child: SizedBox(
+              height: MediaQuery.sizeOf(ctx).height * 0.72,
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
                 children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                   Row(
                     children: [
                       Expanded(
@@ -536,25 +540,33 @@ class _EditorState extends State<Editor> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      FilledButton.icon(
-                        icon: const Icon(Icons.check),
-                        onPressed: () => Navigator.pop(ctx, '[$chord]'),
-                        label: Text(
-                          target == null
-                              ? 'Вставити $chord'
-                              : 'Замінити на $chord',
-                        ),
+                        ],
                       ),
-                      if (target != null)
-                        TextButton(
-                          onPressed: () => Navigator.pop(ctx, ''),
-                          child: const Text('Прибрати акорд'),
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        FilledButton.icon(
+                          icon: const Icon(Icons.check),
+                          onPressed: () => Navigator.pop(ctx, '[$chord]'),
+                          label: Text(
+                            target == null
+                                ? 'Вставити $chord'
+                                : 'Замінити на $chord',
+                          ),
                         ),
-                    ],
+                        if (target != null)
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, ''),
+                            child: const Text('Прибрати акорд'),
+                          ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -700,13 +712,31 @@ class _EditorState extends State<Editor> {
 
   Widget _draggableChord(ChordAnchor anchor) => LongPressDraggable<ChordAnchor>(
     data: anchor,
-    onDragStarted: () => setState(() => _isDraggingChord = true),
-    onDragEnd: (_) {
-      if (mounted) setState(() => _isDraggingChord = false);
-    },
+    onDragStarted: () => _isDraggingChord.value = true,
+    onDragEnd: (_) => _isDraggingChord.value = false,
     feedback: Material(
-      color: Colors.transparent,
-      child: Chip(label: Text(readableNotes(anchor.chord))),
+      type: MaterialType.transparency,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(color: Theme.of(context).colorScheme.outline),
+          boxShadow: [
+            BoxShadow(
+              color: Theme.of(context).colorScheme.shadow.withValues(alpha: .14),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+          child: Text(
+            readableNotes(anchor.chord),
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+        ),
+      ),
     ),
     child: ActionChip(
       visualDensity: VisualDensity.compact,
@@ -740,17 +770,12 @@ class _EditorState extends State<Editor> {
 
       if (line.trim().isEmpty) {
         rows.add(
-          showChords && lineAnchors.isNotEmpty
-              ? SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < lineAnchors.length; i++) ...[
-                        if (i > 0) const SizedBox(width: 4),
-                        _draggableChord(lineAnchors[i]),
-                      ],
-                    ],
-                  ),
+          lineAnchors.isNotEmpty
+              ? Wrap(
+                  spacing: 4,
+                  children: [
+                    for (final anchor in lineAnchors) _draggableChord(anchor),
+                  ],
                 )
               : const SizedBox(height: 12),
         );
@@ -819,158 +844,98 @@ class _EditorState extends State<Editor> {
       }
 
       final remaining = lineAnchors.where((a) => !assigned.contains(a)).toList();
-      final chordRow = Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (var i = 0; i < words.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            SizedBox(
-              width: wordWidths[i],
-              height: 36,
-              child: Align(
-                alignment: Alignment.bottomLeft,
-                child: showChords && anchorsByWord[i].isNotEmpty
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (var j = 0; j < anchorsByWord[i].length; j++) ...[
-                            if (j > 0) const SizedBox(width: 3),
-                            _draggableChord(anchorsByWord[i][j]),
-                          ],
-                        ],
-                      )
-                    : const SizedBox.shrink(),
-              ),
-            ),
-          ],
-          if (showChords && remaining.isNotEmpty) ...[
-            const SizedBox(width: 8),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = 0; i < remaining.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 3),
-                  _draggableChord(remaining[i]),
-                ],
-              ],
-            ),
-          ],
-        ],
-      );
-
-      final lyricRow = Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var i = 0; i < words.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            SizedBox(
-              width: wordWidths[i],
-              child: DragTarget<ChordAnchor>(
-                onAcceptWithDetails: (details) {
-                  recordUndo();
-                  chordLayer.move(details.data, offset + words[i].start);
-                  change();
-                },
-                builder: (ctx, candidates, _) => InkWell(
-                  onTap: () => chooseChord(offset + words[i].start),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Text(
-                      words[i][0]!,
-                      style: lyricStyle.copyWith(
-                        color: candidates.isEmpty ? null : ctx.sea,
+      // Keep each chord lane attached to its lyric word. Wrap lets long
+      // lines flow onto another row, so drop targets stay inside the viewport.
+      rows.add(
+        Wrap(
+          alignment: WrapAlignment.start,
+          spacing: 8,
+          runSpacing: 0,
+          children: [
+            for (var i = 0; i < words.length; i++)
+              SizedBox(
+                width: wordWidths[i],
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                      SizedBox(
+                        height: 36,
+                        child: Align(
+                          alignment: Alignment.bottomLeft,
+                          child: anchorsByWord[i].isEmpty
+                              ? const SizedBox.shrink()
+                              : Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    for (var j = 0; j < anchorsByWord[i].length; j++) ...[
+                                      if (j > 0) const SizedBox(width: 3),
+                                      _draggableChord(anchorsByWord[i][j]),
+                                    ],
+                                  ],
+                                ),
+                        ),
                       ),
-                      textScaler: textScaler,
-                      softWrap: false,
-                      maxLines: 1,
-                      overflow: TextOverflow.visible,
+                    DragTarget<ChordAnchor>(
+                      onWillAcceptWithDetails: (_) => true,
+                      onAcceptWithDetails: (details) {
+                        recordUndo();
+                        chordLayer.move(details.data, offset + words[i].start);
+                        change();
+                      },
+                      builder: (ctx, candidates, _) => GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => chooseChord(offset + words[i].start),
+                        child: Container(
+                          width: double.infinity,
+                          constraints: const BoxConstraints(minHeight: 34),
+                          padding: const EdgeInsets.symmetric(vertical: 5),
+                          decoration: BoxDecoration(
+                            color: candidates.isEmpty
+                                ? Colors.transparent
+                                : ctx.sea.withValues(alpha: .13),
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                          child: Text(
+                            words[i][0]!,
+                            style: lyricStyle.copyWith(
+                              color: candidates.isEmpty ? null : ctx.sea,
+                              decoration: TextDecoration.none,
+                            ),
+                            textScaler: textScaler,
+                            softWrap: false,
+                            maxLines: 1,
+                            overflow: TextOverflow.visible,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
-            ),
+            if (remaining.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Wrap(
+                  spacing: 3,
+                  children: [
+                    for (final anchor in remaining) _draggableChord(anchor),
+                  ],
+                ),
+              ),
           ],
-        ],
-      );
-
-      rows.add(
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Reserve exactly one chord lane above every lyric line. Adding
-              // the first chord therefore never pushes the lyrics downward.
-              if (showChords) chordRow,
-              lyricRow,
-            ],
-          ),
         ),
       );
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: EdgeInsets.only(bottom: _isDraggingChord ? 10 : 0),
-          child: SizedBox(
-            height: _isDraggingChord ? 52 : 0,
-            child: _isDraggingChord
-                ? DragTarget<ChordAnchor>(
-                    onWillAcceptWithDetails: (_) => true,
-                    onAcceptWithDetails: (details) {
-                      recordUndo();
-                      chordLayer.remove(details.data);
-                      setState(() => _isDraggingChord = false);
-                      change();
-                    },
-                    builder: (context, candidates, _) => Container(
-                      decoration: BoxDecoration(
-                        color: candidates.isEmpty
-                            ? Theme.of(context).colorScheme.errorContainer
-                            : Theme.of(context).colorScheme.error,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: Theme.of(context).colorScheme.error,
-                          width: 1.5,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.delete_outline,
-                            color: candidates.isEmpty
-                                ? Theme.of(context).colorScheme.onErrorContainer
-                                : Theme.of(context).colorScheme.onError,
-                          ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              'Перетягни сюди, щоб видалити акорд',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: candidates.isEmpty
-                                    ? Theme.of(context).colorScheme.onErrorContainer
-                                    : Theme.of(context).colorScheme.onError,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                : const SizedBox.shrink(),
-          ),
-        ),
-        ...rows,
-      ],
+      children: rows,
     );
   }
 
   void change({bool forceCombinedSync = true}) {
+    if (leaving) return;
     previous = body.value;
     previousChords = chordLayer.copyAnchors();
     syncGeneralText(force: forceCombinedSync);
@@ -979,8 +944,10 @@ class _EditorState extends State<Editor> {
     timer = Timer(const Duration(milliseconds: 350), draft);
   }
 
-  Future<bool> draft([Song? snapshot]) async {
+  Future<bool> draft({Song? snapshot, bool allowLeaving = false}) async {
+    if (leaving && !allowLeaving) return true;
     try {
+      libraryData.draftTrash.remove(widget.id);
       libraryData.drafts[widget.id] = snapshot ?? value;
       await commit();
       return true;
@@ -990,18 +957,74 @@ class _EditorState extends State<Editor> {
     }
   }
 
+  void _setLeaving(bool value) {
+    if (leaving == value) return;
+    if (mounted) {
+      setState(() => leaving = value);
+    } else {
+      leaving = value;
+    }
+  }
+
+  void _resumeDraftAutosave() {
+    if (!mounted || !dirty) return;
+    timer?.cancel();
+    timer = Timer(const Duration(milliseconds: 350), draft);
+  }
+
   Future<void> leave(bool save) async {
     if (leaving) return;
     try {
-      if (save && !(key.currentState?.validate() ?? false)) return;
-      leaving = true;
+      _setLeaving(true);
+      var shouldSave = save;
       Song? result;
-      if (save) {
+
+      if (!shouldSave && dirty) {
+        final choice = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => LunaDialog(
+            title: const Text('Зберегти зміни?'),
+            content: const Text(
+              'Зміни буде записано в цю пісню, без створення окремої чернетки.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Назад'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Відхилити'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Зберегти'),
+              ),
+            ],
+          ),
+        );
+        if (!mounted) return;
+        if (choice == null) {
+          _setLeaving(false);
+          _resumeDraftAutosave();
+          return;
+        }
+        shouldSave = choice;
+      }
+
+      timer?.cancel();
+      if (shouldSave) {
+        if (!(key.currentState?.validate() ?? false)) {
+          _setLeaving(false);
+          _resumeDraftAutosave();
+          return;
+        }
         final candidate = value..title = title.text.trim();
         result = candidate;
         final same = libraryData.match(candidate, except: widget.original);
         if (same != null) {
-          leaving = false;
+          _setLeaving(false);
+          _resumeDraftAutosave();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
@@ -1040,59 +1063,23 @@ class _EditorState extends State<Editor> {
             ),
           );
           if (ok != true || !mounted) {
-            leaving = false;
+            _setLeaving(false);
+            _resumeDraftAutosave();
             return;
           }
         }
-      }
-      if (!save && dirty) {
-        final ok = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => LunaDialog(
-            title: const Text('Залишити чернетку?'),
-            content: const Text(
-              'Текст залишиться на пристрої до наступного відкриття.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Назад'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Відхилити'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Залишити'),
-              ),
-            ],
-          ),
-        );
-        if (!mounted) return;
-        if (ok == null) {
-          leaving = false;
+        if (!await draft(snapshot: result, allowLeaving: true)) {
+          _setLeaving(false);
           return;
         }
-        timer?.cancel();
-        if (ok) {
-          if (!await draft()) {
-            leaving = false;
-            return;
-          }
-        } else {
-          libraryData.drafts.remove(widget.id);
-          await commit();
-        }
+      } else if (dirty) {
+        libraryData.discardDraft(widget.id, snapshot: value);
+        await commit();
       }
-      timer?.cancel();
-      if (save && !await draft(result)) {
-        leaving = false;
-        return;
-      }
+
       if (mounted) Navigator.pop(context, result);
     } catch (exception) {
-      leaving = false;
+      _setLeaving(false);
       if (mounted) {
         setState(() => failed = true);
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1107,6 +1094,7 @@ class _EditorState extends State<Editor> {
     timer?.cancel();
     focus.dispose();
     generalFocus.dispose();
+    _isDraggingChord.dispose();
     title.dispose();
     body.dispose();
     generalBody.dispose();
@@ -1117,7 +1105,8 @@ class _EditorState extends State<Editor> {
 
   @override
   Widget build(BuildContext context) => PopScope(
-    canPop: !dirty,
+    // Allow leave() to complete its explicit save/discard navigation.
+    canPop: !dirty || leaving,
     onPopInvokedWithResult: (didPop, result) {
       if (!didPop) leave(false);
     },
@@ -1140,11 +1129,13 @@ class _EditorState extends State<Editor> {
           const SizedBox(width: 14),
         ],
       ),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: Form(
+      body: Stack(
+        children: [
+          Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: Form(
             key: key,
             onChanged: () => change(forceCombinedSync: false),
             child: SingleChildScrollView(
@@ -1152,17 +1143,22 @@ class _EditorState extends State<Editor> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    failed
-                        ? 'Не вдалося зберегти. Скопіюй текст перед виходом.'
-                        : dirty
-                        ? 'Чернетка · лише на пристрої'
-                        : widget.status,
-                    style: TextStyle(
-                      color: failed ? context.colors.error : context.soft,
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 20),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        failed
+                            ? 'Не вдалося зберегти. Скопіюй текст перед виходом.'
+                            : dirty
+                            ? 'Чернетка · лише на пристрої'
+                            : widget.status,
+                        style: TextStyle(
+                          color: failed ? context.colors.error : context.soft,
+                        ),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 12),
                   TextFormField(
                     controller: title,
                     validator: (s) => s!.trim().isEmpty ? 'Додай назву' : null,
@@ -1249,7 +1245,8 @@ class _EditorState extends State<Editor> {
                       initiallyExpanded: false,
                       tilePadding: EdgeInsets.zero,
                       title: const Text('Текст пісні'),
-                      subtitle: const Text('Можна згорнути, щоб звільнити місце для акордів.'),
+                      subtitle: const Text('Слова пісні без позначень акордів.'),
+                      childrenPadding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
                       children: [
                         TextFormField(
                           key: const ValueKey('song-lyrics-editor'),
@@ -1262,17 +1259,15 @@ class _EditorState extends State<Editor> {
                           minLines: 6,
                           maxLines: null,
                           decoration: InputDecoration(
-                            labelText: widget.paste
-                                ? 'Встав слова пісні'
-                                : 'Текст пісні',
                             alignLabelWithHint: true,
-                            hintText: 'Встав сюди слова пісні…',
+                            hintText: widget.paste
+                                ? 'Встав слова пісні…'
+                                : 'Встав або відредагуй слова…',
                           ),
                         ),
                         Align(
                           alignment: Alignment.centerRight,
-                          child: IconButton(
-                            tooltip: 'Аналіз акордів · розпізнати з тексту',
+                          child: TextButton.icon(
                             onPressed: body.text.isEmpty
                                 ? null
                                 : () {
@@ -1284,40 +1279,26 @@ class _EditorState extends State<Editor> {
                                       setInlineScore(converted);
                                     }
                                   },
-                            icon: const Icon(Icons.auto_awesome),
+                            icon: const Icon(Icons.auto_awesome, size: 18),
+                            label: const Text('Розпізнати акорди'),
                           ),
-                        ),
-                        Text(
-                          'Слова — це звичайний текст. Додай акорд біля курсора або торкнися слова в акордовому шарі.',
-                          style: TextStyle(color: context.soft),
                         ),
                       ],
                     ),
+                    const SizedBox(height: 12),
                     ExpansionTile(
                       initiallyExpanded: false,
                       tilePadding: EdgeInsets.zero,
                       title: Text('Акордовий шар · ${chordLayer.anchors.length}'),
                       subtitle: const Text(
-                        'Акорди прив’язані до позицій у словах і не змішуються з текстом.',
+                        'Акорди розташовані над словами й прив’язані до них.',
                       ),
+                      childrenPadding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
                       children: [
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: IconButton(
-                            tooltip: showChords ? 'Сховати акорди' : 'Показати акорди',
-                            onPressed: () => setState(
-                              () => showChords = !showChords,
-                            ),
-                            icon: Icon(
-                              showChords
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
-                            ),
-                          ),
-                        ),
                         visual(),
                       ],
                     ),
+                    const SizedBox(height: 12),
                   ],
                   if (token
                       .allMatches(body.text)
@@ -1331,8 +1312,9 @@ class _EditorState extends State<Editor> {
                     tilePadding: EdgeInsets.zero,
                     title: const Text('Загальний текст'),
                     subtitle: const Text(
-                      'Редагуй текст разом з акордами у звичному форматі [Am]Слова [C]далі.',
+                      'Слова й акорди разом · формат [Am]Слова [C]далі.',
                     ),
+                    childrenPadding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
                     children: [
                       TextFormField(
                         key: const ValueKey('song-combined-editor'),
@@ -1344,23 +1326,17 @@ class _EditorState extends State<Editor> {
                         autocorrect: false,
                         enableSuggestions: false,
                         decoration: const InputDecoration(
-                          labelText: 'Текст з акордами',
                           alignLabelWithHint: true,
-                          hintText: '[Am]Встав текст пісні з акордами…',
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text(
-                          'Зміни тут одразу оновлюють текст пісні та акордовий шар.',
-                          style: TextStyle(color: context.soft),
+                          hintText: '[Am]Слова [C]далі…',
                         ),
                       ),
                     ],
                   ),
+                  const SizedBox(height: 12),
                   ExpansionTile(
                     initiallyExpanded: false,
                     tilePadding: EdgeInsets.zero,
+                    childrenPadding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
                     title: const Text('Додатково'),
                     subtitle: const Text(
                       'Темп, жанр, тональність, нотатки та повтори — усе необов’язково.',
@@ -1542,12 +1518,17 @@ class _EditorState extends State<Editor> {
                   ),
 
                       const SizedBox(height: 12),
-                  TextFormField(
-                    controller: memo,
-                    minLines: 2,
-                    maxLines: null,
-                    decoration: const InputDecoration(
-                      labelText: 'Нотатки до пісні',
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 18, 12, 12),
+                    child: TextFormField(
+                      controller: memo,
+                      minLines: 3,
+                      maxLines: null,
+                      decoration: const InputDecoration(
+                        labelText: 'Нотатки до пісні',
+                        alignLabelWithHint: true,
+                        hintText: 'Ідеї, настрій або деталі виконання…',
+                      ),
                     ),
                   ),
                     ],
@@ -1555,8 +1536,69 @@ class _EditorState extends State<Editor> {
                 ],
               ),
             ),
+              ),
+            ),
           ),
-        ),
+          ValueListenableBuilder<bool>(
+            valueListenable: _isDraggingChord,
+            builder: (context, isDragging, _) {
+              if (!isDragging) return const SizedBox.shrink();
+              return Positioned(
+                left: 12,
+                right: 12,
+                bottom: 12,
+                child: Center(
+                  child: DragTarget<ChordAnchor>(
+                    onWillAcceptWithDetails: (_) => true,
+                    onAcceptWithDetails: (details) {
+                      recordUndo();
+                      chordLayer.remove(details.data);
+                      _isDraggingChord.value = false;
+                      change();
+                    },
+                    builder: (context, candidates, _) {
+                      final colors = Theme.of(context).colorScheme;
+                      final active = candidates.isNotEmpty;
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 120),
+                        height: 44,
+                        constraints: const BoxConstraints(maxWidth: 260),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        decoration: BoxDecoration(
+                          color: active
+                              ? colors.error.withValues(alpha: .14)
+                              : colors.surfaceContainerHigh,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: colors.error.withValues(alpha: active ? .72 : .42),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.delete_outline, size: 18, color: colors.error),
+                            const SizedBox(width: 7),
+                            Flexible(
+                              child: Text(
+                                active ? 'Відпусти для видалення' : 'Видалити акорд',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                  color: colors.error,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
       ),
     ),
   );

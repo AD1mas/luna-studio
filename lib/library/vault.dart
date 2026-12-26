@@ -71,6 +71,7 @@ class Vault {
         }
       }
       dest.drafts.addAll(guest.drafts);
+      dest.draftTrash.addAll(guest.draftTrash);
       guest.notes.forEach(
         (k, v) => dest.notes.putIfAbsent(k, () => []).addAll(v),
       );

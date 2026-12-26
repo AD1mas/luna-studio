@@ -50,7 +50,7 @@ extension _StudioPageView on _StudioState {
                       icon: const Icon(Icons.restore_from_trash_outlined),
                       label: const Text('Кошик'),
                     ),
-                  if (lib.drafts.isNotEmpty)
+                  if (lib.drafts.isNotEmpty || lib.draftTrash.isNotEmpty)
                     TextButton.icon(
                       onPressed: recover,
                       icon: const Icon(Icons.edit_note),
@@ -91,8 +91,8 @@ extension _StudioPageView on _StudioState {
       ),
       if (selected.history.isNotEmpty)
         (id: 1, icon: Icons.history, label: 'Попередні версії'),
-      if (lib.drafts.isNotEmpty)
-        (id: 4, icon: Icons.edit_note, label: 'Чернетки'),
+      if (lib.drafts.isNotEmpty || lib.draftTrash.isNotEmpty)
+        (id: 4, icon: Icons.edit_note, label: 'Чернетки та кошик'),
       (id: 2, icon: Icons.delete_outline, label: 'У кошик цього пристрою'),
       (
         id: 3,
@@ -338,16 +338,38 @@ extension _StudioPageView on _StudioState {
                           ),
                         ExpansionTile(
                           tilePadding: EdgeInsets.zero,
+                          childrenPadding: const EdgeInsets.fromLTRB(12, 8, 12, 18),
                           title: const Text('Інструменти виконання'),
                           subtitle: const Text(
                             'Темп, метроном, ритм, тональність і звук',
                           ),
                           children: [
-                            Wrap(
-                              spacing: 10,
-                              runSpacing: 10,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Wrap(
+                                  alignment: WrapAlignment.start,
+                                  spacing: 10,
+                                  runSpacing: 10,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                if (song.bpm == null)
+                                  OutlinedButton.icon(
+                                    onPressed: editSongTempo,
+                                    icon: const Icon(Icons.speed),
+                                    label: const Text('Задати BPM'),
+                                  )
+                                else
+                                  step('BPM', song.bpm!, 40, 200, (v) {
+                                    if (playing) loop();
+                                    updateState(() {
+                                      song.bpm = v;
+                                      practiceBpm = null;
+                                    });
+                                    if (metronomeOn) startMetronome(v);
+                                    save();
+                                  }),
                                 if (list.isNotEmpty && showChords)
                                   FilledButton.tonalIcon(
                                     icon: Icon(
@@ -390,22 +412,7 @@ extension _StudioPageView on _StudioState {
                                         : 'Репетиція · ${practiceBpm} BPM',
                                   ),
                                 ),
-                                if (song.bpm == null)
-                                  OutlinedButton.icon(
-                                    onPressed: editSongTempo,
-                                    icon: const Icon(Icons.speed),
-                                    label: const Text('Задати BPM'),
-                                  )
-                                else
-                                  step('BPM', song.bpm!, 40, 200, (v) {
-                                    if (playing) loop();
-                                    updateState(() {
-                                      song.bpm = v;
-                                      practiceBpm = null;
-                                    });
-                                    if (metronomeOn) startMetronome(v);
-                                    save();
-                                  }),
+
                                 OutlinedButton.icon(
                                   onPressed: editRhythm,
                                   icon: const Icon(Icons.tune),
@@ -422,11 +429,13 @@ extension _StudioPageView on _StudioState {
                                         : 'Метроном',
                                   ),
                                 ),
-                              ],
+                                  ],
+                                ),
+                              ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 20),
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,

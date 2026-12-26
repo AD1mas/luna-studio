@@ -1,7 +1,8 @@
 part of 'studio.dart';
 
 class Studio extends StatefulWidget {
-  const Studio({super.key});
+  final bool openFilesOnStart;
+  const Studio({super.key, this.openFilesOnStart = false});
   @override
   State<Studio> createState() => _StudioState();
 }
@@ -56,6 +57,12 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
 
   void load() {
     ready = true;
+    if (widget.openFilesOnStart) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) openExplorer();
+      });
+      return;
+    }
     if (lib.drafts.isNotEmpty)
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) recover();
@@ -77,12 +84,17 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
     final id = await showDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('Незбережені чернетки'),
+        title: const Text('Чернетки'),
         children: [
-          for (final e in lib.drafts.entries)
+          for (final entry in lib.drafts.entries)
             SimpleDialogOption(
-              onPressed: () => Navigator.pop(ctx, e.key),
-              child: Text(e.value.title.isEmpty ? 'Без назви' : e.value.title),
+              onPressed: () => Navigator.pop(ctx, entry.key),
+              child: Text(entry.value.title.isEmpty ? 'Без назви' : entry.value.title),
+            ),
+          if (lib.draftTrash.isNotEmpty)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, '__draft_trash__'),
+              child: Text('Кошик чернеток · ${lib.draftTrash.length}'),
             ),
           SimpleDialogOption(
             onPressed: () => Navigator.pop(ctx),
@@ -92,7 +104,12 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
       ),
     );
     if (id == null || !mounted) return;
-    final draft = lib.drafts[id]!;
+    if (id == '__draft_trash__') {
+      await recoverDraftTrash();
+      return;
+    }
+    final draft = lib.drafts[id];
+    if (draft == null) return;
     final restore = await showDialog<bool>(
       context: context,
       builder: (ctx) => LunaDialog(
@@ -101,18 +118,9 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
           child: Text('${draft.title}\n${draft.body}\n${draft.memo}'),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Пізніше'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Відхилити'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Відновити'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Пізніше')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('До кошика')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Відновити')),
         ],
       ),
     );
@@ -120,9 +128,66 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
     if (restore) {
       await edit(true, draft: draft, draftId: id);
     } else {
-      lib.drafts.remove(id);
-      await save();
+      lib.discardDraft(id);
+      if (await save()) {
+        info('Чернетку переміщено до локального кошика.');
+      } else {
+        lib.draftTrash.remove(id);
+        lib.drafts[id] = draft;
+      }
     }
+  }
+
+  Future<void> recoverDraftTrash() async {
+    final id = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Кошик чернеток'),
+        children: [
+          for (final entry in lib.draftTrash.entries)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, entry.key),
+              child: Text(entry.value.title.isEmpty ? 'Без назви' : entry.value.title),
+            ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(ctx, '__clear_draft_trash__'),
+            child: const Text('Очистити кошик'),
+          ),
+          SimpleDialogOption(onPressed: () => Navigator.pop(ctx), child: const Text('Назад')),
+        ],
+      ),
+    );
+    if (id == null || !mounted) return;
+    if (id == '__clear_draft_trash__') {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => LunaDialog(
+          title: const Text('Очистити кошик чернеток?'),
+          content: const Text('Ці локальні копії буде видалено назавжди. На хмару вони не завантажуються.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Назад')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Видалити')),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      final previous = Map<String, Song>.from(lib.draftTrash);
+      lib.draftTrash.clear();
+      if (await save()) {
+        info('Кошик чернеток очищено.');
+      } else {
+        lib.draftTrash.addAll(previous);
+      }
+      return;
+    }
+    final draft = lib.restoreDraft(id);
+    if (draft == null) return;
+    if (!await save()) {
+      lib.drafts.remove(id);
+      lib.draftTrash[id] = draft;
+      return;
+    }
+    await edit(true, draft: draft, draftId: id);
   }
 
   @override
@@ -173,7 +238,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
         if (busy)
           const Positioned.fill(
             child: ColoredBox(
-              color: Color(0x88121119),
+              color: LunaPalette.modalScrim,
               child: Center(child: CircularProgressIndicator()),
             ),
           ),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'art.dart';
+import 'palette.dart';
 
 final appearance = ValueNotifier(ThemeMode.dark);
 const modeKey = 'luna.theme';
@@ -22,30 +23,35 @@ extension LunaColors on BuildContext {
   Color get paper => colors.surface;
   Color get violet => colors.primary;
   Color get sea => colors.tertiary;
+  Color get warning => LunaPalette.warning;
   bool get night => colors.brightness == Brightness.dark;
 }
 
 ThemeData lunaTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
-  final bg = dark ? ink : const Color(0xfff4f2fa);
-  final surface = dark ? panel : Colors.white;
-  final text = dark ? const Color(0xfff6f3ff) : const Color(0xff211a30);
-  final secondary = dark ? const Color(0xffc4bfd3) : const Color(0xff5a526c);
-  final key = dark ? accent : const Color(0xff58339a);
-  final contrast = dark ? ink : Colors.white;
-  final border = dark ? const Color(0xff564d69) : const Color(0xffc8bfd9);
-  final wash = dark ? const Color(0xff39304e) : const Color(0xffede6fb);
+  final bg = dark ? LunaPalette.ink : LunaPalette.lightBackground;
+  final surface = dark ? LunaPalette.panel : LunaPalette.lightSurface;
+  final text = dark ? LunaPalette.darkText : LunaPalette.lightText;
+  final secondary = dark ? LunaPalette.darkSecondary : LunaPalette.lightSecondary;
+  final key = dark ? LunaPalette.lavender : LunaPalette.lightLavender;
+  final contrast = dark ? LunaPalette.ink : LunaPalette.white;
+  final border = dark ? LunaPalette.darkBorder : LunaPalette.lightBorder;
+  final wash = dark ? LunaPalette.darkWash : LunaPalette.lightWash;
   final scheme =
       ColorScheme.fromSeed(
-        seedColor: const Color(0xff7754a7),
+        seedColor: LunaPalette.lavender,
         brightness: brightness,
       ).copyWith(
         primary: key,
         onPrimary: contrast,
+        error: dark ? LunaPalette.darkError : LunaPalette.lightError,
+        onError: LunaPalette.white,
+        errorContainer: dark ? LunaPalette.darkErrorContainer : LunaPalette.lightErrorContainer,
+        onErrorContainer: dark ? LunaPalette.darkError : LunaPalette.lightError,
         surface: surface,
         onSurface: text,
         onSurfaceVariant: secondary,
-        tertiary: dark ? mint : const Color(0xff006454),
+        tertiary: dark ? LunaPalette.mint : LunaPalette.lightMint,
         outline: border,
         surfaceContainer: surface,
         primaryContainer: wash,
@@ -93,9 +99,9 @@ ThemeData lunaTheme(Brightness brightness) {
         fontFamily: 'OpenSans',
       ),
       decoration: BoxDecoration(
-        color: const Color(0xff302740),
+        color: LunaPalette.tooltipBackground,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xff796a95)),
+        border: Border.all(color: LunaPalette.tooltipBorder),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
     ),
@@ -145,11 +151,16 @@ ThemeData lunaTheme(Brightness brightness) {
       selectedColor: key,
       selectedTileColor: wash,
     ),
+    expansionTileTheme: ExpansionTileThemeData(
+      tilePadding: const EdgeInsets.symmetric(horizontal: 12),
+      childrenPadding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+      expandedAlignment: Alignment.centerLeft,
+    ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: const Color(0xff302740),
-      actionTextColor: const Color(0xffb2f7ec),
-      contentTextStyle: type.copyWith(color: Colors.white),
+      backgroundColor: LunaPalette.tooltipBackground,
+      actionTextColor: LunaPalette.mint,
+      contentTextStyle: type.copyWith(color: LunaPalette.white),
       shape: curve,
     ),
     filledButtonTheme: FilledButtonThemeData(
