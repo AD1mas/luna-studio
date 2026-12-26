@@ -191,7 +191,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump();
 
-    final trash = find.text('Перетягни сюди, щоб видалити акорд');
+    final trash = find.text('Видалити акорд');
     expect(trash, findsOneWidget);
     await gesture.moveTo(tester.getCenter(trash));
     await tester.pump();

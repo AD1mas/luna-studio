@@ -136,7 +136,7 @@ class _EditorState extends State<Editor> {
   final generalFocus = FocusNode();
   bool _syncingGeneral = false;
   bool showChords = true;
-  bool _isDraggingChord = false;
+  final ValueNotifier<bool> _isDraggingChord = ValueNotifier(false);
   final undo = <_EditorSnapshot>[], redo = <_EditorSnapshot>[];
   late TextEditingValue previous = body.value;
   late List<ChordAnchor> previousChords = chordLayer.copyAnchors();
@@ -713,10 +713,8 @@ class _EditorState extends State<Editor> {
 
   Widget _draggableChord(ChordAnchor anchor) => LongPressDraggable<ChordAnchor>(
     data: anchor,
-    onDragStarted: () => setState(() => _isDraggingChord = true),
-    onDragEnd: (_) {
-      if (mounted) setState(() => _isDraggingChord = false);
-    },
+    onDragStarted: () => _isDraggingChord.value = true,
+    onDragEnd: (_) => _isDraggingChord.value = false,
     feedback: Material(
       type: MaterialType.transparency,
       child: DecoratedBox(
@@ -1075,6 +1073,7 @@ class _EditorState extends State<Editor> {
     timer?.cancel();
     focus.dispose();
     generalFocus.dispose();
+    _isDraggingChord.dispose();
     title.dispose();
     body.dispose();
     generalBody.dispose();
@@ -1528,56 +1527,61 @@ class _EditorState extends State<Editor> {
               ),
             ),
           ),
-          if (_isDraggingChord)
-            Positioned(
-              left: 12,
-              right: 12,
-              bottom: 12,
-              child: Center(
-                child: DragTarget<ChordAnchor>(
-                  onWillAcceptWithDetails: (_) => true,
-                  onAcceptWithDetails: (details) {
-                    recordUndo();
-                    chordLayer.remove(details.data);
-                    setState(() => _isDraggingChord = false);
-                    change();
-                  },
-                  builder: (context, candidates, _) {
-                    final colors = Theme.of(context).colorScheme;
-                    final active = candidates.isNotEmpty;
-                    return AnimatedContainer(
-                      duration: const Duration(milliseconds: 120),
-                      height: 44,
-                      constraints: const BoxConstraints(maxWidth: 260),
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      decoration: BoxDecoration(
-                        color: active
-                            ? colors.error.withValues(alpha: .14)
-                            : colors.surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: colors.error.withValues(alpha: active ? .72 : .42),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.delete_outline, size: 18, color: colors.error),
-                          const SizedBox(width: 7),
-                          Text(
-                            active ? 'Відпусти для видалення' : 'Видалити акорд',
-                            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                              color: colors.error,
-                              fontWeight: FontWeight.w600,
-                            ),
+          ValueListenableBuilder<bool>(
+            valueListenable: _isDraggingChord,
+            builder: (context, isDragging, _) {
+              if (!isDragging) return const SizedBox.shrink();
+              return Positioned(
+                left: 12,
+                right: 12,
+                bottom: 12,
+                child: Center(
+                  child: DragTarget<ChordAnchor>(
+                    onWillAcceptWithDetails: (_) => true,
+                    onAcceptWithDetails: (details) {
+                      recordUndo();
+                      chordLayer.remove(details.data);
+                      _isDraggingChord.value = false;
+                      change();
+                    },
+                    builder: (context, candidates, _) {
+                      final colors = Theme.of(context).colorScheme;
+                      final active = candidates.isNotEmpty;
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 120),
+                        height: 44,
+                        constraints: const BoxConstraints(maxWidth: 260),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        decoration: BoxDecoration(
+                          color: active
+                              ? colors.error.withValues(alpha: .14)
+                              : colors.surfaceContainerHigh,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: colors.error.withValues(alpha: active ? .72 : .42),
                           ),
-                        ],
-                      ),
-                    );
-                  },
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.delete_outline, size: 18, color: colors.error),
+                            const SizedBox(width: 7),
+                            Text(
+                              active ? 'Відпусти для видалення' : 'Видалити акорд',
+                              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                color: colors.error,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
+          ),
         ],
       ),
     ),
