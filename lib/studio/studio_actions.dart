@@ -46,8 +46,10 @@ extension _StudioActions on _StudioState {
       }
     });
     final savedDraft = lib.drafts.remove(id);
+    final savedTrashDraft = lib.draftTrash.remove(id);
     if (!await save()) {
       if (savedDraft != null) lib.drafts[id] = savedDraft;
+      if (savedTrashDraft != null) lib.draftTrash[id] = savedTrashDraft;
       return;
     }
     if (mounted && lib.afterSave && vault.uid.isNotEmpty && !selected.private)
