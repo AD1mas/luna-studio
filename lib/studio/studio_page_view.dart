@@ -353,6 +353,22 @@ extension _StudioPageView on _StudioState {
                                   runSpacing: 10,
                                   crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
+                                if (song.bpm == null)
+                                  OutlinedButton.icon(
+                                    onPressed: editSongTempo,
+                                    icon: const Icon(Icons.speed),
+                                    label: const Text('Задати BPM'),
+                                  )
+                                else
+                                  step('BPM', song.bpm!, 40, 200, (v) {
+                                    if (playing) loop();
+                                    updateState(() {
+                                      song.bpm = v;
+                                      practiceBpm = null;
+                                    });
+                                    if (metronomeOn) startMetronome(v);
+                                    save();
+                                  }),
                                 if (list.isNotEmpty && showChords)
                                   FilledButton.tonalIcon(
                                     icon: Icon(
@@ -395,22 +411,7 @@ extension _StudioPageView on _StudioState {
                                         : 'Репетиція · ${practiceBpm} BPM',
                                   ),
                                 ),
-                                if (song.bpm == null)
-                                  OutlinedButton.icon(
-                                    onPressed: editSongTempo,
-                                    icon: const Icon(Icons.speed),
-                                    label: const Text('Задати BPM'),
-                                  )
-                                else
-                                  step('BPM', song.bpm!, 40, 200, (v) {
-                                    if (playing) loop();
-                                    updateState(() {
-                                      song.bpm = v;
-                                      practiceBpm = null;
-                                    });
-                                    if (metronomeOn) startMetronome(v);
-                                    save();
-                                  }),
+
                                 OutlinedButton.icon(
                                   onPressed: editRhythm,
                                   icon: const Icon(Icons.tune),
