@@ -33,6 +33,24 @@ void main() {
     expect(section.hasMatch('[F#]Ніч'), false);
     expect(withCapo(withCapo('Текст', 3), 0), 'Текст');
   });
+  test('discarded drafts stay in the local bin and can be restored', () {
+    final library = Library();
+    final draft = sample('Unsaved draft');
+    library.drafts['draft-1'] = draft;
+    library.discardDraft('draft-1');
+    expect(library.drafts, isEmpty);
+    expect(library.draftTrash['draft-1']!.title, 'Unsaved draft');
+
+    final reloaded = Library.from(library.toJson());
+    expect(reloaded.drafts, isEmpty);
+    expect(reloaded.draftTrash['draft-1']!.title, 'Unsaved draft');
+
+    final restored = reloaded.restoreDraft('draft-1');
+    expect(restored!.title, 'Unsaved draft');
+    expect(reloaded.draftTrash, isEmpty);
+    expect(reloaded.drafts['draft-1']!.title, 'Unsaved draft');
+  });
+
   test(
     'permanent purge creates a tombstone and blocks re-download',
     () async {
