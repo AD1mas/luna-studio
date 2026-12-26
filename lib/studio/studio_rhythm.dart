@@ -177,6 +177,7 @@ extension _StudioRhythm on _StudioState {
                                   (numerator == 3 && denominator == 4) ||
                                   (numerator == 6 && denominator == 8)),
                           title: Text('Інші розміри · $numerator/$denominator'),
+                          childrenPadding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
                           subtitle: const Text(
                             '5/4, 7/8 та інші нестандартні варіанти',
                           ),
