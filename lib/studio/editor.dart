@@ -1566,11 +1566,15 @@ class _EditorState extends State<Editor> {
                           children: [
                             Icon(Icons.delete_outline, size: 18, color: colors.error),
                             const SizedBox(width: 7),
-                            Text(
-                              active ? 'Відпусти для видалення' : 'Видалити акорд',
-                              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                                color: colors.error,
-                                fontWeight: FontWeight.w600,
+                            Flexible(
+                              child: Text(
+                                active ? 'Відпусти для видалення' : 'Видалити акорд',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                  color: colors.error,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ],
