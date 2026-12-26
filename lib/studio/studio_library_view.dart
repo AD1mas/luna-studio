@@ -177,11 +177,14 @@ extension _StudioLibraryView on _StudioState {
                     },
                   ),
           ),
-          if (lib.drafts.isNotEmpty)
+          if (lib.drafts.isNotEmpty || lib.draftTrash.isNotEmpty)
             ListTile(
               dense: true,
               leading: const Icon(Icons.edit_note),
-              title: const Text('Незбережені чернетки'),
+              title: const Text('Чернетки та кошик'),
+              subtitle: Text(
+                '${lib.drafts.length} активних · ${lib.draftTrash.length} у кошику',
+              ),
               onTap: () {
                 closeDrawer();
                 recover();
@@ -200,8 +203,8 @@ extension _StudioLibraryView on _StudioState {
           ),
           ListTile(
             leading: const Icon(Icons.library_music_outlined),
-            title: const Text('Музична майстерня'),
-            subtitle: const Text('Акомпанемент · Гриф · Звук'),
+            title: const Text('Backing Track Studio'),
+            subtitle: const Text('Таймлайн · Аранжування · Інструменти'),
             onTap: () {
               closeDrawer();
               Navigator.push(
