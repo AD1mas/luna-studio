@@ -935,6 +935,7 @@ class _EditorState extends State<Editor> {
   }
 
   void change({bool forceCombinedSync = true}) {
+    if (leaving) return;
     previous = body.value;
     previousChords = chordLayer.copyAnchors();
     syncGeneralText(force: forceCombinedSync);
@@ -943,8 +944,10 @@ class _EditorState extends State<Editor> {
     timer = Timer(const Duration(milliseconds: 350), draft);
   }
 
-  Future<bool> draft([Song? snapshot]) async {
+  Future<bool> draft([Song? snapshot], {bool allowLeaving = false}) async {
+    if (leaving && !allowLeaving) return true;
     try {
+      libraryData.draftTrash.remove(widget.id);
       libraryData.drafts[widget.id] = snapshot ?? value;
       await commit();
       return true;
@@ -1046,12 +1049,12 @@ class _EditorState extends State<Editor> {
             return;
           }
         }
-        if (!await draft(result)) {
+        if (!await draft(result, allowLeaving: true)) {
           leaving = false;
           return;
         }
       } else if (dirty) {
-        libraryData.drafts.remove(widget.id);
+        libraryData.discardDraft(widget.id, snapshot: value);
         await commit();
       }
 
@@ -1263,6 +1266,7 @@ class _EditorState extends State<Editor> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 12),
                     ExpansionTile(
                       initiallyExpanded: false,
                       tilePadding: EdgeInsets.zero,
@@ -1275,6 +1279,7 @@ class _EditorState extends State<Editor> {
                         visual(),
                       ],
                     ),
+                    const SizedBox(height: 12),
                   ],
                   if (token
                       .allMatches(body.text)
@@ -1308,6 +1313,7 @@ class _EditorState extends State<Editor> {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 12),
                   ExpansionTile(
                     initiallyExpanded: false,
                     tilePadding: EdgeInsets.zero,
