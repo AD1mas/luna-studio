@@ -135,7 +135,6 @@ class _EditorState extends State<Editor> {
   final focus = FocusNode();
   final generalFocus = FocusNode();
   bool _syncingGeneral = false;
-  // Chords remain visible in the chord layer; no extra visibility row.
   final ValueNotifier<bool> _isDraggingChord = ValueNotifier(false);
   final undo = <_EditorSnapshot>[], redo = <_EditorSnapshot>[];
   late TextEditingValue previous = body.value;
@@ -860,7 +859,6 @@ class _EditorState extends State<Editor> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Chord lane is always visible in the chord layer.
                       SizedBox(
                         height: 36,
                         child: Align(
@@ -1301,11 +1299,12 @@ class _EditorState extends State<Editor> {
                           hintText: '[Am]Слова [C]далі…',
                         ),
                       ),
-                     ],
+                    ],
                   ),
                   ExpansionTile(
                     initiallyExpanded: false,
                     tilePadding: EdgeInsets.zero,
+                    childrenPadding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
                     title: const Text('Додатково'),
                     subtitle: const Text(
                       'Темп, жанр, тональність, нотатки та повтори — усе необов’язково.',
