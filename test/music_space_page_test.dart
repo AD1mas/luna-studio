@@ -57,11 +57,11 @@ void main() {
       final mainScrollable = find.byType(Scrollable).first;
       expect(find.text('120'), findsOneWidget);
       expect(find.text('Гармонію не обрано'), findsOneWidget);
-      expect(find.text('Жанр'), findsOneWidget);
+      expect(find.text('Жанр:'), findsOneWidget);
       expect(find.text('Акустика'), findsOneWidget);
       expect(
-        tester.getTopLeft(find.text('Жанр')).dy,
-        lessThan(tester.getTopLeft(find.text('Тональність')).dy),
+        tester.getTopLeft(find.text('Жанр:')).dy,
+        lessThan(tester.getTopLeft(find.text('Тональність:')).dy),
       );
       // The floating fretboard is opt-in and the top-right toggle controls
       // only its visibility; the workspace itself remains mounted.
@@ -73,7 +73,7 @@ void main() {
       expect(find.text('Налаштування'), findsNothing);
       expect(find.text('A мінор'), findsNWidgets(2));
       expect(find.text('Мінорна пентатоніка'), findsOneWidget);
-      expect(find.text('Тональність'), findsOneWidget);
+      expect(find.text('Тональність:'), findsOneWidget);
       expect(
         tester
             .widget<FretboardView>(find.byType(FretboardView))
