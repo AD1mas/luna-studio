@@ -309,7 +309,21 @@ class Library {
 
   final tracks = <Track>[];
   final drafts = <String, Song>{};
+  final draftTrash = <String, Song>{};
   final notes = <String, List<String>>{};
+
+  void discardDraft(String id, {Song? snapshot}) {
+    final discarded = snapshot ?? drafts[id];
+    drafts.remove(id);
+    if (discarded != null) draftTrash[id] = cloneSong(discarded);
+  }
+
+  Song? restoreDraft(String id) {
+    final restored = draftTrash.remove(id);
+    if (restored == null) return null;
+    drafts[id] = cloneSong(restored);
+    return restored;
+  }
   List<Track> get active =>
       tracks.where((t) => !t.trash && !isFolderTrashed(t.folder)).toList();
   List<Track> get trashTracks =>
@@ -388,6 +402,7 @@ class Library {
     'name': name,
     'afterSave': afterSave,
     'drafts': drafts,
+    'draftTrash': draftTrash,
     'notes': notes,
   };
   Library();
@@ -426,7 +441,12 @@ class Library {
       }
       tracks.add(track);
     }
-    (j['drafts'] as Json).forEach((k, v) => drafts[k] = decodeSong(v));
+    (j['drafts'] as Json? ?? const <String, dynamic>{}).forEach(
+      (k, v) => drafts[k] = decodeSong(v),
+    );
+    (j['draftTrash'] as Json? ?? const <String, dynamic>{}).forEach(
+      (k, v) => draftTrash[k] = decodeSong(v),
+    );
     (j['notes'] as Json).forEach((k, v) => notes[k] = List<String>.from(v));
   }
 }
