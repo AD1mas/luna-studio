@@ -135,7 +135,7 @@ class _EditorState extends State<Editor> {
   final focus = FocusNode();
   final generalFocus = FocusNode();
   bool _syncingGeneral = false;
-  bool showChords = true;
+  // Chords remain visible in the chord layer; no extra visibility row.
   final ValueNotifier<bool> _isDraggingChord = ValueNotifier(false);
   final undo = <_EditorSnapshot>[], redo = <_EditorSnapshot>[];
   late TextEditingValue previous = body.value;
@@ -771,7 +771,7 @@ class _EditorState extends State<Editor> {
 
       if (line.trim().isEmpty) {
         rows.add(
-          showChords && lineAnchors.isNotEmpty
+          lineAnchors.isNotEmpty
               ? Wrap(
                   spacing: 4,
                   children: [
@@ -860,7 +860,7 @@ class _EditorState extends State<Editor> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (showChords)
+                    // Chord lane is always visible in the chord layer.
                       SizedBox(
                         height: 36,
                         child: Align(
@@ -915,7 +915,7 @@ class _EditorState extends State<Editor> {
                   ],
                 ),
               ),
-            if (showChords && remaining.isNotEmpty)
+            if (remaining.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Wrap(
@@ -1218,7 +1218,8 @@ class _EditorState extends State<Editor> {
                       initiallyExpanded: false,
                       tilePadding: EdgeInsets.zero,
                       title: const Text('Текст пісні'),
-                      subtitle: const Text('Можна згорнути, щоб звільнити місце для акордів.'),
+                      subtitle: const Text('Слова пісні без позначень акордів.'),
+                      childrenPadding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
                       children: [
                         TextFormField(
                           key: const ValueKey('song-lyrics-editor'),
@@ -1231,17 +1232,15 @@ class _EditorState extends State<Editor> {
                           minLines: 6,
                           maxLines: null,
                           decoration: InputDecoration(
-                            labelText: widget.paste
-                                ? 'Встав слова пісні'
-                                : 'Текст пісні',
                             alignLabelWithHint: true,
-                            hintText: 'Встав сюди слова пісні…',
+                            hintText: widget.paste
+                                ? 'Встав слова пісні…'
+                                : 'Встав або відредагуй слова…',
                           ),
                         ),
                         Align(
                           alignment: Alignment.centerRight,
-                          child: IconButton(
-                            tooltip: 'Аналіз акордів · розпізнати з тексту',
+                          child: TextButton.icon(
                             onPressed: body.text.isEmpty
                                 ? null
                                 : () {
@@ -1253,12 +1252,9 @@ class _EditorState extends State<Editor> {
                                       setInlineScore(converted);
                                     }
                                   },
-                            icon: const Icon(Icons.auto_awesome),
+                            icon: const Icon(Icons.auto_awesome, size: 18),
+                            label: const Text('Розпізнати акорди'),
                           ),
-                        ),
-                        Text(
-                          'Слова — це звичайний текст. Додай акорд біля курсора або торкнися слова в акордовому шарі.',
-                          style: TextStyle(color: context.soft),
                         ),
                       ],
                     ),
@@ -1267,23 +1263,10 @@ class _EditorState extends State<Editor> {
                       tilePadding: EdgeInsets.zero,
                       title: Text('Акордовий шар · ${chordLayer.anchors.length}'),
                       subtitle: const Text(
-                        'Акорди прив’язані до позицій у словах і не змішуються з текстом.',
+                        'Акорди розташовані над словами й прив’язані до них.',
                       ),
+                      childrenPadding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
                       children: [
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: IconButton(
-                            tooltip: showChords ? 'Сховати акорди' : 'Показати акорди',
-                            onPressed: () => setState(
-                              () => showChords = !showChords,
-                            ),
-                            icon: Icon(
-                              showChords
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
-                            ),
-                          ),
-                        ),
                         visual(),
                       ],
                     ),
@@ -1300,8 +1283,9 @@ class _EditorState extends State<Editor> {
                     tilePadding: EdgeInsets.zero,
                     title: const Text('Загальний текст'),
                     subtitle: const Text(
-                      'Редагуй текст разом з акордами у звичному форматі [Am]Слова [C]далі.',
+                      'Слова й акорди разом · формат [Am]Слова [C]далі.',
                     ),
+                    childrenPadding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
                     children: [
                       TextFormField(
                         key: const ValueKey('song-combined-editor'),
@@ -1313,19 +1297,11 @@ class _EditorState extends State<Editor> {
                         autocorrect: false,
                         enableSuggestions: false,
                         decoration: const InputDecoration(
-                          labelText: 'Текст з акордами',
                           alignLabelWithHint: true,
-                          hintText: '[Am]Встав текст пісні з акордами…',
+                          hintText: '[Am]Слова [C]далі…',
                         ),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text(
-                          'Зміни тут одразу оновлюють текст пісні та акордовий шар.',
-                          style: TextStyle(color: context.soft),
-                        ),
-                      ),
-                    ],
+                     ],
                   ),
                   ExpansionTile(
                     initiallyExpanded: false,
@@ -1511,12 +1487,17 @@ class _EditorState extends State<Editor> {
                   ),
 
                       const SizedBox(height: 12),
-                  TextFormField(
-                    controller: memo,
-                    minLines: 2,
-                    maxLines: null,
-                    decoration: const InputDecoration(
-                      labelText: 'Нотатки до пісні',
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 18, 12, 12),
+                    child: TextFormField(
+                      controller: memo,
+                      minLines: 3,
+                      maxLines: null,
+                      decoration: const InputDecoration(
+                        labelText: 'Нотатки до пісні',
+                        alignLabelWithHint: true,
+                        hintText: 'Ідеї, настрій або деталі виконання…',
+                      ),
                     ),
                   ),
                     ],
