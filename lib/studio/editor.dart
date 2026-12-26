@@ -944,7 +944,7 @@ class _EditorState extends State<Editor> {
     timer = Timer(const Duration(milliseconds: 350), draft);
   }
 
-  Future<bool> draft([Song? snapshot], {bool allowLeaving = false}) async {
+  Future<bool> draft({Song? snapshot, bool allowLeaving = false}) async {
     if (leaving && !allowLeaving) return true;
     try {
       libraryData.draftTrash.remove(widget.id);
@@ -1049,7 +1049,7 @@ class _EditorState extends State<Editor> {
             return;
           }
         }
-        if (!await draft(result, allowLeaving: true)) {
+        if (!await draft(snapshot: result, allowLeaving: true)) {
           leaving = false;
           return;
         }
