@@ -35,7 +35,7 @@ void main() {
   });
   test('discarded drafts stay in the local bin and can be restored', () {
     final library = Library();
-    final draft = sample('Unsaved draft');
+    final draft = sample('Unsaved draft')..title = 'Unsaved draft';
     library.drafts['draft-1'] = draft;
     library.discardDraft('draft-1');
     expect(library.drafts, isEmpty);
