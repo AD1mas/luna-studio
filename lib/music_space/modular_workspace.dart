@@ -28,7 +28,7 @@ class ModularWorkspace extends StatelessWidget {
       for (final panel in panels)
         Padding(
           key: ValueKey('workspace-panel-${panel.id}'),
-          padding: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.only(bottom: 16),
           child: panel.child,
         ),
     ],
