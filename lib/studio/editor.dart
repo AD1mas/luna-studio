@@ -957,10 +957,25 @@ class _EditorState extends State<Editor> {
     }
   }
 
+  void _setLeaving(bool value) {
+    if (leaving == value) return;
+    if (mounted) {
+      setState(() => leaving = value);
+    } else {
+      leaving = value;
+    }
+  }
+
+  void _resumeDraftAutosave() {
+    if (!mounted || !dirty) return;
+    timer?.cancel();
+    timer = Timer(const Duration(milliseconds: 350), draft);
+  }
+
   Future<void> leave(bool save) async {
     if (leaving) return;
     try {
-      leaving = true;
+      _setLeaving(true);
       var shouldSave = save;
       Song? result;
 
@@ -990,7 +1005,8 @@ class _EditorState extends State<Editor> {
         );
         if (!mounted) return;
         if (choice == null) {
-          leaving = false;
+          _setLeaving(false);
+          _resumeDraftAutosave();
           return;
         }
         shouldSave = choice;
@@ -999,14 +1015,16 @@ class _EditorState extends State<Editor> {
       timer?.cancel();
       if (shouldSave) {
         if (!(key.currentState?.validate() ?? false)) {
-          leaving = false;
+          _setLeaving(false);
+          _resumeDraftAutosave();
           return;
         }
         final candidate = value..title = title.text.trim();
         result = candidate;
         final same = libraryData.match(candidate, except: widget.original);
         if (same != null) {
-          leaving = false;
+          _setLeaving(false);
+          _resumeDraftAutosave();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
@@ -1045,12 +1063,13 @@ class _EditorState extends State<Editor> {
             ),
           );
           if (ok != true || !mounted) {
-            leaving = false;
+            _setLeaving(false);
+            _resumeDraftAutosave();
             return;
           }
         }
         if (!await draft(snapshot: result, allowLeaving: true)) {
-          leaving = false;
+          _setLeaving(false);
           return;
         }
       } else if (dirty) {
@@ -1060,7 +1079,7 @@ class _EditorState extends State<Editor> {
 
       if (mounted) Navigator.pop(context, result);
     } catch (exception) {
-      leaving = false;
+      _setLeaving(false);
       if (mounted) {
         setState(() => failed = true);
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1227,7 +1246,7 @@ class _EditorState extends State<Editor> {
                       tilePadding: EdgeInsets.zero,
                       title: const Text('Текст пісні'),
                       subtitle: const Text('Слова пісні без позначень акордів.'),
-                      childrenPadding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                      childrenPadding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
                       children: [
                         TextFormField(
                           key: const ValueKey('song-lyrics-editor'),
@@ -1274,7 +1293,7 @@ class _EditorState extends State<Editor> {
                       subtitle: const Text(
                         'Акорди розташовані над словами й прив’язані до них.',
                       ),
-                      childrenPadding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                      childrenPadding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
                       children: [
                         visual(),
                       ],
@@ -1295,7 +1314,7 @@ class _EditorState extends State<Editor> {
                     subtitle: const Text(
                       'Слова й акорди разом · формат [Am]Слова [C]далі.',
                     ),
-                    childrenPadding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                    childrenPadding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
                     children: [
                       TextFormField(
                         key: const ValueKey('song-combined-editor'),
@@ -1317,7 +1336,7 @@ class _EditorState extends State<Editor> {
                   ExpansionTile(
                     initiallyExpanded: false,
                     tilePadding: EdgeInsets.zero,
-                    childrenPadding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                    childrenPadding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
                     title: const Text('Додатково'),
                     subtitle: const Text(
                       'Темп, жанр, тональність, нотатки та повтори — усе необов’язково.',
