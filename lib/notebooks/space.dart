@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../shared/art.dart';
 import '../sync/cloud.dart';
 import '../library/vault.dart';
+import '../studio/studio.dart';
+import '../music_space/page.dart';
 import '../install.dart' if (dart.library.js_interop) '../install_web.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../version.dart';
@@ -146,81 +148,109 @@ class Space extends StatelessWidget {
                 ],
                 Row(
                   children: [
-                    Icon(Icons.devices_outlined, color: context.soft, size: 20),
-                    SizedBox(width: 10),
-                    Flexible(
-                      child: Text(
-                        'Творчий простір',
-                        style: TextStyle(
-                          fontSize: 19,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                    Icon(Icons.graphic_eq, color: context.soft, size: 20),
+                    const SizedBox(width: 10),
+                    const Text(
+                      'Музична студія',
+                      style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
+                const SizedBox(height: 6),
+                Text(
+                  'Обери простір, з якого хочеш почати.',
+                  style: TextStyle(color: context.soft),
+                ),
                 const SizedBox(height: 14),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(22),
-                  child: CustomPaint(
-                    painter: Dusk(0),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () => open('music'),
-                        child: Padding(
-                          padding: EdgeInsets.all(w < 650 ? 20 : 34),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  const Icon(Icons.graphic_eq, color: accent),
-                                  const SizedBox(width: 10),
-                                  const Text(
-                                    'ПІСЕННИК   /   ',
-                                    style: TextStyle(
-                                      letterSpacing: 1.6,
-                                      color: accent,
-                                    ),
-                                  ),
-                                  amount('music'),
-                                ],
-                              ),
-                              const SizedBox(height: 22),
-                              Text(
-                                'Музична студія',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: w < 650 ? 23 : 32,
-                                  fontWeight: FontWeight.bold,
-                                  shadows: const [
-                                    Shadow(color: ink, blurRadius: 8),
+                LayoutBuilder(
+                  builder: (_, box) {
+                    final narrow = box.maxWidth < 690;
+                    final cardWidth = narrow ? box.maxWidth : (box.maxWidth - 28) / 3;
+                    Widget destination({
+                      required IconData icon,
+                      required String title,
+                      required String subtitle,
+                      required VoidCallback onTap,
+                      Widget? trailing,
+                    }) => SizedBox(
+                      width: cardWidth,
+                      child: Material(
+                        color: context.paper,
+                        borderRadius: BorderRadius.circular(18),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: onTap,
+                          child: Padding(
+                            padding: const EdgeInsets.all(18),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(icon, color: context.violet),
+                                    const Spacer(),
+                                    if (trailing != null) trailing,
+                                    const SizedBox(width: 8),
+                                    Icon(Icons.north_east, size: 16, color: context.soft),
                                   ],
                                 ),
-                              ),
-                              const SizedBox(height: 6),
-                              const Text(
-                                'Пісні, акорди й гітарний гриф',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  shadows: [Shadow(color: ink, blurRadius: 6)],
+                                const SizedBox(height: 16),
+                                Text(
+                                  title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
                                 ),
-                              ),
-                              const SizedBox(height: 24),
-                              FilledButton.icon(
-                                onPressed: () => open('music'),
-                                icon: const Icon(Icons.arrow_forward),
-                                label: const Text('Відкрити студію'),
-                              ),
-                            ],
+                                const SizedBox(height: 6),
+                                Text(subtitle, style: TextStyle(color: context.soft, fontSize: 13)),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
+                    );
+                    return Wrap(
+                      spacing: 14,
+                      runSpacing: 12,
+                      children: [
+                        destination(
+                          icon: Icons.view_timeline_outlined,
+                          title: 'Backing Track Studio',
+                          subtitle: 'Таймлайн, аранжування й бекінги',
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const MusicWorkspacePage()),
+                          ),
+                        ),
+                        destination(
+                          icon: Icons.library_music_outlined,
+                          title: 'Пісні',
+                          subtitle: 'Тексти, акорди й виконання',
+                          trailing: amount('music'),
+                          onTap: () => open('music'),
+                        ),
+                        destination(
+                          icon: Icons.folder_open_outlined,
+                          title: 'Файли',
+                          subtitle: 'Папки, імпорт, експорт і кошик',
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const Studio(openFilesOnStart: true)),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 28),
+                Row(
+                  children: [
+                    Icon(Icons.auto_stories_outlined, color: context.soft, size: 20),
+                    const SizedBox(width: 10),
+                    const Text('Блокноти', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
+                  ],
+                ),
+                const SizedBox(height: 14),
                 LayoutBuilder(
                   builder: (_, box) {
                     final narrow = box.maxWidth < 690;
