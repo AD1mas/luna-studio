@@ -173,7 +173,7 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
         if (busy)
           const Positioned.fill(
             child: ColoredBox(
-              color: Color(0x88121119),
+              color: LunaPalette.modalScrim,
               child: Center(child: CircularProgressIndicator()),
             ),
           ),

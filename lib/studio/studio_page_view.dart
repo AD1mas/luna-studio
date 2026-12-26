@@ -343,11 +343,13 @@ extension _StudioPageView on _StudioState {
                             'Темп, метроном, ритм, тональність і звук',
                           ),
                           children: [
-                            Wrap(
-                              spacing: 10,
-                              runSpacing: 10,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Wrap(
+                                spacing: 10,
+                                runSpacing: 10,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
                                 if (list.isNotEmpty && showChords)
                                   FilledButton.tonalIcon(
                                     icon: Icon(
@@ -422,7 +424,8 @@ extension _StudioPageView on _StudioState {
                                         : 'Метроном',
                                   ),
                                 ),
-                              ],
+                                ],
+                              ),
                             ),
                           ],
                         ),

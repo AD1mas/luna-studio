@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'soundfont_bank.dart' show Preset;
 
 import '../music/music.dart';
+import '../shared/palette.dart';
 import 'arrangement.dart';
 import 'audio_backend.dart';
 import 'arrangement_store.dart';
@@ -3249,11 +3250,11 @@ class _MusicWorkspacePageState extends State<MusicWorkspacePage> {
       );
 
   Color _trackColor(ArrangementTrackKind kind) => switch (kind) {
-    ArrangementTrackKind.percussion => const Color(0xffd49b68),
-    ArrangementTrackKind.bass => const Color(0xff7ea9d8),
-    ArrangementTrackKind.chords => const Color(0xff8fbf9c),
-    ArrangementTrackKind.melody => const Color(0xffbd9bd8),
-    ArrangementTrackKind.other => Colors.grey,
+    ArrangementTrackKind.percussion => LunaPalette.trackPercussion,
+    ArrangementTrackKind.bass => LunaPalette.trackBass,
+    ArrangementTrackKind.chords => LunaPalette.trackChords,
+    ArrangementTrackKind.melody => LunaPalette.trackMelody,
+    ArrangementTrackKind.other => LunaPalette.trackOther,
   };
 
   Widget _eventEditorModule() => ArrangementEventsPanel(

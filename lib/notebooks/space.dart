@@ -1,4 +1,5 @@
 import '../shared/appearance.dart';
+import '../shared/palette.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../shared/art.dart';
@@ -13,7 +14,7 @@ const sections = {
     'Тексти',
     Icons.auto_stories_outlined,
     'Оповідання та вірші',
-    Color(0xffffc0a3),
+    LunaPalette.storyPeach,
   ),
   'worlds': ('Світи', Icons.public, 'Місця та персонажі', mint),
   'ideas': ('Ідеї', Icons.lightbulb_outline, 'Задуми на потім', accent),
@@ -104,8 +105,8 @@ class Space extends StatelessWidget {
                 if (kIsWeb) ...[
                   Material(
                     color: context.night
-                        ? const Color(0xff192e30)
-                        : const Color(0xffdaf1ec),
+                        ? LunaPalette.syncBannerDark
+                        : LunaPalette.syncBannerLight,
                     borderRadius: BorderRadius.circular(20),
                     clipBehavior: Clip.antiAlias,
                     child: ListTile(
@@ -115,7 +116,7 @@ class Space extends StatelessWidget {
                       ),
                       leading: CircleAvatar(
                         backgroundColor: context.sea,
-                        foregroundColor: context.night ? ink : Colors.white,
+                        foregroundColor: context.night ? ink : LunaPalette.white,
                         child: Icon(Icons.cloud_outlined),
                       ),
                       title: Text(

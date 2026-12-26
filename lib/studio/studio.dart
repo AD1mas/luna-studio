@@ -1,4 +1,5 @@
 import '../shared/appearance.dart';
+import '../shared/palette.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';

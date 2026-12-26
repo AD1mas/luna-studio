@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
+import '../shared/palette.dart';
 
 import 'arrangement.dart';
 import 'song_project.dart';
@@ -612,7 +613,7 @@ class _PlayheadPainter extends CustomPainter {
     final x = (playheadTick - loopStart) / total * size.width;
     if (x < 0 || x > size.width) return;
     final cursor = Paint()
-      ..color = const Color(0xffe4a95d)
+      ..color = LunaPalette.playhead
       ..strokeWidth = 2;
     canvas.drawLine(Offset(x, 0), Offset(x, size.height), cursor);
   }

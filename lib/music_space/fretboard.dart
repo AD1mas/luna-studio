@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../music/music.dart';
+import '../shared/palette.dart';
 
 class FretboardView extends StatelessWidget {
   final int frets;
@@ -35,13 +36,13 @@ class FretboardView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final board = darkBoard
-        ? const Color(0xff28252d)
+        ? LunaPalette.fretboard
         : Theme.of(context).colorScheme.surfaceContainerHighest;
     final cell = darkBoard
-        ? const Color(0xff302c35)
+        ? LunaPalette.fretCell
         : Theme.of(context).colorScheme.surface;
     final muted = darkBoard
-        ? Colors.white70
+        ? LunaPalette.whiteMuted
         : Theme.of(context).colorScheme.onSurfaceVariant;
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -163,7 +164,7 @@ class FretboardView extends StatelessWidget {
         height: cellHeight,
         decoration: BoxDecoration(
           color: fret == 0
-              ? (darkBoard ? const Color(0xff39333f) : cell)
+              ? (darkBoard ? LunaPalette.fretZero : cell)
               : cell,
           border: Border(
             right: BorderSide(
@@ -187,12 +188,12 @@ class FretboardView extends StatelessWidget {
                     .clamp(1.0, (cellHeight - 2) / 2)
                     .toDouble(),
                 backgroundColor: isRoot
-                    ? const Color(0xffa6d6bd)
-                    : const Color(0xffe5c18d),
+                    ? LunaPalette.fretRoot
+                    : LunaPalette.fretNote,
                 child: Text(
                   notes[pitch],
                   style: TextStyle(
-                    color: const Color(0xff25212b),
+                    color: LunaPalette.fretText,
                     fontSize: (cellHeight < 40 ? 11.0 : 12.0)
                         .clamp(7.0, cellWidth * .52)
                         .toDouble(),
@@ -206,11 +207,11 @@ class FretboardView extends StatelessWidget {
                     .clamp(1.0, (cellWidth - 2) / 2)
                     .clamp(1.0, (cellHeight - 2) / 2)
                     .toDouble(),
-                backgroundColor: const Color(0xff77727d).withValues(alpha: .42),
+                backgroundColor: LunaPalette.fretMuted.withValues(alpha: .42),
                 child: Text(
                   notes[pitch],
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: .62),
+                    color: LunaPalette.white.withValues(alpha: .62),
                     fontSize: (cellHeight < 40 ? 11.0 : 12.0)
                         .clamp(7.0, cellWidth * .52)
                         .toDouble(),
@@ -224,7 +225,7 @@ class FretboardView extends StatelessWidget {
               const Text(
                 '×',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: LunaPalette.white,
                   backgroundColor: Color(0xff28252d),
                 ),
               ),

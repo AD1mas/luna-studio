@@ -718,8 +718,28 @@ class _EditorState extends State<Editor> {
       if (mounted) setState(() => _isDraggingChord = false);
     },
     feedback: Material(
-      color: Colors.transparent,
-      child: Chip(label: Text(readableNotes(anchor.chord))),
+      type: MaterialType.transparency,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(color: Theme.of(context).colorScheme.outline),
+          boxShadow: [
+            BoxShadow(
+              color: Theme.of(context).colorScheme.shadow.withValues(alpha: .14),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+          child: Text(
+            readableNotes(anchor.chord),
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+        ),
+      ),
     ),
     child: ActionChip(
       visualDensity: VisualDensity.compact,
@@ -754,16 +774,11 @@ class _EditorState extends State<Editor> {
       if (line.trim().isEmpty) {
         rows.add(
           showChords && lineAnchors.isNotEmpty
-              ? SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < lineAnchors.length; i++) ...[
-                        if (i > 0) const SizedBox(width: 4),
-                        _draggableChord(lineAnchors[i]),
-                      ],
-                    ],
-                  ),
+              ? Wrap(
+                  spacing: 4,
+                  children: [
+                    for (final anchor in lineAnchors) _draggableChord(anchor),
+                  ],
                 )
               : const SizedBox(height: 12),
         );
@@ -832,92 +847,87 @@ class _EditorState extends State<Editor> {
       }
 
       final remaining = lineAnchors.where((a) => !assigned.contains(a)).toList();
-      final chordRow = Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (var i = 0; i < words.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            SizedBox(
-              width: wordWidths[i],
-              height: 36,
-              child: Align(
-                alignment: Alignment.bottomLeft,
-                child: showChords && anchorsByWord[i].isNotEmpty
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (var j = 0; j < anchorsByWord[i].length; j++) ...[
-                            if (j > 0) const SizedBox(width: 3),
-                            _draggableChord(anchorsByWord[i][j]),
-                          ],
-                        ],
-                      )
-                    : const SizedBox.shrink(),
-              ),
-            ),
-          ],
-          if (showChords && remaining.isNotEmpty) ...[
-            const SizedBox(width: 8),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = 0; i < remaining.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 3),
-                  _draggableChord(remaining[i]),
-                ],
-              ],
-            ),
-          ],
-        ],
-      );
-
-      final lyricRow = Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var i = 0; i < words.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            SizedBox(
-              width: wordWidths[i],
-              child: DragTarget<ChordAnchor>(
-                onAcceptWithDetails: (details) {
-                  recordUndo();
-                  chordLayer.move(details.data, offset + words[i].start);
-                  change();
-                },
-                builder: (ctx, candidates, _) => InkWell(
-                  onTap: () => chooseChord(offset + words[i].start),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Text(
-                      words[i][0]!,
-                      style: lyricStyle.copyWith(
-                        color: candidates.isEmpty ? null : ctx.sea,
+      // Keep each chord lane attached to its lyric word. Wrap lets long
+      // lines flow onto another row, so drop targets stay inside the viewport.
+      rows.add(
+        Wrap(
+          alignment: WrapAlignment.start,
+          spacing: 8,
+          runSpacing: 0,
+          children: [
+            for (var i = 0; i < words.length; i++)
+              SizedBox(
+                width: wordWidths[i],
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (showChords)
+                      SizedBox(
+                        height: 36,
+                        child: Align(
+                          alignment: Alignment.bottomLeft,
+                          child: anchorsByWord[i].isEmpty
+                              ? const SizedBox.shrink()
+                              : Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    for (var j = 0; j < anchorsByWord[i].length; j++) ...[
+                                      if (j > 0) const SizedBox(width: 3),
+                                      _draggableChord(anchorsByWord[i][j]),
+                                    ],
+                                  ],
+                                ),
+                        ),
                       ),
-                      textScaler: textScaler,
-                      softWrap: false,
-                      maxLines: 1,
-                      overflow: TextOverflow.visible,
+                    DragTarget<ChordAnchor>(
+                      onWillAcceptWithDetails: (_) => true,
+                      onAcceptWithDetails: (details) {
+                        recordUndo();
+                        chordLayer.move(details.data, offset + words[i].start);
+                        change();
+                      },
+                      builder: (ctx, candidates, _) => GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => chooseChord(offset + words[i].start),
+                        child: Container(
+                          width: double.infinity,
+                          constraints: const BoxConstraints(minHeight: 34),
+                          padding: const EdgeInsets.symmetric(vertical: 5),
+                          decoration: BoxDecoration(
+                            color: candidates.isEmpty
+                                ? Colors.transparent
+                                : ctx.sea.withValues(alpha: .13),
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                          child: Text(
+                            words[i][0]!,
+                            style: lyricStyle.copyWith(
+                              color: candidates.isEmpty ? null : ctx.sea,
+                              decoration: TextDecoration.none,
+                            ),
+                            textScaler: textScaler,
+                            softWrap: false,
+                            maxLines: 1,
+                            overflow: TextOverflow.visible,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
-            ),
+            if (showChords && remaining.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Wrap(
+                  spacing: 3,
+                  children: [
+                    for (final anchor in remaining) _draggableChord(anchor),
+                  ],
+                ),
+              ),
           ],
-        ],
-      );
-
-      rows.add(
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Reserve exactly one chord lane above every lyric line. Adding
-              // the first chord therefore never pushes the lyrics downward.
-              if (showChords) chordRow,
-              lyricRow,
-            ],
-          ),
         ),
       );
     }
@@ -1520,64 +1530,51 @@ class _EditorState extends State<Editor> {
           ),
           if (_isDraggingChord)
             Positioned(
-              left: 16,
-              right: 16,
-              bottom: 16,
+              left: 12,
+              right: 12,
+              bottom: 12,
               child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 760),
-                  child: DragTarget<ChordAnchor>(
-                    onWillAcceptWithDetails: (_) => true,
-                    onAcceptWithDetails: (details) {
-                      recordUndo();
-                      chordLayer.remove(details.data);
-                      setState(() => _isDraggingChord = false);
-                      change();
-                    },
-                    builder: (context, candidates, _) => Container(
-                      height: 56,
+                child: DragTarget<ChordAnchor>(
+                  onWillAcceptWithDetails: (_) => true,
+                  onAcceptWithDetails: (details) {
+                    recordUndo();
+                    chordLayer.remove(details.data);
+                    setState(() => _isDraggingChord = false);
+                    change();
+                  },
+                  builder: (context, candidates, _) {
+                    final colors = Theme.of(context).colorScheme;
+                    final active = candidates.isNotEmpty;
+                    return AnimatedContainer(
+                      duration: const Duration(milliseconds: 120),
+                      height: 44,
+                      constraints: const BoxConstraints(maxWidth: 260),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       decoration: BoxDecoration(
-                        color: candidates.isEmpty
-                            ? Theme.of(context).colorScheme.errorContainer
-                            : Theme.of(context).colorScheme.error,
-                        borderRadius: BorderRadius.circular(14),
+                        color: active
+                            ? colors.error.withValues(alpha: .14)
+                            : colors.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: Theme.of(context).colorScheme.error,
-                          width: 1.5,
+                          color: colors.error.withValues(alpha: active ? .72 : .42),
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.16),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(
-                            Icons.delete_outline,
-                            color: candidates.isEmpty
-                                ? Theme.of(context).colorScheme.onErrorContainer
-                                : Theme.of(context).colorScheme.onError,
-                          ),
-                          const SizedBox(width: 8),
+                          Icon(Icons.delete_outline, size: 18, color: colors.error),
+                          const SizedBox(width: 7),
                           Text(
-                            candidates.isEmpty
-                                ? 'Перетягни сюди, щоб видалити акорд'
-                                : 'Відпусти, щоб видалити акорд',
-                            style: TextStyle(
-                              color: candidates.isEmpty
-                                  ? Theme.of(context).colorScheme.onErrorContainer
-                                  : Theme.of(context).colorScheme.onError,
+                            active ? 'Відпусти для видалення' : 'Видалити акорд',
+                            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                              color: colors.error,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                         ],
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               ),
             ),
