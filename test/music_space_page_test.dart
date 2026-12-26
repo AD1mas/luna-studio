@@ -38,7 +38,7 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: MusicWorkspacePage()));
       await tester.pumpAndSettle();
 
-      expect(find.text('Backing Studio'), findsOneWidget);
+      expect(find.text('Backing Track Studio'), findsOneWidget);
       expect(find.text('Інтро'), findsWidgets);
       expect(find.text('Куплет 1'), findsWidgets);
       expect(find.text('Приспів 1'), findsWidgets);
@@ -142,7 +142,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Гриф'), findsNothing);
       expect(find.byType(Scaffold), findsOneWidget);
-      expect(find.text('Backing Studio'), findsOneWidget);
+      expect(find.text('Backing Track Studio'), findsOneWidget);
       expect(find.text('ТАЙМЛАЙН КОМПОЗИЦІЇ'), findsOneWidget);
       await tester.drag(mainScrollable, const Offset(0, -600));
       await tester.pumpAndSettle();
@@ -150,7 +150,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Гриф'), findsOneWidget);
       expect(find.byType(Scaffold), findsOneWidget);
-      expect(find.text('Backing Studio'), findsOneWidget);
+      expect(find.text('Backing Track Studio'), findsOneWidget);
       expect(tester.getTopLeft(fretboardDragHandle), movedFretboardPosition);
 
       await openWorkspaceView(tester, width, 'Інструменти');
@@ -165,7 +165,7 @@ void main() {
       await tester.tap(find.byTooltip('Приховати гриф'));
       await tester.pumpAndSettle();
       expect(find.text('MASTER'), findsOneWidget);
-      expect(find.text('Backing Studio'), findsOneWidget);
+      expect(find.text('Backing Track Studio'), findsOneWidget);
       await openWorkspaceView(tester, width, 'Таймлайн сегментів');
 
       await tester.scrollUntilVisible(
