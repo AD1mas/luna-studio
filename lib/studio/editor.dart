@@ -395,7 +395,8 @@ class _EditorState extends State<Editor> {
                 : MusicalScale.major,
           );
     const majorQualities = ['', 'm', 'm', '', '', 'm', 'dim'];
-    const minorQualities = ['m', 'dim', '', 'm', 'm', '', ''];
+    // Use harmonic minor for the dominant: the raised leading tone makes V major.
+    const minorQualities = ['m', 'dim', '', 'm', '', '', ''];
     String? diatonicQuality(String note) {
       if (scale.isEmpty) return null;
       final pitch = Chord.parse(note)?.root;
@@ -448,12 +449,16 @@ class _EditorState extends State<Editor> {
             ],
           );
           return SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
+            child: SizedBox(
+              height: MediaQuery.sizeOf(ctx).height * 0.72,
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
                 children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                   Row(
                     children: [
                       Expanded(
@@ -536,25 +541,33 @@ class _EditorState extends State<Editor> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      FilledButton.icon(
-                        icon: const Icon(Icons.check),
-                        onPressed: () => Navigator.pop(ctx, '[$chord]'),
-                        label: Text(
-                          target == null
-                              ? 'Вставити $chord'
-                              : 'Замінити на $chord',
-                        ),
+                        ],
                       ),
-                      if (target != null)
-                        TextButton(
-                          onPressed: () => Navigator.pop(ctx, ''),
-                          child: const Text('Прибрати акорд'),
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        FilledButton.icon(
+                          icon: const Icon(Icons.check),
+                          onPressed: () => Navigator.pop(ctx, '[$chord]'),
+                          label: Text(
+                            target == null
+                                ? 'Вставити $chord'
+                                : 'Замінити на $chord',
+                          ),
                         ),
-                    ],
+                        if (target != null)
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, ''),
+                            child: const Text('Прибрати акорд'),
+                          ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -911,62 +924,7 @@ class _EditorState extends State<Editor> {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: EdgeInsets.only(bottom: _isDraggingChord ? 10 : 0),
-          child: SizedBox(
-            height: _isDraggingChord ? 52 : 0,
-            child: _isDraggingChord
-                ? DragTarget<ChordAnchor>(
-                    onWillAcceptWithDetails: (_) => true,
-                    onAcceptWithDetails: (details) {
-                      recordUndo();
-                      chordLayer.remove(details.data);
-                      setState(() => _isDraggingChord = false);
-                      change();
-                    },
-                    builder: (context, candidates, _) => Container(
-                      decoration: BoxDecoration(
-                        color: candidates.isEmpty
-                            ? Theme.of(context).colorScheme.errorContainer
-                            : Theme.of(context).colorScheme.error,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: Theme.of(context).colorScheme.error,
-                          width: 1.5,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.delete_outline,
-                            color: candidates.isEmpty
-                                ? Theme.of(context).colorScheme.onErrorContainer
-                                : Theme.of(context).colorScheme.onError,
-                          ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              'Перетягни сюди, щоб видалити акорд',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: candidates.isEmpty
-                                    ? Theme.of(context).colorScheme.onErrorContainer
-                                    : Theme.of(context).colorScheme.onError,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                : const SizedBox.shrink(),
-          ),
-        ),
-        ...rows,
-      ],
+      children: rows,
     );
   }
 
@@ -1140,11 +1098,13 @@ class _EditorState extends State<Editor> {
           const SizedBox(width: 14),
         ],
       ),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: Form(
+      body: Stack(
+        children: [
+          Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: Form(
             key: key,
             onChanged: () => change(forceCombinedSync: false),
             child: SingleChildScrollView(
@@ -1555,8 +1515,73 @@ class _EditorState extends State<Editor> {
                 ],
               ),
             ),
+              ),
+            ),
           ),
-        ),
+          if (_isDraggingChord)
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 16,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: DragTarget<ChordAnchor>(
+                    onWillAcceptWithDetails: (_) => true,
+                    onAcceptWithDetails: (details) {
+                      recordUndo();
+                      chordLayer.remove(details.data);
+                      setState(() => _isDraggingChord = false);
+                      change();
+                    },
+                    builder: (context, candidates, _) => Container(
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: candidates.isEmpty
+                            ? Theme.of(context).colorScheme.errorContainer
+                            : Theme.of(context).colorScheme.error,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.error,
+                          width: 1.5,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.16),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.delete_outline,
+                            color: candidates.isEmpty
+                                ? Theme.of(context).colorScheme.onErrorContainer
+                                : Theme.of(context).colorScheme.onError,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            candidates.isEmpty
+                                ? 'Перетягни сюди, щоб видалити акорд'
+                                : 'Відпусти, щоб видалити акорд',
+                            style: TextStyle(
+                              color: candidates.isEmpty
+                                  ? Theme.of(context).colorScheme.onErrorContainer
+                                  : Theme.of(context).colorScheme.onError,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     ),
   );
