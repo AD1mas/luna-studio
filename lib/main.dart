@@ -8,7 +8,7 @@ import 'studio/studio.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
-    await loadVault();
+    await Future.wait<void>([loadVault(), readAppearance()]);
   } catch (_) {
     runApp(
       const MaterialApp(
@@ -23,7 +23,6 @@ Future<void> main() async {
     );
     return;
   }
-  await readAppearance();
   runApp(
     ValueListenableBuilder<ThemeMode>(
       valueListenable: appearance,
