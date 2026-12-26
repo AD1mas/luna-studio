@@ -50,7 +50,7 @@ extension _StudioPageView on _StudioState {
                       icon: const Icon(Icons.restore_from_trash_outlined),
                       label: const Text('Кошик'),
                     ),
-                  if (lib.drafts.isNotEmpty)
+                  if (lib.drafts.isNotEmpty || lib.draftTrash.isNotEmpty)
                     TextButton.icon(
                       onPressed: recover,
                       icon: const Icon(Icons.edit_note),
@@ -91,8 +91,8 @@ extension _StudioPageView on _StudioState {
       ),
       if (selected.history.isNotEmpty)
         (id: 1, icon: Icons.history, label: 'Попередні версії'),
-      if (lib.drafts.isNotEmpty)
-        (id: 4, icon: Icons.edit_note, label: 'Чернетки'),
+      if (lib.drafts.isNotEmpty || lib.draftTrash.isNotEmpty)
+        (id: 4, icon: Icons.edit_note, label: 'Чернетки та кошик'),
       (id: 2, icon: Icons.delete_outline, label: 'У кошик цього пристрою'),
       (
         id: 3,
@@ -338,6 +338,7 @@ extension _StudioPageView on _StudioState {
                           ),
                         ExpansionTile(
                           tilePadding: EdgeInsets.zero,
+                          childrenPadding: const EdgeInsets.fromLTRB(12, 8, 12, 18),
                           title: const Text('Інструменти виконання'),
                           subtitle: const Text(
                             'Темп, метроном, ритм, тональність і звук',
@@ -434,7 +435,7 @@ extension _StudioPageView on _StudioState {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 20),
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
