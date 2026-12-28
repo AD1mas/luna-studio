@@ -780,7 +780,6 @@ class _ExplorerPageState extends State<ExplorerPage> {
             ? null
             : () async {
                 await widget.onOpen(track);
-                if (mounted) Navigator.pop(context);
               },
       ),
     );
