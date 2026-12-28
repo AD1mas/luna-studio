@@ -242,7 +242,7 @@ class Space extends StatelessWidget {
                           ),
                         ),
                         destination(
-                          icon: Icons.piano_outlined,
+                          icon: Icons.piano,
                           title: 'Інструменти',
                           subtitle: 'Музична студія та робота зі звуком',
                           onTap: () => Navigator.push(
