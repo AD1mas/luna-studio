@@ -13,7 +13,7 @@ extension _StudioPageView on _StudioState {
           leading: IconButton(
             tooltip: 'Творчий простір',
             icon: const OrbitMark(size: 32),
-            onPressed: () => Navigator.popUntil(context, (r) => r.isFirst),
+            onPressed: () => Navigator.pop(context),
           ),
         ),
         body: Center(
@@ -44,12 +44,6 @@ extension _StudioPageView on _StudioState {
                       icon: const Icon(Icons.sync),
                       label: const Text('Синхронізувати все'),
                     ),
-                  if (lib.tracks.any((t) => t.trash))
-                    OutlinedButton.icon(
-                      onPressed: openExplorer,
-                      icon: const Icon(Icons.restore_from_trash_outlined),
-                      label: const Text('Кошик'),
-                    ),
                   if (lib.drafts.isNotEmpty || lib.draftTrash.isNotEmpty)
                     TextButton.icon(
                       onPressed: recover,
@@ -66,11 +60,6 @@ extension _StudioPageView on _StudioState {
                     onPressed: addSong,
                     icon: const Icon(Icons.add),
                     label: const Text('Додати пісню'),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => backup(false),
-                    icon: const Icon(Icons.file_upload_outlined),
-                    label: const Text('Імпортувати файл'),
                   ),
                 ] else
                   const Text('Дані збережено без змін. Перезавантаж сторінку.'),
