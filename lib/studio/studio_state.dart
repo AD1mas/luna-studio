@@ -2,7 +2,12 @@ part of 'studio.dart';
 
 class Studio extends StatefulWidget {
   final bool openFilesOnStart;
-  const Studio({super.key, this.openFilesOnStart = false});
+  final String? initialTrackId;
+  const Studio({
+    super.key,
+    this.openFilesOnStart = false,
+    this.initialTrackId,
+  });
   @override
   State<Studio> createState() => _StudioState();
 }
@@ -56,10 +61,19 @@ class _StudioState extends State<Studio> with SingleTickerProviderStateMixin {
   }
 
   void load() {
+    final initialTrackId = widget.initialTrackId;
+    if (initialTrackId != null) {
+      final index = tracks.indexWhere((track) => track.id == initialTrackId);
+      if (index >= 0) current = index;
+    }
     ready = true;
     if (widget.openFilesOnStart) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) openExplorer();
+        if (mounted) {
+          openExplorer().whenComplete(() {
+            if (mounted && widget.openFilesOnStart) Navigator.pop(context);
+          });
+        }
       });
       return;
     }
