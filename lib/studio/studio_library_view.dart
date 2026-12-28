@@ -290,25 +290,3 @@ extension _StudioLibraryView on _StudioState {
   );
 }
 
-String _librarySongKeyLabel(Song song) {
-  const roots = [
-    'C',
-    'C♯',
-    'D',
-    'D♯',
-    'E',
-    'F',
-    'F♯',
-    'G',
-    'G♯',
-    'A',
-    'A♯',
-    'B',
-  ];
-  final root = song.keyRoot;
-  final mode = song.keyMode;
-  if (root == null || mode == null || root < 0 || root > 11) {
-    return 'Не задана';
-  }
-  return '${roots[root]} ${mode == MusicalMode.major ? 'мажор' : 'мінор'}';
-}
