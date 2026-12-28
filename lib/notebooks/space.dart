@@ -33,6 +33,9 @@ class Space extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final w = MediaQuery.sizeOf(context).width;
+    final recentTracks = [...libraryData.active]
+      ..sort((a, b) => b.lastOpened.compareTo(a.lastOpened));
+    final recentTrack = recentTracks.isEmpty ? null : recentTracks.first;
     ModalRoute.isCurrentOf(context);
     Widget amount(String key) => FutureBuilder<int>(
       future: count(key),
@@ -214,28 +217,37 @@ class Space extends StatelessWidget {
                       runSpacing: 12,
                       children: [
                         destination(
-                          icon: Icons.view_timeline_outlined,
-                          title: 'Backing Track Studio',
-                          subtitle: 'Таймлайн, аранжування й бекінги',
+                          icon: Icons.music_note_outlined,
+                          title: 'Остання пісня',
+                          subtitle: recentTrack?.song.title ?? 'Ще немає композицій',
+                          trailing: recentTrack == null ? null : amount('music'),
                           onTap: () => Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (_) => const MusicWorkspacePage()),
+                            MaterialPageRoute(
+                              builder: (_) => recentTrack == null
+                                  ? const Studio(openFilesOnStart: true)
+                                  : Studio(initialTrackId: recentTrack.id),
+                            ),
                           ),
-                        ),
-                        destination(
-                          icon: Icons.library_music_outlined,
-                          title: 'Пісні',
-                          subtitle: 'Тексти, акорди й виконання',
-                          trailing: amount('music'),
-                          onTap: () => open('music'),
                         ),
                         destination(
                           icon: Icons.folder_open_outlined,
                           title: 'Файли',
-                          subtitle: 'Папки, імпорт, експорт і кошик',
+                          subtitle: 'Папки, композиції, імпорт і кошик',
                           onTap: () => Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (_) => const Studio(openFilesOnStart: true)),
+                            MaterialPageRoute(
+                              builder: (_) => const Studio(openFilesOnStart: true),
+                            ),
+                          ),
+                        ),
+                        destination(
+                          icon: Icons.piano_outlined,
+                          title: 'Інструменти',
+                          subtitle: 'Музична студія та робота зі звуком',
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const InstrumentsPage()),
                           ),
                         ),
                       ],
@@ -493,6 +505,43 @@ class _NotebookState extends State<Notebook> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+
+class InstrumentsPage extends StatelessWidget {
+  const InstrumentsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Інструменти')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Card(
+            child: ExpansionTile(
+              leading: const Icon(Icons.graphic_eq),
+              title: const Text('Музична студія'),
+              subtitle: const Text('Інструменти для створення та роботи зі звуком'),
+              initiallyExpanded: true,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.view_timeline_outlined),
+                  title: const Text('Backing Track Studio'),
+                  subtitle: const Text('Таймлайн, аранжування й бекінги'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const MusicWorkspacePage()),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
