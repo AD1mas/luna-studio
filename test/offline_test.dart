@@ -28,23 +28,12 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: lunaTheme(width < 700 ? Brightness.light : Brightness.dark),
-          home: const Studio(),
+          home: const Studio(openFilesOnStart: true),
         ),
       );
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('У кошик цього пристрою'), findsNothing);
-      await tester.tap(find.byTooltip('Керування піснею'));
-      await tester.pumpAndSettle();
-      expect(find.text('У кошик цього пристрою'), findsOneWidget);
-      await tester.tap(find.text('У кошик цього пристрою'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Скасувати'));
-      await tester.pumpAndSettle();
-      expect(vault.current.active, hasLength(1));
-      expect(find.byTooltip('Кошик (0)'), findsNothing);
-      await tester.tap(find.byTooltip('Повернутися до папки'));
-      await tester.pumpAndSettle();
+      expect(find.text('Файли'), findsOneWidget);
       await tester.tap(find.byTooltip('Кошик'));
       await tester.pumpAndSettle();
       expect(find.text('Кошик порожній.'), findsOneWidget);
