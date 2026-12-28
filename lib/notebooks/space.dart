@@ -175,6 +175,7 @@ class Space extends StatelessWidget {
                       required String subtitle,
                       required VoidCallback onTap,
                       Widget? trailing,
+                      double iconSize = 24,
                     }) => SizedBox(
                       width: cardWidth,
                       child: Material(
@@ -190,7 +191,7 @@ class Space extends StatelessWidget {
                               children: [
                                 Row(
                                   children: [
-                                    Icon(icon, color: context.violet),
+                                    Icon(icon, color: context.violet, size: iconSize),
                                     const Spacer(),
                                     if (trailing != null) trailing,
                                     const SizedBox(width: 8),
@@ -218,6 +219,7 @@ class Space extends StatelessWidget {
                       children: [
                         destination(
                           icon: Icons.music_note_outlined,
+                          iconSize: 20,
                           title: 'Остання пісня',
                           subtitle: recentTrack?.song.title ?? 'Ще немає композицій',
                           trailing: recentTrack == null ? null : amount('music'),
