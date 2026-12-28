@@ -205,18 +205,9 @@ extension _StudioPageView on _StudioState {
       ),
     );
     return Scaffold(
-      drawer: wide ? null : Drawer(child: library(true)),
       body: SafeArea(
-        child: Row(
+        child: Stack(
           children: [
-            if (wide)
-              Material(
-                color: context.paper,
-                child: SizedBox(width: 280, child: library(false)),
-              ),
-            Expanded(
-              child: Stack(
-                children: [
                   Positioned.fill(
                     child: ListView(
                       controller: page,
@@ -224,7 +215,7 @@ extension _StudioPageView on _StudioState {
                       padding: EdgeInsets.fromLTRB(
                         wide ? 30 : 14,
                         wide ? 30 : 14,
-                        wide ? 30 : 14,
+                        split ? 430 : (wide ? 30 : 14),
                         wide
                             ? (scrollControlsVisible ? 110 : 30)
                             : (mobileChordExpanded ? 380 : 150) +
@@ -234,27 +225,15 @@ extension _StudioPageView on _StudioState {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            if (!wide)
-                              Builder(
-                                builder: (ctx) => IconButton(
-                                  tooltip: 'Пісенник',
-                                  icon: const Icon(Icons.menu),
-                                  onPressed: () =>
-                                      Scaffold.of(ctx).openDrawer(),
-                                ),
-                              ),
                             Row(
                               children: [
-                                if (!wide)
-                                  IconButton(
-                                    tooltip: 'Творчий простір',
-                                    icon: const OrbitMark(size: 32),
-                                    onPressed: () => Navigator.of(
-                                      context,
-                                    ).popUntil((r) => r.isFirst),
-                                  ),
-                                Text(
-                                  wide ? 'Музична студія' : 'Luna',
+                                IconButton(
+                                  tooltip: 'Повернутися до папки',
+                                  icon: const Icon(Icons.arrow_back),
+                                  onPressed: () => Navigator.pop(context),
+                                ),
+                                const Text(
+                                  'Музика',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
@@ -474,23 +453,32 @@ extension _StudioPageView on _StudioState {
                           ],
                         ),
                         const SizedBox(height: 10),
-                        if (split)
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(child: sheet()),
-                              const SizedBox(width: 20),
-                              SizedBox(width: 410, child: tools),
-                            ],
-                          )
-                        else ...[
-                          sheet(),
-                          if (wide) ...[const SizedBox(height: 20), tools],
+                        sheet(),
+                        if (wide && !split) ...[
+                          const SizedBox(height: 20),
+                          tools,
                         ],
                         const SizedBox(height: 40),
                       ],
                     ),
                   ),
+                  if (split && list.isNotEmpty && showChords)
+                    Positioned(
+                      top: 24,
+                      right: 24,
+                      bottom: 24,
+                      width: 380,
+                      child: Material(
+                        color: Theme.of(context).colorScheme.surface,
+                        elevation: 3,
+                        borderRadius: BorderRadius.circular(18),
+                        clipBehavior: Clip.antiAlias,
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(14),
+                          child: tools,
+                        ),
+                      ),
+                    ),
                   if (!wide && list.isNotEmpty && showChords)
                     Positioned(
                       left: 8,
@@ -671,9 +659,6 @@ extension _StudioPageView on _StudioState {
                         ),
                       ),
                     ),
-                ],
-              ),
-            ),
           ],
         ),
       ),
