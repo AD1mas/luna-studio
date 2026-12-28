@@ -382,38 +382,6 @@ extension _StudioActions on _StudioState {
     return ok ? true : null;
   }
 
-  List<Track> get visibleTracks {
-    final rows = tracks
-        .where((track) => matchesTitle(track.song.title, filter.text))
-        .toList();
-    switch (sortMode) {
-      case 'title':
-        rows.sort(
-          (a, b) =>
-              a.song.title.toLowerCase().compareTo(b.song.title.toLowerCase()),
-        );
-        break;
-      case 'title_desc':
-        rows.sort(
-          (a, b) =>
-              b.song.title.toLowerCase().compareTo(a.song.title.toLowerCase()),
-        );
-        break;
-      case 'recent':
-      default:
-        final order = {
-          for (var index = 0; index < tracks.length; index++)
-            tracks[index].id: index,
-        };
-        rows.sort((a, b) {
-          final opened = b.lastOpened.compareTo(a.lastOpened);
-          return opened != 0 ? opened : order[a.id]!.compareTo(order[b.id]!);
-        });
-        break;
-    }
-    return rows;
-  }
-
   Future<void> openTrack(Track track) async {
     if (!lib.tracks.contains(track) || track.trash) return;
     track.lastOpened = DateTime.now().millisecondsSinceEpoch;
