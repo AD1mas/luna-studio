@@ -43,11 +43,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(vault.current.active, hasLength(1));
       expect(find.byTooltip('Кошик (0)'), findsNothing);
-      if (width < 700) {
-        await tester.tap(find.byTooltip('Пісенник'));
-        await tester.pumpAndSettle();
-      }
-      await tester.tap(find.text('Файли'));
+      await tester.tap(find.byTooltip('Повернутися до папки'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Кошик'));
       await tester.pumpAndSettle();
