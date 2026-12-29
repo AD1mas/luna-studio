@@ -402,6 +402,7 @@ class _EditorState extends State<Editor> {
       if (pitch == null) return null;
       final degree = scale.indexOf(pitch);
       if (degree < 0) return null;
+      if (contextMode == MusicalMode.minor && degree == 4) return '';
       return (contextMode == MusicalMode.minor
           ? minorQualities
           : majorQualities)[degree];
@@ -492,12 +493,13 @@ class _EditorState extends State<Editor> {
                     '',
                   ),
                   const Divider(height: 22),
-                  choices(
-                    allowedKinds,
-                    kind,
-                    (v) => kind = v,
-                    'Мажор',
-                  ),
+                  if (!showAdvanced)
+                    choices(
+                      allowedKinds,
+                      kind,
+                      (v) => kind = v,
+                      'Мажор',
+                    ),
                   ExpansionTile(
                     tilePadding: EdgeInsets.zero,
                     initiallyExpanded: showAdvanced,

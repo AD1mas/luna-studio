@@ -382,47 +382,16 @@ extension _StudioActions on _StudioState {
     return ok ? true : null;
   }
 
-  List<Track> get visibleTracks {
-    final rows = tracks
-        .where((track) => matchesTitle(track.song.title, filter.text))
-        .toList();
-    switch (sortMode) {
-      case 'title':
-        rows.sort(
-          (a, b) =>
-              a.song.title.toLowerCase().compareTo(b.song.title.toLowerCase()),
-        );
-        break;
-      case 'title_desc':
-        rows.sort(
-          (a, b) =>
-              b.song.title.toLowerCase().compareTo(a.song.title.toLowerCase()),
-        );
-        break;
-      case 'recent':
-      default:
-        final order = {
-          for (var index = 0; index < tracks.length; index++)
-            tracks[index].id: index,
-        };
-        rows.sort((a, b) {
-          final opened = b.lastOpened.compareTo(a.lastOpened);
-          return opened != 0 ? opened : order[a.id]!.compareTo(order[b.id]!);
-        });
-        break;
-    }
-    return rows;
-  }
-
   Future<void> openTrack(Track track) async {
-    final index = tracks.indexOf(track);
-    if (index < 0) return;
-    updateState(() {
-      reset();
-      current = index;
-      track.lastOpened = DateTime.now().millisecondsSinceEpoch;
-    });
-    await save();
+    if (!lib.tracks.contains(track) || track.trash) return;
+    track.lastOpened = DateTime.now().millisecondsSinceEpoch;
+    if (!await save() || !mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Studio(initialTrackId: track.id),
+      ),
+    );
   }
 
   Future<void> exportFolder(Folder folder) async =>
